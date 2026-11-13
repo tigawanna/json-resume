@@ -9,9 +9,9 @@
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "vp pack src/index.ts --platform node --out-dir dist",
-    "start": "node dist/index.mjs",
-    "check-types": "tsc --noEmit"
+    "start": "tsx src/index.ts",
+    "test": "vitest run",
+    "check-types": "tsgo --noEmit"
   },
   "dependencies": {
     "@better-auth/api-key": "^1.7.18",
@@ -32,6 +32,6 @@
     "@types/node": "^25.2.0",
     "tsx": "^4.23.13",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vitest": "^5.1.0"
   }
 }

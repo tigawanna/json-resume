@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./schema/*": "./src/schema/*.ts"
+    "./schema/*": "./src/schema/*.ts",
+    "./schema/resume": "./src/schema/resume/index.ts",
+    "./schema/resume/*": "./src/schema/resume/*.ts"
   },
   "scripts": {
     "dev": "vp build --watch",
@@ -12,7 +14,8 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "drizzle-orm": "^0.45.2"
+    "drizzle-orm": "^0.45.2",
+    "uuidv7": "^1.2.1"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
