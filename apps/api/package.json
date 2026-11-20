@@ -11,7 +11,8 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "test": "vitest run",
-    "check-types": "tsc -b --noEmit"
+    "check-types": "tsc -b --noEmit",
+    "generate": "tsx src/scripts/generate/cli.ts"
   },
   "dependencies": {
     "@better-auth/api-key": "^1.7.18",
