@@ -8,21 +8,19 @@ import { cleanupTouchedRecords, emailFor, joinWaitlist, signUp } from "./helpers
 afterAll(cleanupTouchedRecords);
 
 describe("POST /api/waitlist (signed-in visitors)", () => {
-  it("links a signed-in session whose email matches", async () => {
-    const account = await signUp({ label: "session-link", name: "Session Linker" });
-    const res = await joinWaitlist({ email: account.email, cookie: account.cookie });
-    expect(res.status).toBe(200);
+  it("links matching signed-in joins and claims existing entries without duplicates", async () => {
+    const direct = await signUp({ label: "session-link", name: "Session Linker" });
+    const directRes = await joinWaitlist({ email: direct.email, cookie: direct.cookie });
+    expect(directRes.status).toBe(200);
 
-    const [row] = await db
+    const [directRow] = await db
       .select()
       .from(waitlistEntry)
-      .where(eq(waitlistEntry.email, account.email))
+      .where(eq(waitlistEntry.email, direct.email))
       .limit(1);
-    expect(row!.userId).toBe(account.userId);
-    expect(row!.claimedAt).toBeTruthy();
-  });
+    expect(directRow!.userId).toBe(direct.userId);
+    expect(directRow!.claimedAt).toBeTruthy();
 
-  it("claims an existing unclaimed entry instead of inserting a duplicate", async () => {
     const email = emailFor({ label: "late-link" });
     await joinWaitlist({ email });
 

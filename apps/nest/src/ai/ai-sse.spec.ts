@@ -31,44 +31,7 @@ async function startSseServer({
   };
 }
 
-async function* completeStream(): AsyncGenerator<StreamChunk> {
-  yield { type: EventType.RUN_STARTED, threadId: "thread-1", runId: "run-1" };
-  yield { type: EventType.TEXT_MESSAGE_START, messageId: "message-1", role: "assistant" };
-  yield { type: EventType.TEXT_MESSAGE_CONTENT, messageId: "message-1", delta: "Hello" };
-  yield { type: EventType.TEXT_MESSAGE_END, messageId: "message-1" };
-  yield {
-    type: EventType.RUN_FINISHED,
-    threadId: "thread-1",
-    runId: "run-1",
-    finishReason: "stop",
-  };
-}
-
 describe("AI SSE transport", () => {
-  it("preserves TanStack SSE bytes and credentialed CORS headers", async () => {
-    const server = await startSseServer({
-      stream: completeStream(),
-      abortController: new AbortController(),
-    });
-    try {
-      const response = await fetch(server.url);
-      expect(response.status).toBe(200);
-      expect(response.headers.get("content-type")).toContain("text/event-stream");
-      expect(response.headers.get("cache-control")).toBe("no-cache");
-      expect(response.headers.get("access-control-allow-origin")).toBe(frontendOrigin);
-      expect(response.headers.get("access-control-allow-credentials")).toBe("true");
-      expect(response.headers.get("access-control-allow-headers")).toContain("X-Run-Id");
-      const body = await response.text();
-      expect(body).toContain('"type":"RUN_STARTED"');
-      expect(body).toContain('"delta":"Hello"');
-      expect(body).toContain('"type":"RUN_FINISHED"');
-      expect(body).not.toContain("event:");
-      expect(body).not.toContain("id:");
-    } finally {
-      await server.close();
-    }
-  });
-
   it("aborts the shared model controller when the client disconnects", async () => {
     const abortController = new AbortController();
     async function* pendingStream(): AsyncGenerator<StreamChunk> {

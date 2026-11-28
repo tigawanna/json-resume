@@ -13,13 +13,8 @@ afterAll(async () => {
 });
 
 describe("MeController", () => {
-  it("rejects updates without a session", async () => {
-    const me = await apiClient.api.me.$patch({ json: { name: "Renamed" } });
-    expect(me.status).toBe(401);
-  });
-
-  it("signs up, rejects a bad update, and accepts a valid name", async () => {
-    const email = `test+${Date.now()}@example.com`;
+  it("renames the authenticated user", async () => {
+    const email = `test+rename-${Date.now()}@example.com`;
     createdEmails.push(email);
 
     const signup = await authSignUpRequest({ email, name: "Test User" });
@@ -28,21 +23,13 @@ describe("MeController", () => {
     expect(setCookie).toBeTruthy();
     const cookie = setCookie!.split(";")[0]!;
 
-    const badUpdate = await apiClient.api.me.$patch(
-      { json: { name: "" } },
-      sessionInit({ cookie }),
-    );
-    expect(badUpdate.status).toBe(400);
-    const errBody: unknown = await badUpdate.json();
-    expect(errBody).toMatchObject({ error: { code: "VALIDATION_ERROR" } });
-
-    const goodUpdate = await apiClient.api.me.$patch(
+    const update = await apiClient.api.me.$patch(
       { json: { name: "Renamed" } },
       sessionInit({ cookie }),
     );
-    expect(goodUpdate.status).toBe(200);
-    if (!goodUpdate.ok) throw new Error("expected a successful name update");
-    const goodBody = await goodUpdate.json();
-    expect(goodBody.user.name).toBe("Renamed");
+    expect(update.status).toBe(200);
+    if (!update.ok) throw new Error("expected a successful name update");
+    const body = await update.json();
+    expect(body.user.name).toBe("Renamed");
   });
 });

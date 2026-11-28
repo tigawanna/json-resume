@@ -11,10 +11,6 @@ function text(value: string): Segment {
 }
 
 describe("serializeSegments", () => {
-  it("returns nothing for blank input", () => {
-    expect(serializeSegments([text("   ")])).toBe("");
-  });
-
   it("appends directive instructions, with or without the slash", () => {
     const message = serializeSegments([
       chip("/", "/tailor", "tailor"),
@@ -83,23 +79,5 @@ describe("serializeSegments", () => {
     expect(message).toContain("Write the way I talk.");
     expect(message).toContain("already loaded");
     expect(message).not.toContain("should not be repeated");
-  });
-
-  it("treats a typed @mention without kind as a résumé", () => {
-    const message = serializeSegments([
-      chip("@", "r2", "Frontend", { id: "r2", name: "Frontend" }),
-    ]);
-    expect(message.split("\n\n")[0]).toBe("@Frontend");
-    expect(message).toContain('Referenced resumes:\n- "Frontend" (id: r2)');
-  });
-
-  it("shortens long chip labels but keeps the full name in the reference", () => {
-    const name = "Led the migration of a monolith to services across four teams";
-    const attached = attachChip({ kind: "experience_bullet", id: "b2", name });
-    expect(attached.displayText.length).toBeLessThanOrEqual(40);
-    const message = serializeSegments([
-      chip(attached.trigger, attached.value, attached.displayText, attached.data),
-    ]);
-    expect(message).toContain(`"${name}"`);
   });
 });

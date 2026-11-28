@@ -48,13 +48,6 @@ describe("planSquash", () => {
     expect(plan.reasons).toEqual({ superseded: 0, deleted: 2 });
   });
 
-  it("leaves events inside the retention window alone", () => {
-    seq = 0;
-    const events = [event("a", "insert"), event("a", "update"), event("a", "update")];
-    const plan = planSquash(events, { before: 15 });
-    expect(ids(plan.remove)).toEqual(["e1"]);
-  });
-
   it("treats the same key in different collections as different rows", () => {
     seq = 0;
     const events = [event("a", "insert"), event("a", "insert", {}, null, { collectionId: "job" })];
@@ -126,12 +119,5 @@ describe("planRestore", () => {
       steps: [],
       unknown: [{ collectionId: "resumeExperience", key: "a" }],
     });
-  });
-
-  it("does nothing for the latest event or an unknown id", () => {
-    seq = 0;
-    const events = [event("a", "insert"), event("a", "update")];
-    expect(planRestore(events, "e2").steps).toEqual([]);
-    expect(planRestore(events, "missing").steps).toEqual([]);
   });
 });

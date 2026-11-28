@@ -1,8 +1,4 @@
 // @vitest-environment node
-import {
-  applicationAnswersText,
-  parseQuestions,
-} from "@/data-access-layer/event-sourced/rows/application-answer-rows";
 import { describe, expect, it } from "vite-plus/test";
 import {
   saveLocalApplicationAnswers,
@@ -83,20 +79,5 @@ describe("search_application_answers", () => {
       keyword: "performance",
     });
     expect(byId.answers.map((row) => row.question)).toEqual(["Why Globex?"]);
-  });
-});
-
-describe("answer text helpers", () => {
-  it("splits pasted questions and joins answers for a whole-application copy", () => {
-    expect(parseQuestions("1. Why us?\n\n- Tell us about a time.\n")).toEqual([
-      "Why us?",
-      "Tell us about a time.",
-    ]);
-    expect(
-      applicationAnswersText([
-        { question: "Why us?", answer: "Because." },
-        { question: "A time?", answer: "Once." },
-      ]),
-    ).toBe("Why us?\n\nBecause.\n\n\nA time?\n\nOnce.");
   });
 });

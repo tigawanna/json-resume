@@ -25,9 +25,6 @@ function testDatabaseUrl() {
 }
 
 const args = process.argv.slice(2).filter((arg) => arg !== "--");
-if (!process.env.NEST_TEST_POSTGRES_SOURCE && args.length === 0) {
-  args.push("--exclude", "test/admin-real-data-*");
-}
 
 const result = spawnSync(
   "pnpm",

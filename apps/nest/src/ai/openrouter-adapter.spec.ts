@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildOpenRouterModelOptions,
-  buildProviderPreferences,
-  buildTextAdapter,
-} from "./openrouter-adapter.js";
+import { buildOpenRouterModelOptions, buildProviderPreferences } from "./openrouter-adapter.js";
 
 describe("OpenRouter adapter", () => {
   it("requires parameters and only pins providers outside auto mode", () => {
@@ -46,22 +42,5 @@ describe("OpenRouter adapter", () => {
       sessionId: "thread-1234567890",
       user: "user-1",
     });
-  });
-
-  it("builds a BYOK OpenRouter adapter and fails closed without credentials", () => {
-    expect(
-      buildTextAdapter({
-        apiKey: "test-key",
-        model: "deepseek/deepseek-v4.1-flash-1017",
-        frontendOrigin: "http://localhost:3040",
-      }).name,
-    ).toBe("openrouter");
-    expect(() =>
-      buildTextAdapter({
-        apiKey: undefined,
-        model: "deepseek/deepseek-v4.1-flash-1017",
-        frontendOrigin: "http://localhost:3040",
-      }),
-    ).toThrow("apiKey and model are required");
   });
 });

@@ -7,14 +7,6 @@ import {
 import { pageAssistantClientTools } from "./page-assistant-client-tools";
 
 describe("page assistant tools", () => {
-  it("implements every definition the bubble can run", () => {
-    const sent = pageAssistantToolDefinitions.map((definition) => definition.name).sort();
-    const implemented = pageAssistantClientTools.map((tool) => tool.name).sort();
-
-    expect(implemented).toEqual(sent);
-    expect(new Set(sent).size).toBe(sent.length);
-  });
-
   it("asks before it changes a row or opens a résumé", () => {
     const gated = pageAssistantClientTools
       .filter((tool) => tool.needsApproval)

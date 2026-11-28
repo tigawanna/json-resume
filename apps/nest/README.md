@@ -82,7 +82,7 @@ pnpm --dir apps/nest test:e2e
 pnpm --dir apps/nest test:cov
 ```
 
-Most e2e specs use an empty migrated Postgres database plus `personas` fixtures. The `admin-real-data-*.e2e-spec.ts` suites boot against a clone of a migrated snapshot: set `NEST_TEST_POSTGRES_URL` (role that can create databases) and `NEST_TEST_POSTGRES_SOURCE` (snapshot URL). Each suite creates and drops its own clone; auth still uses `x-mock-user` against a real user row.
+E2e specs use an empty migrated Postgres database plus `personas` fixtures. Run `pnpm --dir apps/nest test:e2e:pgbox` for a disposable PGBoxDB database, or set `NEST_TEST_POSTGRES_URL` to a role that can create test databases. Auth uses `x-mock-user` against a real seeded user row.
 
 ## Deployment
 

@@ -10,6 +10,7 @@ import { createTestApp } from "./support/create-test-app.js";
 import { personas } from "./support/personas.js";
 
 const endpoints = ["/api/admin/stats", "/api/admin/users"];
+const whitespaceRole = " user,\tadmin\n";
 
 function expectedUsers() {
   return Object.values(personas)
@@ -18,7 +19,7 @@ function expectedUsers() {
       id: persona.id,
       name: persona.name,
       email: persona.email,
-      role: persona.role,
+      role: persona.id === personas.multiRole.id ? whitespaceRole : persona.role,
       emailVerified: true,
       banned: persona.banned,
       createdAt: expect.any(Number),
@@ -91,23 +92,14 @@ describe("admin stats and users", () => {
     await closeDatabase();
   });
 
-  it("requires authentication for both endpoints", async () => {
+  it("enforces authentication and roles across both endpoints", async () => {
+    await db.update(user).set({ role: whitespaceRole }).where(eq(user.id, personas.multiRole.id));
     for (const endpoint of endpoints) {
       await request(app.getHttpServer()).get(endpoint).expect(401);
-    }
-  });
-
-  it("forbids members, users without a role, and banned admins", async () => {
-    for (const persona of [personas.member, personas.noRole, personas.bannedAdmin]) {
-      for (const endpoint of endpoints) {
+      for (const persona of [personas.member, personas.noRole, personas.bannedAdmin]) {
         await request(app.getHttpServer()).get(endpoint).set("x-mock-user", persona.id).expect(403);
       }
-    }
-  });
-
-  it("allows admins and comma-separated admin roles", async () => {
-    for (const persona of [personas.admin, personas.multiRole]) {
-      for (const endpoint of endpoints) {
+      for (const persona of [personas.admin, personas.multiRole]) {
         await request(app.getHttpServer()).get(endpoint).set("x-mock-user", persona.id).expect(200);
       }
     }
@@ -142,7 +134,6 @@ describe("admin stats and users", () => {
 
   it("counts seeded activity in SQL and retains banned and zero-count users", async () => {
     await seedActivity({ db });
-    await db.update(user).set({ role: "user, admin" }).where(eq(user.id, personas.multiRole.id));
     const stats = await request(app.getHttpServer())
       .get("/api/admin/stats")
       .set("x-mock-user", personas.admin.id)
@@ -171,7 +162,6 @@ describe("admin stats and users", () => {
     expect(users.body).toEqual(
       expectedUsers().map((row) => ({
         ...row,
-        role: row.id === personas.multiRole.id ? "user, admin" : row.role,
         ...(activity[row.id] ?? { events: 0, resumes: 0 }),
       })),
     );

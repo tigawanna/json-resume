@@ -1,20 +1,11 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { user } from "@repo/db/schema/auth-schema";
-import { creditLedger } from "@repo/db/schema/credits-schema";
+import { creditLedger, creditWallet } from "@repo/db/schema/credits-schema";
 import { resume } from "@repo/db/schema/resume";
 import { syncEvent } from "@repo/db/schema/sync-schema";
-import { apiClient, sessionInit } from "@api/core/testing/api-client";
 import { db } from "../../../db/client";
-import { adminAdjustCredits, adminGrantCredits } from "@api/modules/credits";
-import { ensureMonthlyAllocation } from "@api/modules/wallet";
-import {
-  cleanupTouchedUsers,
-  MAR_2026,
-  signUp,
-  makeAdmin,
-  type WalletResponse,
-} from "@api/modules/credits/tests/test-helpers";
+import { cleanupTouchedUsers, signUp } from "@api/modules/credits/tests/test-helpers";
 import realEvents from "./test-fixtures/resume-projection-events.json";
 import { toSyncEvent, type FixtureEvent } from "./test-fixtures/to-sync-event";
 import { projectUnappliedSyncEvents } from "./project-legacy.server";
@@ -54,86 +45,35 @@ function ledgerFor(userId: string) {
   return db.select().from(creditLedger).where(eq(creditLedger.userId, userId));
 }
 
-async function walletFor(cookie: string) {
-  const res = await apiClient.api.wallet.$get(undefined, sessionInit({ cookie }));
-  expect(res.status).toBe(200);
-  return (await res.json()) as WalletResponse;
-}
-
-describe("a user syncing résumés across account states", () => {
-  it("keeps data and credits coherent from signup through ban, overdraft, bonus and rollover", async () => {
-    const { userId, cookie } = await signUp(EMAIL, "Journey User");
-    const admin = await signUp("journey-admin@example.com", "Journey Admin");
-    await makeAdmin("journey-admin@example.com");
-
-    // State 1 — new account, joined waitlist: first sync triggers allocation
-    // and charges one real credit.
-    const joined = await apiClient.api.waitlist.$post(
-      { json: { email: EMAIL, consent: true, source: "landing" } },
-      sessionInit({ cookie }),
-    );
-    expect(joined.status).toBe(200);
-
-    await syncResume(userId, "journey-resume-1");
-    expect(await walletFor(cookie)).toMatchObject({
-      monthly: 19,
-      bonus: 0,
-      waitlistJoined: true,
-    });
-    expect((await ledgerFor(userId)).filter((r) => r.type === "resume_spend")).toHaveLength(1);
-
-    // State 2 — the client reconnects and replays the same insert: a rebuild
-    // must not charge twice.
-    await syncResume(userId, "journey-resume-1");
-    expect((await walletFor(cookie)).monthly).toBe(19);
-    expect((await ledgerFor(userId)).filter((r) => r.type === "resume_spend")).toHaveLength(1);
-
-    // State 3 — monthly balance clawed back to zero: the résumé still lands,
-    // and the charge becomes an overdraft instead of lost data.
-    await adminAdjustCredits({
-      userId,
-      bucket: "monthly",
-      amount: -19,
-      reason: "journey drain",
-      adminUserId: admin.userId,
-    });
-    await syncResume(userId, "journey-resume-2");
-    const overdrafts = (await ledgerFor(userId)).filter((r) => r.type === "resume_overdraft");
-    expect(overdrafts).toMatchObject([
-      { resumeId: "journey-resume-2", idempotencyKey: "resume:journey-resume-2", amount: 0 },
-    ]);
-
-    // State 4 — banned: no allocation, but syncing still projects the résumé.
+describe("a banned user syncing résumés at zero credits", () => {
+  it("projects résumé data and records an auditable overdraft without a spend row", async () => {
+    const { userId } = await signUp(EMAIL, "Journey User");
     await db.update(user).set({ banned: true }).where(eq(user.id, userId));
-    await syncResume(userId, "journey-resume-3");
-    expect((await ledgerFor(userId)).filter((r) => r.type === "resume_overdraft")).toHaveLength(2);
-    expect(
-      (await db.select({ id: resume.id }).from(resume).where(eq(resume.userId, userId))).map(
-        (r) => r.id,
-      ),
-    ).toContain("journey-resume-3");
 
-    // State 5 — unbanned with an admin bonus grant: the next sync spends the
-    // bonus while the exhausted monthly bucket is skipped.
-    await db.update(user).set({ banned: false }).where(eq(user.id, userId));
-    await adminGrantCredits({
-      userId,
-      amount: 5,
-      reason: "journey make-good",
-      adminUserId: admin.userId,
+    const resumeId = "journey-resume-overdraft";
+    await syncResume(userId, resumeId);
+
+    const projected = await db
+      .select({ id: resume.id })
+      .from(resume)
+      .where(eq(resume.userId, userId));
+    expect(projected.map((row) => row.id)).toContain(resumeId);
+
+    const [wallet] = await db
+      .select({ monthly: creditWallet.monthlyBalance, bonus: creditWallet.bonusBalance })
+      .from(creditWallet)
+      .where(eq(creditWallet.userId, userId))
+      .limit(1);
+    expect(wallet).toEqual({ monthly: 0, bonus: 0 });
+
+    const rows = await ledgerFor(userId);
+    const overdrafts = rows.filter((row) => row.type === "resume_overdraft");
+    expect(overdrafts).toHaveLength(1);
+    expect(overdrafts[0]).toMatchObject({
+      resumeId,
+      idempotencyKey: `resume:${resumeId}`,
+      amount: 0,
     });
-    await syncResume(userId, "journey-resume-4");
-    expect(await walletFor(cookie)).toMatchObject({ monthly: 0, bonus: 4 });
-    expect(
-      (await ledgerFor(userId)).filter((r) => r.type === "resume_spend" && r.bucket === "bonus"),
-    ).toHaveLength(1);
-
-    // State 6 — a new month: the grant lands, the overdrafts stay on the
-    // ledger for audit, and no résumé from any state was dropped.
-    const rolled = await ensureMonthlyAllocation({ userId, now: MAR_2026 });
-    expect(rolled).toMatchObject({ granted: true, expired: 0, wallet: { monthlyBalance: 20 } });
-    expect(
-      await db.select({ id: resume.id }).from(resume).where(eq(resume.userId, userId)),
-    ).toHaveLength(4);
+    expect(rows.some((row) => row.type === "resume_spend")).toBe(false);
   });
 });

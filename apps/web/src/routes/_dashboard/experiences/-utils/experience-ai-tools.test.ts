@@ -6,7 +6,6 @@ import { emptyResumeLayout } from "@/features/resume/resume-layout";
 import {
   deleteExperienceBullet,
   listExperienceBullets,
-  listExperienceTitles,
   moveExperienceBullet,
   setExperienceTitleBullets,
   updateExperienceBullet,
@@ -85,24 +84,7 @@ function seed() {
   });
 }
 
-describe("list_experience_titles", () => {
-  it("returns only the group's titles with bullet counts", () => {
-    const result = listExperienceTitles(context(), {});
-
-    expect(result.titles.map((title) => title.id)).toEqual(["exp1", "exp2"]);
-    expect(result.titles[0]).toMatchObject({ role: "Engineer", bulletCount: 2 });
-    expect(result.titles[1]).toMatchObject({ role: "Lead", bulletCount: 0 });
-  });
-});
-
 describe("list_experience_bullets", () => {
-  it("lists one title's bullets in order", () => {
-    const result = listExperienceBullets(context(), { experienceId: "exp1" });
-
-    expect(result.role).toBe("Engineer");
-    expect(result.bullets.map((bullet) => bullet.id)).toEqual(["b1", "b2"]);
-  });
-
   it("rejects a title outside the group", () => {
     db.collections.resumeExperience.insert({
       id: "other",

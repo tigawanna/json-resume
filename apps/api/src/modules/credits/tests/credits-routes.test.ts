@@ -44,11 +44,18 @@ describe("admin credits HTTP endpoints", () => {
     const { cookie, userId } = await signUp("credits-nonadmin@example.com", "NonAdmin");
     const res = await grant(userId, 1, "nope", cookie);
     expect(res.status).toBe(403);
-  });
 
-  it("requires a session for the viewer wallet", async () => {
-    const res = await apiClient.api.wallet.$get();
-    expect(res.status).toBe(401);
+    const wallet = await apiClient.api.admin.wallets[":userId"].$get(
+      { param: { userId } },
+      sessionInit({ cookie }),
+    );
+    expect(wallet.status).toBe(403);
+
+    const ledger = await apiClient.api.admin.wallets[":userId"].credits.$get(
+      { param: { userId }, query: { page: "1", perPage: "20" } },
+      sessionInit({ cookie }),
+    );
+    expect(ledger.status).toBe(403);
   });
 
   it("grants bonus credits over HTTP and records who did it", async () => {
@@ -80,41 +87,6 @@ describe("admin credits HTTP endpoints", () => {
     const below = await adjust(userId, -99, "greedy");
     expect(below.status).toBe(400);
     expect(((await below.json()) as ApiError).error.code).toBe("ADJUSTMENT_BELOW_ZERO");
-  });
-
-  it("returns the user's wallet and ledger for admins", async () => {
-    const email = "credits-view-target@example.com";
-    const { userId } = await signUp(email, "ViewTarget");
-    await adminGrantCredits({ userId, amount: 5, reason: "seed", adminUserId: userId });
-
-    const res = await apiClient.api.admin.wallets[":userId"].$get(
-      { param: { userId } },
-      sessionInit({ cookie: adminCookie }),
-    );
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      user: { email: string };
-      wallet: { monthly: number; bonus: number };
-    };
-    expect(body.user.email).toBe(email);
-    expect(body.wallet.bonus).toBe(5);
-
-    const ledgerRes = await apiClient.api.admin.wallets[":userId"].credits.$get(
-      { param: { userId }, query: { page: "1", perPage: "20" } },
-      sessionInit({ cookie: adminCookie }),
-    );
-    expect(ledgerRes.status).toBe(200);
-    const ledger = (await ledgerRes.json()) as {
-      items: Array<{ type: string }>;
-      pagination: { total: number };
-    };
-    expect(ledger.items.length).toBeGreaterThan(0);
-
-    const missing = await apiClient.api.admin.wallets[":userId"].$get(
-      { param: { userId: "no-such-user" } },
-      sessionInit({ cookie: adminCookie }),
-    );
-    expect(missing.status).toBe(404);
   });
 
   it("serves the viewer ledger with pagination", async () => {

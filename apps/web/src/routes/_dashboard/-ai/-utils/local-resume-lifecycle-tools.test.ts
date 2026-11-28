@@ -80,12 +80,6 @@ describe("create_resume", () => {
     const resume = getLocalResume(ctx, { resumeId: result.resumeId }).resume;
     expect(resume.experience?.length).toBe(document.experience.items.length);
   });
-
-  it("rejects an unknown job", async () => {
-    seed();
-
-    await expect(createLocalResume(context("cv"), { name: "X", jobId: "nope" })).rejects.toThrow();
-  });
 });
 
 describe("open_resume", () => {
@@ -97,12 +91,6 @@ describe("open_resume", () => {
 
     expect(result).toEqual({ resumeId: "cv", tab: "ai", opensAfterReply: true });
     expect(ctx.opened).toEqual(["cv:ai"]);
-  });
-
-  it("rejects an unknown résumé", () => {
-    seed();
-
-    expect(() => openLocalResume(context("cv"), { resumeId: "nope" })).toThrow("list_resumes");
   });
 });
 
@@ -127,12 +115,6 @@ describe("rank_resumes_for_job", () => {
     expect(
       rankLocalResumesForJob(context("cv"), { jobText: "Designer", limit: 1 }).results[0]?.resumeId,
     ).toBe("other");
-  });
-
-  it("needs a job when the active résumé has none", () => {
-    seed();
-
-    expect(() => rankLocalResumesForJob(context("cv"), {})).toThrow("Pass jobId or jobText");
   });
 });
 

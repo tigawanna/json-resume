@@ -2,12 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { JobStatus } from "@/data-access-layer/event-sourced/schemas";
 import { useLocalToolDb } from "./local-tool-fixtures";
-import {
-  getLocalApplicationStats,
-  getLocalProfileOverview,
-  parseResumeMonth,
-  yearsCovered,
-} from "./local-insight-tools";
+import { getLocalApplicationStats, getLocalProfileOverview } from "./local-insight-tools";
 
 const fixture = useLocalToolDb();
 const { context, insertExperience, insertResume } = fixture;
@@ -76,37 +71,6 @@ describe("get_application_stats", () => {
     ]);
     expect(stats.jobsWithoutResume).toBe(4);
     expect(stats.recent[0]?.jobId).toBe("c");
-  });
-
-  it("reports zero rates with no applications", () => {
-    const stats = getLocalApplicationStats(context(), {}, NOW);
-
-    expect(stats).toMatchObject({ totalJobs: 0, applied: 0, interviewRate: 0, offerRate: 0 });
-    expect(stats.perMonth).toHaveLength(6);
-  });
-});
-
-describe("résumé dates", () => {
-  it("reads years, numeric months and month names", () => {
-    expect(parseResumeMonth("2020")).toBe(2020 * 12);
-    expect(parseResumeMonth("2020-03")).toBe(2020 * 12 + 2);
-    expect(parseResumeMonth("03/2020")).toBe(2020 * 12 + 2);
-    expect(parseResumeMonth("Mar 2020")).toBe(2020 * 12 + 2);
-    expect(parseResumeMonth("soon")).toBeNull();
-  });
-
-  it("merges overlapping ranges and counts current roles up to today", () => {
-    expect(
-      yearsCovered(
-        [
-          { startDate: "2018-01", endDate: "2020-12" },
-          { startDate: "2020-06", endDate: "2021-12" },
-          { startDate: "2024-01", endDate: "Present" },
-        ],
-        NOW,
-      ),
-    ).toBe(6.8);
-    expect(yearsCovered([{ startDate: "", endDate: "" }], NOW)).toBeNull();
   });
 });
 

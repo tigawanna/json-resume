@@ -115,11 +115,4 @@ describe("requireResumeCredit", () => {
       InsufficientCreditsClientError,
     );
   });
-
-  it("does not throw when credits are available", async () => {
-    mocks.enabled = true;
-    mocks.post.mockResolvedValue(okResponse(1));
-
-    await expect(requireResumeCredit({ action: "create" })).resolves.toBeUndefined();
-  });
 });

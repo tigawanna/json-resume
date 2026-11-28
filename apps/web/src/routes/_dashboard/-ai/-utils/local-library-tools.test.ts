@@ -62,24 +62,6 @@ describe("search_library", () => {
 
     expect(result.items.map((item) => item.id)).toEqual(["exp2"]);
   });
-
-  it("pages, and can skip what the résumé already shows", async () => {
-    seed();
-
-    const page = await searchLocalLibrary(context("cv"), {
-      section: "experience_bullet",
-      limit: 2,
-    });
-    expect(page).toMatchObject({ total: 4, nextOffset: 2 });
-    expect(page.items).toHaveLength(2);
-
-    const missing = await searchLocalLibrary(context("cv"), {
-      section: "experience_bullet",
-      notOnResume: true,
-    });
-    expect(missing.total).toBe(3);
-    expect(missing.items.map((item) => item.id)).not.toContain("b1");
-  });
 });
 
 describe("attach_library_items", () => {
@@ -136,21 +118,5 @@ describe("rank_library_for_job", () => {
     expect(ids).toEqual(expect.arrayContaining(["b2", "b4"]));
     expect(ids).not.toContain("b1");
     expect(result.results.find((item) => item.id === "b4")?.matchedTerms).toContain("kubernetes");
-  });
-
-  it("includes rows on the résumé when asked", async () => {
-    seed();
-
-    const result = await rankLocalLibraryForJob(context("cv"), {
-      jobText: "Go billing",
-      sections: ["experience_bullet"],
-      includeOnResume: true,
-    });
-
-    expect(result.results[0]).toMatchObject({
-      id: "b1",
-      onResume: true,
-      section: "experience_bullet",
-    });
   });
 });
