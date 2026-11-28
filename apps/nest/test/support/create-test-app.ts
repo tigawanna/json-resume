@@ -18,8 +18,8 @@ import { seedPersonas } from "./personas.js";
 export type TestDatabase = { db: DrizzleDB; close: () => Promise<void> };
 
 function requireTestUrl() {
-  const url = process.env.NEST_TEST_POSTGRES_URL;
-  if (!url) throw new Error("NEST_TEST_POSTGRES_URL must point to a Postgres admin/test database");
+  const url = process.env.POSTGRES_URL;
+  if (!url) throw new Error("POSTGRES_URL must point to a Postgres database");
   return url;
 }
 
@@ -27,12 +27,15 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   const adminUrl = requireTestUrl();
   const databaseName = `nest_test_${crypto.randomUUID().replaceAll("-", "")}`;
   const admin = new Pool({ connectionString: adminUrl, max: 1 });
+  // PGBoxDB can terminate lingering backends while a disposable database is dropped.
+  admin.on("error", () => undefined);
   let pool: Pool | undefined;
   try {
     await admin.query(`CREATE DATABASE "${databaseName}"`);
     const url = new URL(adminUrl);
     url.pathname = `/${databaseName}`;
     pool = new Pool({ connectionString: url.toString(), max: 2 });
+    pool.on("error", () => undefined);
     const db = drizzle({ client: pool, schema });
     await migrate(db, { migrationsFolder: postgresMigrationsFolder });
     const activePool = pool;

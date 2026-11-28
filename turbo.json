@@ -40,11 +40,27 @@
     "test:e2e": {
       "dependsOn": ["^build"],
       "cache": false,
-      "env": ["POSTGRES_URL", "NEST_TEST_POSTGRES_URL"]
+      "env": [
+        "POSTGRES_URL",
+        "E2E_POSTGRES_URL",
+        "TEST_DATABASE_URL",
+        "PGBOXDB_PORT",
+        "PLAYWRIGHT_PORT",
+        "PLAYWRIGHT_NEST_PORT",
+        "PLAYWRIGHT_GITHUB_MOCK_PORT"
+      ]
     },
     "test:e2e:smoke": {
       "dependsOn": ["^build"],
-      "cache": false
+      "cache": false,
+      "env": [
+        "E2E_POSTGRES_URL",
+        "TEST_DATABASE_URL",
+        "PGBOXDB_PORT",
+        "PLAYWRIGHT_PORT",
+        "PLAYWRIGHT_NEST_PORT",
+        "PLAYWRIGHT_GITHUB_MOCK_PORT"
+      ]
     },
     "dev": {
       "cache": false,

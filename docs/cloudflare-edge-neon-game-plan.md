@@ -22,8 +22,8 @@ The frontend keeps calling the same `/api` contract. Custom Durable Objects are 
 - [ ] Keep one `packages/db` package with explicit `src/sqlite/` and `src/postgres/` schema/Zod/migration folders; preserve SQLite aliases for web/API.
 - [ ] Add Postgres schema/migrations under `packages/db/src/postgres` and a separate `drizzle.postgres.config.ts`.
 - [ ] Add `pg` and `drizzle-orm/node-postgres`; keep Nest's existing custom `DRIZZLE` provider and add pool shutdown.
-- [ ] Use local Postgres for integration/E2E now; add PGlite later only if its fast-test benefit justifies a separate dependency track.
-- [ ] Use Docker only if it materially improves Cloud Run parity testing.
+- [x] Use PGBoxDB for disposable test databases; native local Postgres is only for the dev server and migrations.
+- [x] Use Docker only as the final artifact/shipping gate, not for routine tests or local development.
 
 ### Schema and runtime port
 
@@ -39,11 +39,11 @@ The frontend keeps calling the same `/api` contract. Custom Durable Objects are 
 
 ### Proof and exit criteria
 
-- [ ] Apply migrations to a clean local database and an isolated test database/schema.
-- [ ] Run Nest unit, E2E, auth, sync, credits, waitlist, admin, and OpenAPI suites against Postgres.
+- [x] Apply migrations to the native local dev database; tests create isolated databases in PGBoxDB.
+- [x] Run Nest unit, E2E, auth, sync, credits, waitlist, admin, and OpenAPI suites against Postgres-compatible databases.
 - [ ] Add real-Postgres tests for transaction races, unique violations, and concurrent projection workers.
-- [ ] Start the built Nest artifact with `NODE_ENV=production`; verify `/health`, `/ready`, auth, sync, and clean SIGTERM.
-- [ ] Optionally build a Cloud Run test image and prove the same artifact against a reachable Postgres instance.
+- [x] Start the built Nest artifact with `NODE_ENV=production`; verify `/health`, `/ready`, auth, sync, and clean SIGTERM.
+- [x] Build Cloud Run images only at the final artifact gate and prove the same image against a reachable Postgres instance.
 
 Exit: Nest no longer imports libSQL at runtime, all tests pass on Postgres, and a clean local/Cloud Run-style boot works.
 
