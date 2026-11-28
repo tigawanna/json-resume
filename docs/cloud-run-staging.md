@@ -1,5 +1,9 @@
 # Cloud Run staging
 
+Docker is the **final shipping gate only**. Routine development, migrations,
+and automated tests do not use Docker: the dev server uses the native local
+Postgres, and tests use PGBoxDB. See [README.md](../README.md#local-databases--read-this-before-running-tests).
+
 ## Build
 
 Run from the repository root. `VITE_*` values are baked into the browser bundle,

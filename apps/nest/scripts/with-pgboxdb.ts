@@ -25,6 +25,7 @@ function testDatabaseUrl() {
 }
 
 const args = process.argv.slice(2).filter((arg) => arg !== "--");
+const databaseUrl = testDatabaseUrl();
 
 const result = spawnSync(
   "pnpm",
@@ -32,7 +33,7 @@ const result = spawnSync(
   {
     cwd: appDir,
     stdio: "inherit",
-    env: { ...process.env, NEST_TEST_POSTGRES_URL: testDatabaseUrl() },
+    env: { ...process.env, POSTGRES_URL: databaseUrl },
   },
 );
 process.exit(result.status ?? 1);

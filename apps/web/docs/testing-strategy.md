@@ -30,7 +30,7 @@ This project should treat data ownership as a first-class security invariant. Th
 ## Commands
 
 - `pnpm test` runs the Vitest suite across the workspace.
-- `pnpm --dir apps/web test:e2e` runs Playwright against a freshly migrated Postgres database. Set `E2E_POSTGRES_URL` to an existing Postgres database; its name is reset before the run.
+- `pnpm --dir apps/web test:e2e` runs Playwright against a freshly migrated PGBoxDB database. `playwright.config.ts` calls `pgboxdb run --json` when `E2E_POSTGRES_URL` is unset; if you set it explicitly, that database is reset before the run, so never point it at the native dev database.
 - `pnpm --dir apps/web test:all` runs the web Vitest suite and then the Playwright suite.
 
 Playwright rebuilds the configured Postgres database, runs Nest on `PLAYWRIGHT_NEST_PORT` (default `5041`), and points `VITE_API_ORIGIN` at it. The web dev server runs on `PLAYWRIGHT_PORT` (default `3041`). Tests create users and records through the UI or public app APIs; diagnostics are written as `browser.sqlite` plus `server.json`.

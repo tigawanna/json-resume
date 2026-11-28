@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
 
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 3041);
@@ -6,10 +7,35 @@ const githubMockPort = Number(process.env.PLAYWRIGHT_GITHUB_MOCK_PORT ?? 3052);
 const baseURL = `http://127.0.0.1:${port}`;
 const nestOrigin = `http://127.0.0.1:${nestPort}`;
 const githubMockURL = `http://127.0.0.1:${githubMockPort}`;
-const postgresUrl =
-  process.env.E2E_POSTGRES_URL ??
-  process.env.TEST_DATABASE_URL ??
-  "postgresql://postgres:postgres@127.0.0.1:55439/ajr_web_e2e";
+
+function e2ePostgresUrl() {
+  const explicit = process.env.E2E_POSTGRES_URL ?? process.env.TEST_DATABASE_URL;
+  if (explicit) return explicit;
+
+  let output: string;
+  try {
+    output = execFileSync("pgboxdb", ["run", "--json"], {
+      encoding: "utf8",
+      env: { ...process.env, PGBOXDB_PORT: process.env.PGBOXDB_PORT ?? "55430" },
+    });
+  } catch {
+    throw new Error("No E2E database: set E2E_POSTGRES_URL or start PGBoxDB");
+  }
+
+  const parsed: unknown = JSON.parse(output);
+  if (
+    !parsed ||
+    typeof parsed !== "object" ||
+    !("url" in parsed) ||
+    typeof parsed.url !== "string"
+  ) {
+    throw new Error("pgboxdb run did not return a connection URL");
+  }
+  return parsed.url;
+}
+
+const postgresUrl = e2ePostgresUrl();
+process.env.E2E_POSTGRES_URL = postgresUrl;
 /** `pnpm test:e2e:smoke`: only `@smoke` tests, and global setup warms only their routes. */
 const smoke = process.env.E2E_SMOKE === "true";
 
@@ -51,6 +77,7 @@ export default defineConfig({
       env: {
         NODE_ENV: "test",
         PORT: String(nestPort),
+        E2E_POSTGRES_URL: postgresUrl,
         POSTGRES_URL: postgresUrl,
         POSTGRES_POOL_MAX: "2",
         BETTER_AUTH_SECRET: "playwright-test-secret-at-least-32-characters",

@@ -15,7 +15,7 @@ This is the plan for `apps/nest`. Schema and migrations stay in `packages/db`. T
 
 `drizzle-orm`, `drizzle-zod`, and `drizzle-kit` are catalog entries in `pnpm-workspace.yaml`. `apps/api`, `apps/web`, `apps/nest`, and `packages/db` depend on `catalog:`. There is no `link:` dependency and no Prisma package. Prisma was only an optional peer that a failed install materialized; it is not part of this app.
 
-The runtime client is `drizzle-orm/node-postgres` with `pg.Pool`. It uses `POSTGRES_URL` and `POSTGRES_POOL_MAX`. Tests create isolated Postgres databases through `NEST_TEST_POSTGRES_URL`, run the Postgres migrations, and override the `DRIZZLE` provider.
+The runtime client is `drizzle-orm/node-postgres` with `pg.Pool`. It uses `POSTGRES_URL` and `POSTGRES_POOL_MAX`. E2E tests reuse that env var name, but the test wrapper points it at PGBoxDB so test database create/migrate/seed/drop cycles never touch the persistent dev database.
 
 ## OpenAPI (Scalar)
 
@@ -87,7 +87,7 @@ The module default is `HTTP_RATE_LIMIT` (`src/rate-limit/rate-limit.constants.ts
 @Throttle({
   default: { limit: WAITLIST_RATE_LIMIT.limit, ttl: WAITLIST_RATE_LIMIT.ttlMs },
 })
-@Controller('waitlist')
+@Controller("waitlist")
 export class WaitlistController {}
 ```
 

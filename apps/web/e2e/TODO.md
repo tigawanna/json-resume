@@ -1,5 +1,7 @@
 # Playwright E2E Testing Policy
 
+See [`tests.md`](../../../tests.md) for database setup and environment variables.
+
 ## Coverage model
 
 Keep a small set of user-journey specs. Do not add one spec per route or duplicate standalone

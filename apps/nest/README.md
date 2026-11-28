@@ -4,26 +4,26 @@ HTTP backend for **agentic-json-resume**. Nest owns Better Auth, Postgres access
 
 This process is **not** proxied through the web app (`:3040`) or Hono (`:3100`). Hit Nest directly on `PORT` (default **5040**).
 
-| Owns | Lives in |
-| ---- | -------- |
-| Tables, relations, SQL migrations | `packages/db` |
-| Credit / waitlist policy constants | `packages/isomorphic` |
-| HTTP, guards, Better Auth mount, sync, AI, admin | `apps/nest` |
+| Owns                                             | Lives in              |
+| ------------------------------------------------ | --------------------- |
+| Tables, relations, SQL migrations                | `packages/db`         |
+| Credit / waitlist policy constants               | `packages/isomorphic` |
+| HTTP, guards, Better Auth mount, sync, AI, admin | `apps/nest`           |
 
 ## What it serves
 
-| Area | Routes (prefix `/api` unless noted) | Notes |
-| ---- | ----------------------------------- | ----- |
-| Auth | `/api/auth/*`, `/me`, `/viewer` | Better Auth (email/password, GitHub, admin, orgs, API keys, JWT) |
-| Waitlist & credits | `/waitlist`, `/credits` | Join/claim; wallet + ledger; résumé spend when `CREDITS_ENABLED=true` |
-| Managed sync | `/sync/events`, `/sync/compact` | Device event push/pull and compaction proposals |
-| Public résumés | `/public-resumes` | Published snapshots |
-| GitHub | `/github` | Search / list for import flows |
-| Legacy import | library + résumé controllers | Migrated remote-library reads |
-| Admin | `/admin/*` | Stats, users, waitlist, credits, table browser, event-log — see [docs/admin.md](docs/admin.md) |
-| AI | `/ai/*` | SSE dashboard / résumé chat (TanStack AI + OpenRouter) |
-| Agentic | `/agentic/*` | oRPC + its own OpenAPI/Scalar for external agents |
-| Probes | `GET /health`, `GET /ready` | Root paths, outside `/api` and OpenAPI |
+| Area               | Routes (prefix `/api` unless noted) | Notes                                                                                          |
+| ------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Auth               | `/api/auth/*`, `/me`, `/viewer`     | Better Auth (email/password, GitHub, admin, orgs, API keys, JWT)                               |
+| Waitlist & credits | `/waitlist`, `/credits`             | Join/claim; wallet + ledger; résumé spend when `CREDITS_ENABLED=true`                          |
+| Managed sync       | `/sync/events`, `/sync/compact`     | Device event push/pull and compaction proposals                                                |
+| Public résumés     | `/public-resumes`                   | Published snapshots                                                                            |
+| GitHub             | `/github`                           | Search / list for import flows                                                                 |
+| Legacy import      | library + résumé controllers        | Migrated remote-library reads                                                                  |
+| Admin              | `/admin/*`                          | Stats, users, waitlist, credits, table browser, event-log — see [docs/admin.md](docs/admin.md) |
+| AI                 | `/ai/*`                             | SSE dashboard / résumé chat (TanStack AI + OpenRouter)                                         |
+| Agentic            | `/agentic/*`                        | oRPC + its own OpenAPI/Scalar for external agents                                              |
+| Probes             | `GET /health`, `GET /ready`         | Root paths, outside `/api` and OpenAPI                                                         |
 
 Auth, waitlist, credits, rate limits, and sync details: [docs/auth-waitlist-credits.md](docs/auth-waitlist-credits.md).
 
@@ -33,27 +33,28 @@ Auth, waitlist, credits, rate limits, and sync details: [docs/auth-waitlist-cred
 # from repo root
 pnpm install
 cp apps/nest/.env.example apps/nest/.env   # fill secrets; see comments in the file
-pnpm --dir apps/nest db:migrate:postgres
+POSTGRES_URL="$(grep '^POSTGRES_URL=' apps/nest/.env | cut -d= -f2-)" \
+  pnpm --dir apps/nest db:migrate:postgres
 pnpm --dir apps/nest dev
 ```
 
 Dev scripts load `apps/nest/.env`. Missing keys can fall back to `apps/web/.env` in development. Schema changes are generated and applied from `packages/db` — Nest does not run Drizzle Kit or migrate at boot.
 
-| Script | Purpose |
-| ------ | ------- |
-| `pnpm --dir apps/nest dev` | Watch mode |
-| `pnpm --dir apps/nest start` | One-shot start |
-| `pnpm --dir apps/nest start:prod` | `node dist/main` after `build` |
-| `pnpm --dir apps/nest db:migrate:postgres` | Apply Postgres migrations |
-| `pnpm --dir apps/nest test` / `test:e2e` | Vitest unit / e2e |
+| Script                                     | Purpose                        |
+| ------------------------------------------ | ------------------------------ |
+| `pnpm --dir apps/nest dev`                 | Watch mode                     |
+| `pnpm --dir apps/nest start`               | One-shot start                 |
+| `pnpm --dir apps/nest start:prod`          | `node dist/main` after `build` |
+| `pnpm --dir apps/nest db:migrate:postgres` | Apply Postgres migrations      |
+| `pnpm --dir apps/nest test` / `test:e2e`   | Vitest unit / e2e              |
 
 ## OpenAPI & web client
 
 No checked-in OpenAPI file; Nest builds the document at boot (`src/bootstrap/configure-app.ts`).
 
-| What | Path | Example (`PORT=5040`) |
-| ---- | ---- | --------------------- |
-| Scalar UI | `/api/docs` | http://localhost:5040/api/docs |
+| What         | Path             | Example (`PORT=5040`)               |
+| ------------ | ---------------- | ----------------------------------- |
+| Scalar UI    | `/api/docs`      | http://localhost:5040/api/docs      |
 | OpenAPI JSON | `/api/docs-json` | http://localhost:5040/api/docs-json |
 
 OpenAPI `servers` is `SERVER_URL/api`, so Scalar lists paths like `/me` against that base. Better Auth’s `/api/auth/*` schema is merged into the same document.
@@ -82,7 +83,7 @@ pnpm --dir apps/nest test:e2e
 pnpm --dir apps/nest test:cov
 ```
 
-E2e specs use an empty migrated Postgres database plus `personas` fixtures. Run `pnpm --dir apps/nest test:e2e:pgbox` for a disposable PGBoxDB database, or set `NEST_TEST_POSTGRES_URL` to a role that can create test databases. Auth uses `x-mock-user` against a real seeded user row.
+E2e specs use an empty migrated Postgres database plus `personas` fixtures. `test:e2e` always runs through the PGBoxDB wrapper, which sets the single `POSTGRES_URL` to a disposable PGBoxDB database; the persistent dev database is never written by tests. Auth uses `x-mock-user` against a real seeded user row.
 
 ## Deployment
 

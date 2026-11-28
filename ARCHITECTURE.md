@@ -1,61 +1,109 @@
-# Technical architecture — Agentic JSON Resume
+# Technical architecture — Agentic JSON Résumé
 
-## Product (what this repo is for)
+## Product
 
-**Agentic JSON Resume** is a web app for maintaining a **structured JSON résumé**, using **any LLM** to tailor that JSON to a job description, and **exporting PDF** from the same source so layout stays under your control. See `VISION.md` for the full product narrative.
-
-The codebase is a **pnpm + Turbo** monorepo with **Vite+** tooling and **`apps/site`** as a **TanStack Start** app (TanStack Router, TanStack Query, SSR-capable React).
-
-Branding and copy live in `apps/site/src/utils/system.tsx` (`AppConfig`).
-
----
+A web app for maintaining a structured JSON résumé, tailoring it with an LLM,
+and exporting a deterministic PDF from the same source. See `VISION.md` for the
+product narrative.
 
 ## Repository layout
 
-| Path         | Role                                                           |
-| ------------ | -------------------------------------------------------------- |
-| `apps/site`  | TanStack Start app: UI, routes, auth, future JSON editor + PDF |
-| `packages/*` | Shared libraries (types, configs)                              |
-| Root         | `package.json` scripts, Turbo pipeline, Vite+ CLI (`vp`)       |
+| Path                         | Role                                                            |
+| ---------------------------- | --------------------------------------------------------------- |
+| `apps/web`                   | TanStack Start app: UI, routes, local collections, PDF pipeline |
+| `apps/nest`                  | Nest API: auth, sync, admin, agentic REST/RPC, hosted AI        |
+| `apps/api`                   | Legacy Hono API and oRPC/OpenAPI tool surface                   |
+| `apps/aws`                   | CDK deployment for the legacy API                               |
+| `packages/db`                | Drizzle Postgres schema and migrations                          |
+| `packages/isomorphic`        | Pure logic shared by web and Nest                               |
+| `packages/ui`                | Shared React components                                         |
+| `packages/typescript-config` | Shared tsconfig presets                                         |
 
----
+## Runtime topology
 
-## Frontend (`apps/site`)
-
-- **TanStack Router** — File-based routes under `src/routes/`; `routeTree.gen.ts` is generated.
-- **TanStack Query** — Data fetching; SSR integration via `@tanstack/react-router-ssr-query`.
-- **Styling** — Tailwind CSS v4, shadcn-style UI, DaisyUI theme tokens where needed.
-- **Auth** — Better Auth; dashboard routes can be protected with `beforeLoad` / middleware.
-
-Planned product modules: **JSON schema** for résumé, **preview** components, **PDF** generation (e.g. print CSS, `@react-pdf/renderer`, or server-side render-to-PDF)—to be added as you implement the builder.
-
----
-
-## Tooling (Vite+)
-
-- **`vp`** — Install, dev, build, lint, format, test (see `CLAUDE.md`).
-- Prefer **`vp install` / `vp check` / `vp test`** over ad hoc package-manager or tool invocations.
-
----
-
-## Environment (examples)
-
-```bash
-DATABASE_URL=postgresql://user:pass@localhost:5432/app?sslmode=require
-# Add secrets for auth, email, and future PDF storage as needed
+```text
+Browser (apps/web)
+  React 19 + TanStack Start/Router/Query
+  local event-sourced DB + browser-executed AI tools
+        │  credentials: "include" → VITE_API_ORIGIN
+        ▼
+Nest (apps/nest)
+  Better Auth, sync, admin, credits, public résumés, GitHub,
+  agentic REST/RPC, hosted AI SSE orchestration
+        │
+        ▼
+Postgres (packages/db Drizzle schema + migrations)
 ```
 
----
+The browser owns UI state and local tools. Nest owns server authority. Postgres
+owns persisted server data. Hosted AI is stateless on the server: the OpenRouter
+key and model arrive in each request, tools execute in the browser, and Nest
+does not read the database for those routes.
 
-## Customization
+## Web app
 
-1. Set `AppConfig` and absolute OG URLs in `src/routes/__root.tsx` when you have a production domain.
-2. Implement the résumé JSON types (e.g. under `packages/isomorphic`) and the editor + PDF pipeline in `apps/site`.
+- File-based TanStack Router routes under `apps/web/src/routes`;
+  `routeTree.gen.ts` is generated.
+- Local event-sourced TanStack DB collections hold résumé data, jobs, library
+  items, settings, and chat transcripts. Some collections are `localOnly`.
+- Better Auth and product calls use the single canonical `VITE_API_ORIGIN`.
+- The two production AI hooks call Nest SSE routes directly; `/api/ai/chat-lab`
+  remains a dev-only web route.
 
----
+## Nest API
 
-## Further reading
+All product routes live under `/api`, except `/health` and `/ready`.
 
-- [TanStack Start](https://tanstack.com/start)
-- [TanStack Router](https://tanstack.com/router)
-- Vite+ (`CLAUDE.md` in this repo)
+- OpenAPI/Swagger is generated from Nest code at boot.
+- Kubb generates the web client into `apps/web/src/services/nest/generated`.
+- AI routes are excluded from Swagger because they are raw SSE, not JSON RPC.
+- Global `AppAuthGuard` attaches the Better Auth user; `@Public()` still attaches
+  the user but skips auth enforcement.
+- `HOSTED_AI_ALLOW_ANONYMOUS` is only for desktop/local builds and must not be
+  enabled in staging or production.
+
+## Databases
+
+There is one application env var: `POSTGRES_URL`.
+
+| Use                  | Database                                         |
+| -------------------- | ------------------------------------------------ |
+| Dev server/migration | native local Postgres `agentic_json_resume_nest` |
+| Automated tests      | PGBoxDB disposable databases                     |
+| Staging/production   | remote Postgres-compatible database              |
+
+Tests never write to the native dev database. `pnpm --filter nest test:e2e`
+always runs through the PGBoxDB wrapper, which sets `POSTGRES_URL` to a
+PGBoxDB URL. Browser Playwright defaults to PGBoxDB as well.
+
+## Shared logic
+
+`@repo/isomorphic` contains executable logic used by both sides: tool
+definitions, page tool packs, prompts, routing contracts, request schemas, and
+route constants. The API contract is generated Swagger/OpenAPI, not a
+hand-maintained interface package.
+
+## Testing
+
+- Nest unit tests: `pnpm --filter nest test`
+- Nest E2E on PGBoxDB: `pnpm --filter nest test:e2e`
+- Web unit tests: `pnpm --filter web test`
+- Browser journeys: `pnpm test:e2e`
+- Kubb freshness: `pnpm --dir apps/web gen:api:check`
+
+See `tests.md` and `README.md` for database rules and agent directives.
+
+## Deployment
+
+Docker is only the final artifact gate:
+
+```bash
+docker build -f apps/nest/Dockerfile -t ajr-nest:TAG .
+docker build -f apps/web/Dockerfile \
+  --build-arg VITE_API_ORIGIN="$NEST_ORIGIN" \
+  --build-arg VITE_API_URL="$WEB_ORIGIN" \
+  -t ajr-web:TAG .
+```
+
+Web `VITE_*` values are baked at build time. Nest reads origins at runtime.
+Apply Drizzle migrations before deploying Nest. See `docs/cloud-run-staging.md`.

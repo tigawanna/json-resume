@@ -88,17 +88,29 @@ POSTGRES_URL="$(grep '^POSTGRES_URL=' apps/nest/.env | cut -d= -f2-)" \
 
 **2. Disposable test databases (PGBoxDB, never Docker).**
 PGBoxDB is installed as a root dev dependency and its agent skill lives at
-`.agents/skills/pgboxdb`. Start the runtime once and run Nest E2E through it:
+`.agents/skills/pgboxdb`. Start the runtime once:
 
 ```bash
 pnpm exec pgboxdb run                  # picks/keeps its own port; use PGBOXDB_PORT=55430 on a fresh home
-pnpm --filter nest test:e2e:pgbox      # all core E2E, no Docker
-pnpm --filter nest test:e2e:pgbox -- test/ai
 ```
 
-The wrapper reads the connection URL from `pgboxdb run --json` and passes it to
-Vitest as `NEST_TEST_POSTGRES_URL`; it never prints or commits the URL. Tests
-create and drop their own databases inside PGBoxDB.
+There is only **one** database env var: `POSTGRES_URL`. The Nest E2E wrapper
+always overrides it with a PGBoxDB URL, so tests never write to the native dev
+database. Direct `vitest` invocation has no DB URL and fails loudly instead of
+silently falling back to your dev data.
+
+Nest E2E uses the wrapper; browser E2E provisions its database directly from
+`pgboxdb run --json`. Neither prints or commits the URL:
+
+```bash
+pnpm --filter nest test:e2e            # all core E2E on PGBoxDB, no Docker
+pnpm --filter nest test:e2e -- test/ai
+pnpm test:e2e                           # browser journeys, also PGBoxDB
+```
+
+Tests create and drop their own databases inside PGBoxDB. The native
+`agentic_json_resume_nest` database is only used by the dev server and
+migrations. Full env details are in [`tests.md`](tests.md).
 
 **3. Docker is only the final shipping gate.**
 Do not start Docker for routine tests or migrations. Build the two images and
@@ -128,17 +140,17 @@ default.
 
 ## Scripts
 
-| Command                             | What it does                   |
-| ----------------------------------- | ------------------------------ |
-| `pnpm dev`                          | Turbo dev (web + api)          |
-| `pnpm build`                        | Build all packages and apps    |
-| `pnpm lint`                         | `vp lint` (deny warnings)      |
-| `pnpm format`                       | `vp fmt`                       |
-| `pnpm test`                         | Vitest unit tests              |
-| `pnpm test:e2e`                     | Playwright e2e                 |
-| `pnpm --filter nest test:e2e:pgbox` | Nest E2E on disposable PGBoxDB |
-| `pnpm check-types`                  | Typecheck all packages         |
-| `pnpm quality`                      | Lint + format check            |
+| Command                       | What it does                   |
+| ----------------------------- | ------------------------------ |
+| `pnpm dev`                    | Turbo dev (web + api)          |
+| `pnpm build`                  | Build all packages and apps    |
+| `pnpm lint`                   | `vp lint` (deny warnings)      |
+| `pnpm format`                 | `vp fmt`                       |
+| `pnpm test`                   | Vitest unit tests              |
+| `pnpm test:e2e`               | Playwright e2e on PGBoxDB      |
+| `pnpm --filter nest test:e2e` | Nest E2E on disposable PGBoxDB |
+| `pnpm check-types`            | Typecheck all packages         |
+| `pnpm quality`                | Lint + format check            |
 
 Use **`vp`** from the repo root for per-task lint/format/test (e.g. `vp check`).
 

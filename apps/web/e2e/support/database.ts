@@ -1,10 +1,11 @@
 import { Pool } from "pg";
 import { writeFileSync } from "node:fs";
 
-export const serverDatabaseUrl =
-  process.env.E2E_POSTGRES_URL ??
-  process.env.TEST_DATABASE_URL ??
-  "postgresql://postgres:postgres@127.0.0.1:55439/ajr_web_e2e";
+const configuredDatabaseUrl = process.env.E2E_POSTGRES_URL ?? process.env.TEST_DATABASE_URL;
+if (!configuredDatabaseUrl) {
+  throw new Error("E2E_POSTGRES_URL is not set; run through the Playwright config");
+}
+export const serverDatabaseUrl = configuredDatabaseUrl;
 
 function postgresPlaceholders(sql: string) {
   let index = 0;

@@ -61,7 +61,7 @@ test(
     await experience.getByLabel("End Date").fill("Present");
     await experience.getByLabel("Location").fill("Remote");
     await experience.getByRole("button", { name: "Add" }).click();
-    await expect(page.getByText("Experience added")).toBeVisible();
+    await expect(page.getByText("Experience added").last()).toBeVisible();
 
     const addedExperienceCard = page
       .locator("[data-test^='experience-card-']")
@@ -83,7 +83,7 @@ test(
     await secondExperience.getByLabel("Company").fill("Northstar Systems");
     await secondExperience.getByLabel("Role").fill("Senior Platform Engineer");
     await secondExperience.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.getByText("Experience added")).toBeVisible();
+    await expect(page.getByText("Experience added").last()).toBeVisible();
 
     const experienceCards = page.locator("[data-test^='experience-card-']");
     const topExperience = await experienceCards
