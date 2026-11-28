@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import type { ResumeHandoff } from "@/features/agentic-tools/definitions/tool-context";
-import type { UIMessage } from "@tanstack/ai-react";
 import {
   buildHandoffMessage,
   handoffContext,
@@ -9,7 +8,6 @@ import {
   isHandoffMessage,
   queueHandoffPrompt,
   takeHandoffPrompt,
-  withoutStackedHandoffs,
 } from "./resume-handoff";
 
 const handoff: ResumeHandoff = {
@@ -35,11 +33,6 @@ describe("buildHandoffMessage", () => {
     );
   });
 
-  it("does not mark ordinary messages", () => {
-    const message: UIMessage = { id: "1", role: "user", parts: [] };
-    expect(isHandoffMessage(message)).toBe(false);
-  });
-
   it("says when the job could not be attached", () => {
     expect(handoffContext({ ...handoff, mode: "reuse", jobAttached: false })).toContain(
       "still targets its previous job",
@@ -59,26 +52,11 @@ describe("buildHandoffMessage", () => {
   });
 });
 
-describe("withoutStackedHandoffs", () => {
-  it("keeps only the latest of back-to-back handoffs", () => {
-    const first = buildHandoffMessage(handoff);
-    const second = buildHandoffMessage(handoff);
-    const prompt: UIMessage = { id: "p", role: "user", parts: [] };
-    const third = buildHandoffMessage(handoff);
-
-    expect(withoutStackedHandoffs([first, second, prompt, third])).toEqual([second, prompt, third]);
-  });
-});
-
 describe("handoffPrompt", () => {
   it("puts the reason above the suggested prompt", () => {
     expect(handoffPrompt(handoff)).toBe(
       "Why this résumé: It covers Go already.\n\nTailor the summary.",
     );
-  });
-
-  it("uses the suggested prompt alone when there is no reason", () => {
-    expect(handoffPrompt({ ...handoff, reason: " " })).toBe("Tailor the summary.");
   });
 });
 

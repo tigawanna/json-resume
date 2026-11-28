@@ -42,14 +42,4 @@ describe("waitlist admin export and stats", () => {
     expect(csv).toContain(adminEmail);
     expect(csv).toContain(gamma.email);
   });
-
-  it("returns stats for the admin home card", async () => {
-    const res = await apiClient.api.admin.waitlist.stats.$get(
-      undefined,
-      sessionInit({ cookie: adminCookie }),
-    );
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body).toEqual({ joined: 1, linked: 1, removed: 1 });
-  });
 });

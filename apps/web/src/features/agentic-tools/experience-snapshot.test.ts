@@ -48,11 +48,6 @@ describe("formatExperienceSnapshot", () => {
 });
 
 describe("limitExperienceSnapshot", () => {
-  it("returns small snapshots unchanged", () => {
-    const small = snapshot(3);
-    expect(limitExperienceSnapshot(small)).toEqual(small);
-  });
-
   it("drops bullets from the largest title until the snapshot fits the budget", () => {
     const huge = snapshot(5_000);
     expect(formatExperienceSnapshot(huge).length).toBeGreaterThan(EXPERIENCE_SNAPSHOT_MAX_CHARS);

@@ -40,7 +40,7 @@
     "test:e2e": {
       "dependsOn": ["^build"],
       "cache": false,
-      "env": ["POSTGRES_URL", "NEST_TEST_POSTGRES_URL", "NEST_TEST_POSTGRES_SOURCE"]
+      "env": ["POSTGRES_URL", "NEST_TEST_POSTGRES_URL"]
     },
     "test:e2e:smoke": {
       "dependsOn": ["^build"],

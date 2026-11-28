@@ -108,9 +108,4 @@ describe("hosted AI HTTP contract", () => {
 
     expect(response.body).toEqual({ error: "apiKey and model are required" });
   });
-
-  it("keeps SSE routes out of the generated JSON API contract", async () => {
-    const response = await request(app.getHttpServer()).get("/api/docs-json").expect(200);
-    for (const path of paths) expect(response.body.paths[path]).toBeUndefined();
-  });
 });

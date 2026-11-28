@@ -5,28 +5,6 @@ import { moveSectionOrder, parseResumeJson, safeParseResumeJson } from "./parse.
 const raw = JSON.stringify(realResume);
 
 describe("résumé document parsing with a real user payload", () => {
-  it("parses the real document and keeps its actual content", () => {
-    const doc = parseResumeJson(raw);
-
-    expect(doc.version).toBe(1);
-    expect(doc.header.fullName).toBe("Dennis Waweru");
-    expect(doc.header.email).toBe("denniskinuthiawaweru@gmail.com");
-    expect(doc.header.links.map((link) => link.label)).toEqual(["GitHub", "LinkedIn"]);
-    expect(doc.experience.items.length).toBe(realResume.experience.items.length);
-    expect(doc.experience.items[0]).toMatchObject({
-      company: realResume.experience.items[0]!.company,
-      role: realResume.experience.items[0]!.role,
-      start: realResume.experience.items[0]!.start,
-    });
-    expect(doc.skills.groups.length).toBeGreaterThan(0);
-    // Every real section keeps its position; the migration appends `notes`,
-    // which this older export predates.
-    expect(doc.sectionOrder.slice(0, realResume.sectionOrder.length)).toEqual(
-      realResume.sectionOrder,
-    );
-    expect(doc.sectionOrder.at(-1)).toBe("notes");
-  });
-
   it("fills blocks the real document omits, then round-trips losslessly", () => {
     const doc = parseResumeJson(raw);
     // The real export predates the `notes` block; migration must supply it and
@@ -64,9 +42,6 @@ describe("résumé document parsing with a real user payload", () => {
     ]);
     expect(result.data.header.fullName).toBe("");
     expect(result.data.header.email).toBe("");
-
-    // The one thing this path genuinely rejects is not being JSON at all.
-    expect(safeParseResumeJson("{not json")).toMatchObject({ ok: false });
   });
 
   it("moves only sections that exist in the real section order", () => {

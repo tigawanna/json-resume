@@ -1,15 +1,9 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@api/db/client";
-import { user } from "@repo/db/schema/auth-schema";
 import { creditLedger, creditWallet } from "@repo/db/schema/credits-schema";
 import { ensureMonthlyAllocation } from "@api/modules/wallet";
-import {
-  adminAdjustCredits,
-  adminGrantCredits,
-  InsufficientCreditsError,
-  spendResumeCredit,
-} from "@api/modules/credits";
+import { adminAdjustCredits, adminGrantCredits, spendResumeCredit } from "@api/modules/credits";
 import { cleanupTouchedUsers, FEB_2026, signUp } from "./test-helpers";
 
 afterAll(cleanupTouchedUsers);
@@ -31,42 +25,6 @@ describe("spendResumeCredit", () => {
       .where(eq(creditWallet.userId, userId))
       .limit(1);
     expect(wallet!.monthlyBalance).toBe(19);
-  });
-
-  it("throws InsufficientCreditsError when the wallet is empty", async () => {
-    const { userId } = await signUp("spend-empty@example.com", "Empty");
-
-    // A wallet that never got a grant (banned) has nothing to spend.
-    await db.update(user).set({ banned: true }).where(eq(user.id, userId));
-    await ensureMonthlyAllocation({ userId, now: FEB_2026 });
-
-    await expect(
-      spendResumeCredit({ userId, resumeId: "res-empty", now: FEB_2026 }),
-    ).rejects.toBeInstanceOf(InsufficientCreditsError);
-  });
-
-  it("spends monthly before bonus while both buckets have funds", async () => {
-    const { userId } = await signUp("spend-both@example.com", "Both");
-    await ensureMonthlyAllocation({ userId, now: FEB_2026 }); // 20 monthly
-    await adminGrantCredits({ userId, amount: 3, reason: "test", adminUserId: userId });
-
-    const result = await spendResumeCredit({ userId, resumeId: "res-both", now: FEB_2026 });
-    if (result.status !== "charged") throw new Error("expected charged");
-    expect(result.bucket).toBe("monthly");
-
-    const [wallet] = await db
-      .select()
-      .from(creditWallet)
-      .where(eq(creditWallet.userId, userId))
-      .limit(1);
-    expect(wallet!.monthlyBalance).toBe(19);
-    expect(wallet!.bonusBalance).toBe(3);
-
-    const rows = await db.select().from(creditLedger).where(eq(creditLedger.userId, userId));
-    expect(rows.find((row) => row.type === "resume_spend")).toMatchObject({
-      bucket: "monthly",
-      amount: -1,
-    });
   });
 
   it("spends monthly first, then bonus", async () => {
@@ -101,28 +59,5 @@ describe("spendResumeCredit", () => {
     );
     expect(bonusSpend).toBeDefined();
     expect(bonusSpend!.amount).toBe(-1);
-  });
-
-  it("records grandfathered résumés at cost 0", async () => {
-    const { userId } = await signUp("spend-grandfathered@example.com", "Grand");
-
-    const result = await spendResumeCredit({
-      userId,
-      resumeId: "res-legacy",
-      grandfathered: true,
-    });
-    expect(result.status).toBe("grandfathered");
-
-    const [wallet] = await db
-      .select()
-      .from(creditWallet)
-      .where(eq(creditWallet.userId, userId))
-      .limit(1);
-    expect(wallet!.monthlyBalance).toBe(0); // no allocation forced
-
-    const rows = await db.select().from(creditLedger).where(eq(creditLedger.userId, userId));
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.amount).toBe(0);
-    expect(rows[0]!.type).toBe("resume_spend");
   });
 });

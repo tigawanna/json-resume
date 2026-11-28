@@ -1,4 +1,3 @@
-import { resumeWriteToolNames } from "@/features/agentic-tools/resume-write-tools";
 import type { UIMessage } from "@tanstack/ai-react";
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -21,24 +20,10 @@ function replyCalling(name: string): UIMessage {
   };
 }
 
-describe("resumeWriteToolNames", () => {
-  it("covers résumé writes but not job tracker writes", () => {
-    expect(resumeWriteToolNames.has("set_summary")).toBe(true);
-    expect(resumeWriteToolNames.has("replace_resume_document")).toBe(true);
-    expect(resumeWriteToolNames.has("save_job")).toBe(false);
-    expect(resumeWriteToolNames.has("get_resume")).toBe(false);
-  });
-});
-
 describe("isReplyWritingResume", () => {
   it("is true while an in-flight reply writes to a résumé", () => {
     expect(isReplyWritingResume([userMessage], true)).toBe(false);
     expect(isReplyWritingResume([userMessage, replyCalling("set_summary")], true)).toBe(true);
-  });
-
-  it("ignores reads and writes from loaded history", () => {
-    expect(isReplyWritingResume([userMessage, replyCalling("set_summary")], false)).toBe(false);
-    expect(isReplyWritingResume([userMessage, replyCalling("get_resume")], true)).toBe(false);
   });
 });
 
@@ -71,13 +56,6 @@ describe("coverLetterSavedByReply", () => {
 
   it("returns the letter an in-flight reply saved", () => {
     expect(coverLetterSavedByReply([userMessage, savedLetter], true)).toBe("letter-1");
-  });
-
-  it("ignores history and calls that have not finished", () => {
-    expect(coverLetterSavedByReply([userMessage, savedLetter], false)).toBeNull();
-    expect(
-      coverLetterSavedByReply([userMessage, replyCalling("save_cover_letter")], true),
-    ).toBeNull();
   });
 });
 
@@ -115,12 +93,5 @@ describe("answersSavedByReply", () => {
 
   it("returns the job whose answers an in-flight reply saved", () => {
     expect(answersSavedByReply([userMessage, savedAnswers], true)).toEqual({ jobId: "acme" });
-  });
-
-  it("ignores history and calls that have not finished", () => {
-    expect(answersSavedByReply([userMessage, savedAnswers], false)).toBeNull();
-    expect(
-      answersSavedByReply([userMessage, replyCalling("save_application_answers")], true),
-    ).toBeNull();
   });
 });

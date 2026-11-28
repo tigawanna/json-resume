@@ -20,16 +20,13 @@ describe("auth admin bypass", () => {
     await closeDatabase();
   });
 
-  it("lets x-admin through /me as admin", async () => {
+  it("lets x-admin through /me and the admin session probe", async () => {
     const response = await request(app.getHttpServer())
       .get("/api/me")
       .set("x-admin", secret)
       .expect(200);
     expect(response.body.role).toBe("admin");
     expect(response.body.id).toBe("dev-admin-bypass");
-  });
-
-  it("lets x-admin through the admin session probe", async () => {
     await request(app.getHttpServer()).get("/api/admin/session").set("x-admin", secret).expect(200);
   });
 

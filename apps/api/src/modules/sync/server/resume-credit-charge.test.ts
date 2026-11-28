@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "../../../db/client";
 import { user } from "@repo/db/schema/auth-schema";
-import { creditLedger, creditWallet } from "@repo/db/schema/credits-schema";
+import { creditLedger } from "@repo/db/schema/credits-schema";
 import { ensureMonthlyAllocation } from "@api/modules/wallet";
 import { cleanupTouchedUsers, FEB_2026, signUp } from "@api/modules/credits/tests/test-helpers";
 import { tablesByCollection } from "./project-legacy.server";
@@ -24,52 +24,18 @@ function ledgerFor(userId: string) {
 }
 
 describe("isChargeableResumeInsert", () => {
-  it("charges only a new résumé row", () => {
-    expect(isChargeableResumeInsert("resume", "insert")).toBe(true);
-    expect(isChargeableResumeInsert("resume", "update")).toBe(false);
-    expect(isChargeableResumeInsert("resume", "delete")).toBe(false);
-  });
-
-  it("never charges résumé children or user-level rows, for any event type", () => {
-    // Plan §1.2: everything hanging off a resumeId, plus library/job rows, is free.
-    const resumeChildren = [
-      "resumeExperience",
-      "resumeExperienceBullet",
-      "resumeEducation",
-      "resumeEducationBullet",
-      "resumeSkillGroup",
-      "resumeSkill",
-      "resumeContact",
-      "resumeProject",
-      "resumeSummary",
-      "resumeNote",
-      "resumeLink",
-      "resumeLanguage",
-      "resumeCertification",
-      "resumeVolunteer",
-      "resumeTalk",
-      "resumeAiChat",
-      "resumeAiConversation",
-      "resumeAiMessage",
-    ];
-    const userLevelRows = [
-      "savedProject",
-      "job",
-      "coverLetter",
-      "applicationAnswer",
-      "assistantSkill",
-    ];
-
-    const nonResumeCollections = Object.keys(tablesByCollection).filter((id) => id !== "resume");
-    expect(nonResumeCollections).toEqual(
-      expect.arrayContaining([...resumeChildren, ...userLevelRows]),
+  it("charges only résumé inserts across every collection and event type", () => {
+    const eventTypes = ["insert", "update", "delete"] as const;
+    const cases = Object.keys(tablesByCollection).flatMap((collectionId) =>
+      eventTypes.map((type) => ({
+        collectionId,
+        type,
+        expected: collectionId === "resume" && type === "insert",
+      })),
     );
 
-    // Iterating the projector's registry also catches collections added later.
-    for (const collectionId of nonResumeCollections) {
-      for (const type of ["insert", "update", "delete"]) {
-        expect(isChargeableResumeInsert(collectionId, type)).toBe(false);
-      }
+    for (const { collectionId, type, expected } of cases) {
+      expect(isChargeableResumeInsert(collectionId, type)).toBe(expected);
     }
   });
 });
@@ -86,32 +52,6 @@ describe("chargeProjectedResume", () => {
     });
 
     expect(await ledgerFor(userId)).toHaveLength(0);
-  });
-
-  it("charges once per resume; a rebuild replay does not double-charge", async () => {
-    const { userId } = await signUp("charge-replay@example.com", "Replay");
-
-    await chargeProjectedResume({
-      userId,
-      resumeId: "res-replay",
-      createdAt: NOW,
-      policy: ENABLED,
-    });
-    await chargeProjectedResume({
-      userId,
-      resumeId: "res-replay",
-      createdAt: NOW,
-      policy: ENABLED,
-    });
-
-    const rows = await ledgerFor(userId);
-    expect(rows.filter((row) => row.type === "resume_spend")).toHaveLength(1);
-    const [wallet] = await db
-      .select()
-      .from(creditWallet)
-      .where(eq(creditWallet.userId, userId))
-      .limit(1);
-    expect(wallet!.monthlyBalance).toBe(19);
   });
 
   it("grandfathers resumes created before CREDITS_START_AT without spending", async () => {

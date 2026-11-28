@@ -98,9 +98,7 @@ pnpm --filter nest test:e2e:pgbox -- test/ai
 
 The wrapper reads the connection URL from `pgboxdb run --json` and passes it to
 Vitest as `NEST_TEST_POSTGRES_URL`; it never prints or commits the URL. Tests
-create and drop their own databases inside PGBoxDB. The real-data admin suites
-need `NEST_TEST_POSTGRES_SOURCE` pointed at a migrated snapshot; when it is not
-set, the wrapper skips those suites automatically.
+create and drop their own databases inside PGBoxDB.
 
 **3. Docker is only the final shipping gate.**
 Do not start Docker for routine tests or migrations. Build the two images and

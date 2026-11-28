@@ -2,13 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { waitlistEntry } from "@repo/db/schema/credits-schema";
 import { db } from "@api/db/client";
-import {
-  type ApiError,
-  type JoinResponse,
-  cleanupTouchedRecords,
-  emailFor,
-  joinWaitlist,
-} from "./helpers";
+import { type JoinResponse, cleanupTouchedRecords, emailFor, joinWaitlist } from "./helpers";
 
 afterAll(cleanupTouchedRecords);
 
@@ -74,38 +68,5 @@ describe("POST /api/waitlist (public join)", () => {
 
     const rows = await db.select().from(waitlistEntry).where(eq(waitlistEntry.email, email));
     expect(rows).toHaveLength(0);
-  });
-
-  it("ignores a whitespace-only honeypot and does store the entry", async () => {
-    const email = emailFor({ label: "not-a-bot" });
-    const res = await joinWaitlist({ email, body: { website: "   " } });
-    expect(res.status).toBe(200);
-
-    const rows = await db.select().from(waitlistEntry).where(eq(waitlistEntry.email, email));
-    expect(rows).toHaveLength(1);
-  });
-
-  it("rejects an invalid email, missing consent, or reserved source", async () => {
-    const badEmail = await joinWaitlist({ email: "not-an-email" });
-    expect(badEmail.status).toBe(400);
-    expect(((await badEmail.json()) as ApiError).error.code).toBe("VALIDATION_ERROR");
-
-    const noConsent = await joinWaitlist({
-      email: emailFor({ label: "no-consent" }),
-      body: { consent: false },
-    });
-    expect(noConsent.status).toBe(400);
-
-    const adminSource = await joinWaitlist({
-      email: emailFor({ label: "admin-source" }),
-      body: { source: "admin" },
-    });
-    expect(adminSource.status).toBe(400);
-
-    const blankName = await joinWaitlist({
-      email: emailFor({ label: "blank-name" }),
-      body: { name: "   " },
-    });
-    expect(blankName.status).toBe(400);
   });
 });

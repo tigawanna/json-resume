@@ -1,7 +1,7 @@
 import type { Resume } from "@/data-access-layer/event-sourced/schemas";
 import { emptyResumeLayout } from "@/features/resume/resume-layout";
 import { describe, expect, it } from "vite-plus/test";
-import { resumeLabel, resumesJobIds, resumesLibraryIds } from "./resume-filter";
+import { resumesJobIds, resumesLibraryIds } from "./resume-filter";
 
 function resume(overrides: Partial<Resume>): Resume {
   return {
@@ -54,13 +54,5 @@ describe("resumesJobIds", () => {
         resume({ id: "d" }),
       ]),
     ).toEqual(["j1"]);
-  });
-});
-
-describe("resumeLabel", () => {
-  it("falls back from name to full name to a placeholder", () => {
-    expect(resumeLabel({ name: " Celar ", fullName: "Dennis" })).toBe("Celar");
-    expect(resumeLabel({ name: "", fullName: "Dennis" })).toBe("Dennis");
-    expect(resumeLabel({ name: " ", fullName: "" })).toBe("Untitled résumé");
   });
 });

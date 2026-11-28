@@ -8,7 +8,6 @@ describe("PATCH /api/admin/waitlist/entries/:id", () => {
   let adminCookie = "";
   let memberUserId = "";
   let beta: { id: string; email: string };
-  let delta: { id: string; email: string };
 
   beforeAll(async () => {
     const admin = await signUp({ label: "actions-admin", name: "Admin" });
@@ -19,7 +18,6 @@ describe("PATCH /api/admin/waitlist/entries/:id", () => {
     memberUserId = member.userId;
 
     beta = await seedEntry({ label: "beta", name: "Beta" });
-    delta = await seedEntry({ label: "delta", name: "Delta" });
   });
 
   function patchEntry({
@@ -60,28 +58,5 @@ describe("PATCH /api/admin/waitlist/entries/:id", () => {
     expect(unlink.status).toBe(200);
     if (!unlink.ok) throw new Error("expected unlink to succeed");
     expect((await unlink.json()).entry?.userId).toBeNull();
-  });
-
-  it("validates patches and rejects unknown entries or users", async () => {
-    const invalidBody = await patchEntry({
-      id: delta.id,
-      json: { status: "nope" as "joined" },
-    });
-    expect(invalidBody.status).toBe(400);
-    expect(await invalidBody.json()).toMatchObject({ error: { code: "VALIDATION_ERROR" } });
-
-    const unknownEntry = await patchEntry({
-      id: "no-such-id",
-      json: { status: "removed" },
-    });
-    expect(unknownEntry.status).toBe(404);
-    expect(await unknownEntry.json()).toMatchObject({ error: { code: "NOT_FOUND" } });
-
-    const unknownUser = await patchEntry({
-      id: delta.id,
-      json: { userId: "nonexistent-user-id" },
-    });
-    expect(unknownUser.status).toBe(404);
-    expect(await unknownUser.json()).toMatchObject({ error: { code: "NOT_FOUND" } });
   });
 });

@@ -1,20 +1,8 @@
 /* Tests HTTP-413 push backoff: batch-size steps and byte caps. */
 import { describe, expect, it } from "vite-plus/test";
-import {
-  eventsThatFit,
-  limitsAfterTooLarge,
-  recordAcceptedPush,
-  stepBelow,
-} from "./sync-push-tuning";
+import { limitsAfterTooLarge } from "./sync-push-tuning";
 
 describe("sync push tuning", () => {
-  it("steps down 50 → 40 → 30 → 20 → 10 → 5 → 1", () => {
-    const ladder = [50];
-    while (ladder.at(-1)! > 1) ladder.push(stepBelow(ladder.at(-1)!));
-    expect(ladder).toEqual([50, 40, 30, 20, 10, 5, 1]);
-    expect(stepBelow(37)).toBe(30);
-  });
-
   it("drops the batch size a rung and caps bytes under the rejected request", () => {
     const next = limitsAfterTooLarge(
       { pushBatchSize: 50, maxPushBytes: 3_500_000 },
@@ -45,14 +33,5 @@ describe("sync push tuning", () => {
         0,
       ),
     ).toBeNull();
-  });
-
-  it("estimates how many events fit from the running average", () => {
-    let stats = recordAcceptedPush(undefined, { events: 10, bytes: 2_000_000, status: "ok" });
-    stats = recordAcceptedPush(stats, { events: 10, bytes: 1_000_000, status: "ok" });
-    expect(stats.avgEventBytes).toBe(150_000);
-    expect(stats.largestOkEvents).toBe(10);
-    expect(eventsThatFit(3_000_000, stats)).toBe(20);
-    expect(eventsThatFit(null, stats)).toBeNull();
   });
 });

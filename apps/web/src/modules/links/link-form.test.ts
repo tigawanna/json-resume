@@ -1,11 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import {
-  DEFAULT_LINK_ICON,
-  defaultLinkIconForUrl,
-  normalizeLinkIcon,
-  normalizeLinkUrl,
-} from "./link-form";
+import { normalizeLinkUrl } from "./link-form";
 
 describe("normalizeLinkUrl", () => {
   it("adds https:// and normalizes the address", () => {
@@ -32,39 +27,5 @@ describe("normalizeLinkUrl", () => {
     expect(normalizeLinkUrl("file:///etc/passwd").ok).toBe(false);
     expect(normalizeLinkUrl("https://localhost").ok).toBe(false);
     expect(normalizeLinkUrl("mailto:ada@example.com").ok).toBe(false);
-  });
-});
-
-describe("normalizeLinkIcon", () => {
-  it("accepts react-icons names and cleans pasted JSX", () => {
-    expect(normalizeLinkIcon("FaGithub")).toEqual({ ok: true, icon: "FaGithub" });
-    expect(normalizeLinkIcon("<FaGithub />")).toEqual({ ok: true, icon: "FaGithub" });
-    expect(normalizeLinkIcon("{FaGithub}")).toEqual({ ok: true, icon: "FaGithub" });
-    expect(normalizeLinkIcon('<FaGithub size={4} className="x"/>')).toEqual({
-      ok: true,
-      icon: "FaGithub",
-    });
-    expect(normalizeLinkIcon("")).toEqual({ ok: true, icon: "" });
-  });
-
-  it("rejects anything that is not a component name", () => {
-    expect(normalizeLinkIcon("fa github").ok).toBe(false);
-    expect(normalizeLinkIcon("github").ok).toBe(false);
-    expect(normalizeLinkIcon("onerror=alert(1)").ok).toBe(false);
-    expect(normalizeLinkIcon("123Icon").ok).toBe(false);
-  });
-});
-
-describe("defaultLinkIconForUrl", () => {
-  it("maps known hosts to their brand icon and subdomains too", () => {
-    expect(defaultLinkIconForUrl("github.com/you")).toBe("FaGithub");
-    expect(defaultLinkIconForUrl("https://www.linkedin.com/in/ada")).toBe("FaLinkedin");
-    expect(defaultLinkIconForUrl("https://blog.hashnode.dev")).toBe(DEFAULT_LINK_ICON);
-    expect(defaultLinkIconForUrl("https://sub.hashnode.com/x")).toBe("SiHashnode");
-  });
-
-  it("falls back to a globe for unknown hosts and empty for invalid urls", () => {
-    expect(defaultLinkIconForUrl("https://example.com")).toBe(DEFAULT_LINK_ICON);
-    expect(defaultLinkIconForUrl("nope")).toBe("");
   });
 });

@@ -4,7 +4,7 @@ import { db, getDb, setDb } from "@api/db/client";
 import { createTestDb } from "../../../../tests/setup/local-db";
 import { user } from "@repo/db/schema/auth-schema";
 import { creditLedger, creditWallet } from "@repo/db/schema/credits-schema";
-import { spendResumeCredit } from "@api/modules/credits";
+import { adminGrantCredits, spendResumeCredit } from "@api/modules/credits";
 import { ensureMonthlyAllocation, periodKeyOf } from "@api/modules/wallet";
 import {
   cleanupTouchedUsers,
@@ -118,6 +118,7 @@ describe("lazy monthly allocation", () => {
     const feb = await ensureMonthlyAllocation({ userId, now: FEB_2026 });
     expect(feb.granted).toBe(true);
     expect(feb.wallet.monthlyBalance).toBe(20);
+    await adminGrantCredits({ userId, amount: 5, reason: "rollover bonus", adminUserId: userId });
 
     // Spend 2 in February; the remaining 18 expire at the March reset.
     await spendResumeCredit({ userId, resumeId: "resume-feb-1", now: FEB_2026 });
@@ -127,6 +128,7 @@ describe("lazy monthly allocation", () => {
     expect(mar.granted).toBe(true);
     expect(mar.expired).toBe(18);
     expect(mar.wallet.monthlyBalance).toBe(20);
+    expect(mar.wallet.bonusBalance).toBe(5);
 
     const ledger = await db.select().from(creditLedger).where(eq(creditLedger.userId, userId));
     const expiry = ledger.find((row) => row.type === "monthly_expiry");

@@ -1,4 +1,4 @@
-FROM node:25-bookworm-slim AS base
+FROM node:26-trixie-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH="$PNPM_HOME:$PATH"
 RUN npm install --global pnpm@10.27.0
@@ -18,9 +18,10 @@ RUN pnpm --filter @repo/db build \
   && pnpm --filter @repo/isomorphic build \
   && pnpm --filter nest build
 
-FROM base AS runtime
+FROM node:26-trixie-slim AS runtime
 ENV NODE_ENV=production
 ENV PORT=8080
+WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/nest/node_modules ./apps/nest/node_modules
 COPY --from=build /app/apps/nest/package.json ./apps/nest/package.json

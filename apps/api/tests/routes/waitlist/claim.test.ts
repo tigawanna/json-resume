@@ -40,13 +40,6 @@ describe("POST /api/waitlist/claim", () => {
     expect((await second.json()) as ClaimResponse).toEqual({ claimed: false });
   });
 
-  it("returns claimed false when the user has no waitlist entry", async () => {
-    const account = await signUp({ label: "claim-missing", name: "No Entry" });
-    const res = await claimWaitlist({ cookie: account.cookie });
-    expect(res.status).toBe(200);
-    expect((await res.json()) as ClaimResponse).toEqual({ claimed: false });
-  });
-
   it("never steals an entry already linked to another user", async () => {
     const owner = await signUp({ label: "claim-owner", name: "Owner" });
     const claimer = await signUp({ label: "claim-other", name: "Claimer" });

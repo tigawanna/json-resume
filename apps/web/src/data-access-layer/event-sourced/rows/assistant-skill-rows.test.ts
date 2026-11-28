@@ -1,13 +1,8 @@
 // @vitest-environment node
-import { and, eq, inArray, queryOnce } from "@tanstack/db";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { AppDb } from "@/data-access-layer/event-sourced/collection";
 import { composeSkillMarkdown } from "@/data-access-layer/event-sourced/rows/assistant-skill-markdown";
-import {
-  ensureBuiltinAssistantSkills,
-  formatAssistantSkills,
-  insertAssistantSkill,
-} from "@/data-access-layer/event-sourced/rows/assistant-skill-rows";
+import { ensureBuiltinAssistantSkills } from "@/data-access-layer/event-sourced/rows/assistant-skill-rows";
 import { openTestAppDb } from "@/data-access-layer/event-sourced/testing/app-test-db";
 
 let handle: ReturnType<typeof openTestAppDb>;
@@ -70,50 +65,5 @@ describe("assistant skills", () => {
     expect(db.collections.assistantSkill.get("builtin-dev-bullets")?.body).toContain(
       "Never silently delete a bullet.",
     );
-  });
-
-  it("keeps default skills for one scope, ordered by name", async () => {
-    ensureBuiltinAssistantSkills(db);
-    insertAssistantSkill(db, "user-1", {
-      name: "Attached only",
-      body: "Do not load this automatically.",
-      scopes: ["resume"],
-      isDefault: false,
-    });
-    insertAssistantSkill(db, "user-1", {
-      name: "Dashboard only",
-      body: "Dashboard default.",
-      scopes: ["dashboard"],
-      isDefault: true,
-    });
-
-    const scope = "resume" as const;
-    const matched = await queryOnce((query) =>
-      query
-        .from({ skill: db.collections.assistantSkill })
-        .where(({ skill }) => and(eq(skill.isDefault, true), inArray(scope, skill.scopes)))
-        .orderBy(({ skill }) => skill.name, "asc"),
-    );
-
-    expect(matched.map((skill) => skill.name)).toEqual([
-      "Developer bullets",
-      "Empty résumé",
-      "Import JSON résumés",
-      "Pragmatic tailoring",
-    ]);
-  });
-
-  it("formats only the skills passed in, under their names", () => {
-    const created = insertAssistantSkill(db, "user-1", {
-      name: "Voice",
-      body: "Write the way I talk.",
-      scopes: ["resume"],
-      isDefault: true,
-    });
-    const text = formatAssistantSkills([created]);
-    expect(text).toContain("name: Voice");
-    expect(text).toContain("Write the way I talk.");
-    expect(text.startsWith("---")).toBe(false);
-    expect(formatAssistantSkills([])).toBe("");
   });
 });

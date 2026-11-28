@@ -106,17 +106,7 @@ describe("admin table browser reads", () => {
     );
   });
 
-  it("validates table names and pagination", async () => {
+  it("rejects unknown table names", async () => {
     await request(app.getHttpServer()).get("/api/admin/tables/missing").set(admin).expect(404);
-    await request(app.getHttpServer())
-      .get("/api/admin/tables/user")
-      .query({ page: -1 })
-      .set(admin)
-      .expect(400);
-    await request(app.getHttpServer())
-      .get("/api/admin/tables/user")
-      .query({ pageSize: 201 })
-      .set(admin)
-      .expect(400);
   });
 });

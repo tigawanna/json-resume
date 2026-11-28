@@ -28,13 +28,17 @@ export default defineConfig({
     testIdAttribute: "data-test",
   },
   webServer: [
-    {
-      command: `pnpm exec tsx ./scripts/mock-github-api.ts`,
-      url: githubMockURL,
-      reuseExistingServer: true,
-      timeout: 30_000,
-      env: { PLAYWRIGHT_GITHUB_MOCK_PORT: String(githubMockPort) },
-    },
+    ...(smoke
+      ? []
+      : [
+          {
+            command: `pnpm exec tsx ./scripts/mock-github-api.ts`,
+            url: githubMockURL,
+            reuseExistingServer: true,
+            timeout: 30_000,
+            env: { PLAYWRIGHT_GITHUB_MOCK_PORT: String(githubMockPort) },
+          },
+        ]),
     {
       command:
         "pnpm exec tsx ./scripts/setup-postgres.ts && " +

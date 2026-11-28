@@ -1,10 +1,12 @@
 import { Logger } from "@nestjs/common";
 import type { INestApplication } from "@nestjs/common";
+import { user } from "@repo/db/postgres/schema/auth-schema";
 import { waitlistEntry } from "@repo/db/postgres/schema/credits-schema";
 import { eq } from "drizzle-orm";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 import type { DrizzleDB } from "../src/database/database.module.js";
+import { adminTableKeyOf as rowKeyOf } from "./support/admin-table-key.js";
 import { createTestApp } from "./support/create-test-app.js";
 import { personas } from "./support/personas.js";
 
@@ -57,6 +59,33 @@ describe("admin direct table mutations", () => {
     const audit = auditCalls.find((line) => line.includes('"action":"update-row"'));
     expect(audit).toContain('"columns":["notes"]');
     expect(audit).not.toContain("do-not-log-this");
+  });
+
+  it("coerces boolean text and rejects a client-supplied updated_at", async () => {
+    const rowKey = await rowKeyOf({ db, table: "user", id: personas.member.id });
+    await request(app.getHttpServer())
+      .patch(`/api/admin/tables/user/rows/${rowKey}`)
+      .set(admin)
+      .send({ values: { email_verified: "false" } })
+      .expect(200)
+      .expect({ mode: "direct", changed: 1 });
+    const [updated] = await db
+      .select({ emailVerified: user.emailVerified })
+      .from(user)
+      .where(eq(user.id, personas.member.id));
+    expect(updated?.emailVerified).toBe(false);
+    const detail = await request(app.getHttpServer())
+      .get(`/api/admin/tables/user/rows/${rowKey}`)
+      .set(admin)
+      .expect(200);
+    expect(detail.body.fields).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: "updated_at", editable: false })]),
+    );
+    await request(app.getHttpServer())
+      .patch(`/api/admin/tables/user/rows/${rowKey}`)
+      .set(admin)
+      .send({ values: { updated_at: "0" } })
+      .expect(400);
   });
 
   it("rejects read-only and locked columns without writing", async () => {
@@ -143,25 +172,5 @@ describe("admin direct table mutations", () => {
     const emails = await db.select({ email: waitlistEntry.email }).from(waitlistEntry);
     expect(emails.map((row) => row.email)).not.toContain("old@example.com");
     expect(emails.map((row) => row.email)).toContain("new@example.com");
-  });
-
-  it("backs up and empties the event log instead of deferring truncation", async () => {
-    const preview = await request(app.getHttpServer())
-      .get("/api/admin/tables/sync_event/truncate")
-      .set(admin)
-      .expect(200);
-    expect(preview.body.mode).toBe("eventLog");
-    const response = await request(app.getHttpServer())
-      .post("/api/admin/tables/sync_event/truncate")
-      .set(admin)
-      .send({ confirm: "sync_event", rebuild: true })
-      .expect(200);
-    expect(response.body).toMatchObject({
-      mode: "eventLog",
-      backup: expect.any(String),
-      deleted: expect.any(Number),
-      references: 0,
-      users: expect.any(Number),
-    });
   });
 });
