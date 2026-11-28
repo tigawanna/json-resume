@@ -72,7 +72,8 @@ export default defineConfig({
         "pnpm --dir ../nest build && " +
         "pnpm --dir ../nest start:prod",
       url: `${nestOrigin}/health`,
-      reuseExistingServer: true,
+      // Never reuse a stale server: its schema may predate the jsonb migration.
+      reuseExistingServer: false,
       timeout: 120_000,
       env: {
         NODE_ENV: "test",
@@ -94,7 +95,7 @@ export default defineConfig({
     {
       command: `pnpm exec vp dev --port ${port}`,
       url: baseURL,
-      reuseExistingServer: true,
+      reuseExistingServer: false,
       timeout: 120_000,
       env: {
         VITE_API_URL: baseURL,

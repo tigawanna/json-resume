@@ -106,7 +106,9 @@ has no `POSTGRES_URL` and fails loudly instead of silently using dev data.
 
 ### Browser E2E
 
-`apps/web/playwright.config.ts` resolves a database URL in this order:
+`apps/web/playwright.config.ts` resolves a database URL in this order. It does
+**not** reuse a stale Nest/web server on the test ports, because that process
+could still be running against the pre-migration text schema.
 
 1. `E2E_POSTGRES_URL` if set.
 2. `TEST_DATABASE_URL` if set.
