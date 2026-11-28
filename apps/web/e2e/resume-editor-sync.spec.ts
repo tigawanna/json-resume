@@ -22,16 +22,18 @@ test(
 
     await syncNow(page);
 
+    const rawEvents = await queryServerDb(
+      `select type, payload from sync_event
+       where user_id = ? and collection_id = 'resume'
+       order by global_seq`,
+      [account.userId],
+    );
+    // Postgres stores sync_event.payload as jsonb, so pg returns an object, not JSON text.
+    expect(rawEvents[0]).toMatchObject({ payload: expect.any(Object) });
+
     const serverEvents = z
       .array(z.object({ type: z.string(), payload: z.record(z.string(), z.unknown()) }))
-      .parse(
-        await queryServerDb(
-          `select type, payload from sync_event
-         where user_id = ? and collection_id = 'resume'
-         order by global_seq`,
-          [account.userId],
-        ),
-      );
+      .parse(rawEvents);
     expect(serverEvents[0]?.type).toBe("insert");
     expect(serverEvents.at(-1)?.payload).toMatchObject({ name, headline });
 
