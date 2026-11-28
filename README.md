@@ -110,7 +110,7 @@ pnpm test:e2e                           # browser journeys, also PGBoxDB
 
 Tests create and drop their own databases inside PGBoxDB. The native
 `agentic_json_resume_nest` database is only used by the dev server and
-migrations. Full env details are in [`tests.md`](tests.md).
+migrations. Full env details are in [`TESTS.md`](TESTS.md).
 
 **3. Docker is only the final shipping gate.**
 Do not start Docker for routine tests or migrations. Build the two images and
