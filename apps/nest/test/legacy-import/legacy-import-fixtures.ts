@@ -12,7 +12,7 @@ import {
   resumeTalk,
 } from '@repo/db/postgres/schema/resume';
 import type { DrizzleDB } from '../../src/database/database.module.js';
-import { personas } from './personas.js';
+import { personas } from '../support/personas.js';
 
 const owner = personas.member.id;
 const other = personas.admin.id;

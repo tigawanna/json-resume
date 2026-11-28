@@ -1,16 +1,16 @@
 import type { INestApplication } from '@nestjs/common';
+import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
 import {
   COMPACTION_REQUEST_COLLECTION,
   compactionRequestSchema,
 } from '@repo/isomorphic/sync/compaction-protocol';
-import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
 import { desc, eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { DrizzleDB } from '../src/database/database.module.js';
-import { createTestApp } from './support/create-test-app.js';
-import { personas } from './support/personas.js';
+import type { DrizzleDB } from '../../src/database/database.module.js';
+import { createTestApp } from '../support/create-test-app.js';
+import { personas } from '../support/personas.js';
 
 describe('admin events and library actions', () => {
   let app: INestApplication<App>;
@@ -127,9 +127,7 @@ describe('admin events and library actions', () => {
       .where(eq(syncEvent.collectionId, COMPACTION_REQUEST_COLLECTION))
       .orderBy(desc(syncEvent.globalSeq));
     expect(rows).toHaveLength(2);
-    expect(
-      compactionRequestSchema.parse(JSON.parse(rows[0]?.payload ?? 'null')),
-    ).toEqual({
+    expect(compactionRequestSchema.parse(rows[0]?.payload)).toEqual({
       requestId: expect.any(String),
       prune: false,
     });
@@ -152,9 +150,7 @@ describe('admin events and library actions', () => {
       .where(eq(syncEvent.collectionId, COMPACTION_REQUEST_COLLECTION))
       .orderBy(desc(syncEvent.globalSeq))
       .limit(1);
-    expect(
-      compactionRequestSchema.parse(JSON.parse(row?.payload ?? 'null')),
-    ).toEqual({
+    expect(compactionRequestSchema.parse(row?.payload)).toEqual({
       requestId: expect.any(String),
       prune: true,
     });
@@ -179,7 +175,7 @@ function event({
     collectionId,
     type: 'insert' as const,
     key,
-    payload: JSON.stringify({ id: key }),
+    payload: { id: key },
     previous: null,
     txId: crypto.randomUUID(),
     clientId: 'test',

@@ -4,10 +4,10 @@ import { waitlistEntry } from "@repo/db/postgres/schema/credits-schema";
 import { eq } from "drizzle-orm";
 import request from "supertest";
 import type { App } from "supertest/types.js";
-import type { DrizzleDB } from "../src/database/database.module.js";
-import { WAITLIST_RATE_LIMIT } from "../src/waitlist/waitlist.constants.js";
-import { createTestApp } from "./support/create-test-app.js";
-import { personas, walletOf } from "./support/personas.js";
+import type { DrizzleDB } from "../../src/database/database.module.js";
+import { WAITLIST_RATE_LIMIT } from "../../src/waitlist/waitlist.constants.js";
+import { createTestApp } from "../support/create-test-app.js";
+import { personas, walletOf } from "../support/personas.js";
 
 describe("waitlist, credits, and sync", () => {
   let app: INestApplication<App>;

@@ -3,8 +3,8 @@ import { resume } from '@repo/db/postgres/schema/resume';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { createTestApp } from './support/create-test-app.js';
-import { personas } from './support/personas.js';
+import { createTestApp } from '../support/create-test-app.js';
+import { personas } from '../support/personas.js';
 
 describe('sync event ownership', () => {
   let app: INestApplication<App>;
@@ -64,16 +64,17 @@ describe('sync event ownership', () => {
   });
 
   it('does not overwrite another user row even when the payload carries a userId', async () => {
-    await push(
-      personas.member.id,
-      [
-        event({
-          type: 'update',
-          key: 'victim-resume',
-          payload: { id: 'victim-resume', userId: personas.member.id, name: 'Taken over' },
-        }),
-      ],
-    );
+    await push(personas.member.id, [
+      event({
+        type: 'update',
+        key: 'victim-resume',
+        payload: {
+          id: 'victim-resume',
+          userId: personas.member.id,
+          name: 'Taken over',
+        },
+      }),
+    ]);
 
     const [row] = await db
       .select()
@@ -100,7 +101,11 @@ describe('sync event ownership', () => {
     const bad = event({
       type: 'insert',
       key: 'bad-resume',
-      payload: { id: 'bad-resume', userId: personas.member.id, layout: { nested: true } },
+      payload: {
+        id: 'bad-resume',
+        userId: personas.member.id,
+        layout: { nested: true },
+      },
     });
     const good = event({
       type: 'insert',
@@ -109,7 +114,11 @@ describe('sync event ownership', () => {
     });
     await push(personas.member.id, [bad, good]);
 
-    const [row] = await db.select().from(resume).where(eq(resume.id, 'good-resume')).limit(1);
+    const [row] = await db
+      .select()
+      .from(resume)
+      .where(eq(resume.id, 'good-resume'))
+      .limit(1);
     expect(row?.name).toBe('Good');
   });
 
@@ -118,11 +127,19 @@ describe('sync event ownership', () => {
       event({
         type: 'update',
         key: 'own-resume',
-        payload: { id: 'own-resume', userId: personas.member.id, name: 'Updated' },
+        payload: {
+          id: 'own-resume',
+          userId: personas.member.id,
+          name: 'Updated',
+        },
       }),
     ]);
 
-    const [row] = await db.select().from(resume).where(eq(resume.id, 'own-resume')).limit(1);
+    const [row] = await db
+      .select()
+      .from(resume)
+      .where(eq(resume.id, 'own-resume'))
+      .limit(1);
     expect(row).toMatchObject({ userId: personas.member.id, name: 'Updated' });
   });
 });

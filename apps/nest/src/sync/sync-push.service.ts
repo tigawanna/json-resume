@@ -74,7 +74,7 @@ export class SyncPushService {
               collectionId: event.collectionId,
               type: event.type,
               key: String(event.key),
-              payload: JSON.stringify(event.payload),
+              payload: event.payload,
               previous: event.previous === undefined ? null : JSON.stringify(event.previous),
               txId: event.txId,
               clientId: event.clientId,

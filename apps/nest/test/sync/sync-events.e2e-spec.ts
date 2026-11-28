@@ -4,9 +4,9 @@ import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
 import { eq, max } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import type { DrizzleDB } from '../src/database/database.module.js';
-import { createTestApp } from './support/create-test-app.js';
-import { personas } from './support/personas.js';
+import type { DrizzleDB } from '../../src/database/database.module.js';
+import { createTestApp } from '../support/create-test-app.js';
+import { personas } from '../support/personas.js';
 
 describe('managed sync events', () => {
   let app: INestApplication<App>;
@@ -18,7 +18,11 @@ describe('managed sync events', () => {
     collectionId: 'resume',
     type: 'insert',
     key: 'sync-http-resume',
-    payload: { id: 'sync-http-resume', userId: personas.member.id, name: 'Sync HTTP' },
+    payload: {
+      id: 'sync-http-resume',
+      userId: personas.member.id,
+      name: 'Sync HTTP',
+    },
     previous: null,
     txId: 'sync-http-tx',
     clientId: 'test-client',
@@ -54,7 +58,10 @@ describe('managed sync events', () => {
       .from(resume)
       .where(eq(resume.id, 'sync-http-resume'))
       .limit(1);
-    expect(row).toMatchObject({ userId: personas.member.id, name: 'Sync HTTP' });
+    expect(row).toMatchObject({
+      userId: personas.member.id,
+      name: 'Sync HTTP',
+    });
 
     const duplicate = await request(app.getHttpServer())
       .post('/api/sync/events')

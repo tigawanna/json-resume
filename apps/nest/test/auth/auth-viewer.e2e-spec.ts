@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { createTestApp } from './support/create-test-app.js';
+import { createTestApp } from '../support/create-test-app.js';
 
 describe('auth viewer', () => {
   let app: INestApplication<App>;
@@ -25,8 +25,9 @@ describe('auth viewer', () => {
       .send({ email, password: 'password123', name: 'Viewer User' })
       .expect(200);
     const setCookie = signUp.headers['set-cookie'];
-    const cookie = String(Array.isArray(setCookie) ? setCookie[0] : setCookie)
-      .split(';')[0];
+    const cookie = String(
+      Array.isArray(setCookie) ? setCookie[0] : setCookie,
+    ).split(';')[0];
     expect(cookie).toContain('better-auth.session_token=');
 
     const response = await request(app.getHttpServer())

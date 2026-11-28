@@ -35,7 +35,7 @@ export class SyncCompactionService {
       collectionId: op.collectionId,
       type: op.type,
       key: op.id,
-      payload: JSON.stringify(op.row),
+      payload: op.row,
       previous: op.type === 'delete' ? JSON.stringify(op.row) : null,
       txId: proposal.compactionId,
       clientId: CLIENT_ID,
@@ -48,7 +48,7 @@ export class SyncCompactionService {
       collectionId: COMPACTION_COLLECTION,
       type: 'insert',
       key: proposal.compactionId,
-      payload: JSON.stringify({
+      payload: {
         id: proposal.compactionId,
         compactionId: proposal.compactionId,
         baseSeq: proposal.baseSeq,
@@ -56,7 +56,7 @@ export class SyncCompactionService {
         events: proposal.ops.length,
         merged: proposal.merged,
         pruned: proposal.pruned,
-      }),
+      },
       previous: null,
       txId: proposal.compactionId,
       clientId: CLIENT_ID,

@@ -28,10 +28,7 @@ export async function seedSyncEvent({
       collectionId,
       type,
       key,
-      payload:
-        payload === undefined
-          ? JSON.stringify({ id: key, userId, name: `Projected ${key}` })
-          : JSON.stringify(payload),
+      payload: payload ?? { id: key, userId, name: `Projected ${key}` },
       previous: null,
       txId: `test-${crypto.randomUUID()}`,
       clientId: 'test-client',

@@ -3,10 +3,10 @@ import { AuthService } from "@thallesp/nestjs-better-auth";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Auth } from "../src/auth/better-auth/create-auth.js";
-import { createTestApp } from "./support/create-test-app.js";
-import { seedLegacyImportRows } from "./support/legacy-import-fixtures.js";
-import { personas } from "./support/personas.js";
+import type { Auth } from "../../src/auth/better-auth/create-auth.js";
+import { createTestApp } from "../support/create-test-app.js";
+import { seedLegacyImportRows } from "../legacy-import/legacy-import-fixtures.js";
+import { personas } from "../support/personas.js";
 
 describe("external agentic API", () => {
   let app: INestApplication<App>;

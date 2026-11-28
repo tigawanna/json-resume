@@ -152,9 +152,9 @@ All three routes use the global session guard: 401 without a session and 403 for
 
 ## Tests
 
-`test/auth.conditions.e2e-spec.ts` covers 20 auth conditions against `/api`, `/api/me`, and `/api/admin/session` using the personas above.
+`test/auth/auth.conditions.e2e-spec.ts` covers 20 auth conditions against `/api`, `/api/me`, and `/api/admin/session` using the personas above.
 
-`test/waitlist-credits.e2e-spec.ts`:
+`test/credits/waitlist-credits.e2e-spec.ts`:
 
 - Anonymous join stores a row and does not grant credits
 - Honeypot does not write
@@ -163,12 +163,12 @@ All three routes use the global session guard: 401 without a session and 403 for
 - Claim links an existing entry
 - `GET /api/credits` reports the grant
 - `POST /api/sync/events` without a user is 401
-- Signed-in push and pull round-trip an event (`test/sync-events.e2e-spec.ts`)
+- Signed-in push and pull round-trip an event (`test/sync/sync-events.e2e-spec.ts`)
 - Compaction proposals are accepted once, then stale
 - With `requireWaitlist: true`, only a waitlisted user receives monthly credits
 - A banned user is 403
 
-`test/sync-ownership.e2e-spec.ts` covers cross-user update and delete attempts. `test/health.e2e-spec.ts` covers the root probes.
+`test/sync/sync-ownership.e2e-spec.ts` covers cross-user update and delete attempts. `test/health.e2e-spec.ts` covers the root probes.
 
 ## Production bootstrap
 

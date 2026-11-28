@@ -80,7 +80,7 @@ export class AdminLibraryService {
         collectionId: event.collectionId,
         type: event.type,
         key: event.key,
-        payload: JSON.stringify(event.payload),
+        payload: event.payload,
         previous: JSON.stringify(event.previous),
         txId,
         clientId: 'admin',
