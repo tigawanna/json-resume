@@ -4,9 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createLegacyImportTestApp,
   legacyImportRequest,
-} from "./support/create-legacy-import-test-app.js";
-import { seedLegacyImportRows } from "./support/legacy-import-fixtures.js";
-import { personas } from "./support/personas.js";
+} from "./create-legacy-import-test-app.js";
+import { seedLegacyImportRows } from "./legacy-import-fixtures.js";
+import { personas } from "../support/personas.js";
 
 describe("legacy remote-library import API", () => {
   let app: INestApplication<App>;

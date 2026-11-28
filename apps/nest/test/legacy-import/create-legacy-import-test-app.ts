@@ -16,8 +16,8 @@ import {
 import { AppConfigModule } from '../../src/config/app-config.module.js';
 import { DRIZZLE, type DrizzleDB } from '../../src/database/database.module.js';
 import { LegacyImportModule } from '../../src/legacy-import/legacy-import.module.js';
-import { createTestDatabase } from './create-test-app.js';
-import { seedPersonas } from './personas.js';
+import { createTestDatabase } from '../support/create-test-app.js';
+import { seedPersonas } from '../support/personas.js';
 
 export async function createLegacyImportTestApp(): Promise<{
   app: INestApplication<App>;

@@ -55,7 +55,7 @@ export async function appendAdminEvent({
     collectionId,
     type,
     key: String(row.id),
-    payload: JSON.stringify(toPayload({ row })),
+    payload: toPayload({ row }),
     previous: null,
     txId: txId ?? `admin-${crypto.randomUUID()}`,
     clientId: 'server-admin',

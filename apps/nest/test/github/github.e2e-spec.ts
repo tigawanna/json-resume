@@ -3,9 +3,9 @@ import { account } from "@repo/db/postgres/schema/auth-schema";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { DrizzleDB } from "../src/database/database.module.js";
-import { createTestApp } from "./support/create-test-app.js";
-import { personas } from "./support/personas.js";
+import type { DrizzleDB } from "../../src/database/database.module.js";
+import { createTestApp } from "../support/create-test-app.js";
+import { personas } from "../support/personas.js";
 
 const repository = {
   id: 1,

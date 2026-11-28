@@ -3,8 +3,8 @@ import { createDefaultResume } from "@repo/isomorphic/resume/schema";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createTestApp } from "./support/create-test-app.js";
-import { personas } from "./support/personas.js";
+import { createTestApp } from "../support/create-test-app.js";
+import { personas } from "../support/personas.js";
 
 const baseDocument = createDefaultResume();
 const document = {

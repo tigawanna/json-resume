@@ -22,16 +22,18 @@ test(
 
     await syncNow(page);
 
-    const serverEvents = z.array(z.object({ type: z.string(), payload: z.string() })).parse(
-      await queryServerDb(
-        `select type, payload from sync_event
+    const serverEvents = z
+      .array(z.object({ type: z.string(), payload: z.record(z.string(), z.unknown()) }))
+      .parse(
+        await queryServerDb(
+          `select type, payload from sync_event
          where user_id = ? and collection_id = 'resume'
          order by global_seq`,
-        [account.userId],
-      ),
-    );
+          [account.userId],
+        ),
+      );
     expect(serverEvents[0]?.type).toBe("insert");
-    expect(JSON.parse(serverEvents.at(-1)?.payload ?? "{}")).toMatchObject({ name, headline });
+    expect(serverEvents.at(-1)?.payload).toMatchObject({ name, headline });
 
     const projected = await queryServerDb("select name, headline from resume where user_id = ?", [
       account.userId,

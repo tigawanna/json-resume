@@ -1,6 +1,6 @@
+import type { syncEvent } from '@repo/db/postgres/schema/sync-schema';
 import { sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
-import type { syncEvent } from '@repo/db/postgres/schema/sync-schema';
 import type { DrizzleDB } from '../database/database.module.js';
 
 type ProjectionEvent = typeof syncEvent.$inferSelect;
@@ -77,8 +77,7 @@ export function payloadOf({
 }: {
   event: ProjectionEvent;
 }): Record<string, unknown> {
-  if (!event.payload) return {};
-  const parsed: unknown = JSON.parse(event.payload);
+  const parsed: unknown = event.payload;
   if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Event payload is not an object');
   }

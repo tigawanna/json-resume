@@ -2,8 +2,8 @@ import type { INestApplication } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import request from "supertest";
 import type { App } from "supertest/types.js";
-import type { AppEnv } from "../src/config/env.schema.js";
-import { createTestApp } from "./support/create-test-app.js";
+import type { AppEnv } from "../../src/config/env.schema.js";
+import { createTestApp } from "../support/create-test-app.js";
 
 type Schema = {
   $ref?: string;

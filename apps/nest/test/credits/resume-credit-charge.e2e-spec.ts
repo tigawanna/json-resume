@@ -1,13 +1,16 @@
 import type { INestApplication } from '@nestjs/common';
+import {
+  creditLedger,
+  creditWallet,
+} from '@repo/db/postgres/schema/credits-schema';
 import { CREDIT_POLICY } from '@repo/isomorphic/credits-policy';
-import { creditLedger, creditWallet } from '@repo/db/postgres/schema/credits-schema';
 import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import type { DrizzleDB } from '../src/database/database.module.js';
-import { createTestApp } from './support/create-test-app.js';
-import { personas } from './support/personas.js';
-import { seedSyncEvent } from './support/seed-sync-event.js';
+import type { DrizzleDB } from '../../src/database/database.module.js';
+import { createTestApp } from '../support/create-test-app.js';
+import { personas } from '../support/personas.js';
+import { seedSyncEvent } from '../support/seed-sync-event.js';
 
 describe('resume credit charging during projection', () => {
   let app: INestApplication<App>;
@@ -34,7 +37,12 @@ describe('resume credit charging during projection', () => {
       userId: personas.member.id,
       createdAt: Date.now(),
     };
-    await seedSyncEvent({ db, userId: personas.member.id, key: 'charge-resume', payload });
+    await seedSyncEvent({
+      db,
+      userId: personas.member.id,
+      key: 'charge-resume',
+      payload,
+    });
     await request(app.getHttpServer())
       .post('/api/admin/event-log/projection')
       .set(admin())
@@ -44,9 +52,16 @@ describe('resume credit charging during projection', () => {
       .select()
       .from(creditWallet)
       .where(eq(creditWallet.userId, personas.member.id));
-    expect(wallet?.monthlyBalance).toBe(CREDIT_POLICY.monthlyCredits - CREDIT_POLICY.resumeCost);
+    expect(wallet?.monthlyBalance).toBe(
+      CREDIT_POLICY.monthlyCredits - CREDIT_POLICY.resumeCost,
+    );
 
-    await seedSyncEvent({ db, userId: personas.member.id, key: 'charge-resume', payload });
+    await seedSyncEvent({
+      db,
+      userId: personas.member.id,
+      key: 'charge-resume',
+      payload,
+    });
     await request(app.getHttpServer())
       .post('/api/admin/event-log/projection')
       .set(admin())

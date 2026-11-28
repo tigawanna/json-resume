@@ -1,11 +1,11 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { user } from "@repo/db/postgres/schema/auth-schema";
-import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
-import { count, eq, notInArray } from "drizzle-orm";
-import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
-import { EventLogProjectionService } from "../../sync/event-log-projection.service.js";
-import { toPayload } from "../tables/admin-sync-payload.js";
-import { EventLogRebuildRows } from "./event-log-rebuild-rows.service.js";
+import { Inject, Injectable } from '@nestjs/common';
+import { user } from '@repo/db/postgres/schema/auth-schema';
+import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
+import { count, eq, notInArray } from 'drizzle-orm';
+import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
+import { EventLogProjectionService } from '../../sync/event-log-projection.service.js';
+import { toPayload } from '../tables/admin-sync-payload.js';
+import { EventLogRebuildRows } from './event-log-rebuild-rows.service.js';
 
 type RebuildUserResult = {
   previousEvents: number;
@@ -21,8 +21,8 @@ type RebuildAllResult = {
   projectedFirst: number;
 };
 
-const CLIENT_ID = "server-rebuild";
-const RESET_COLLECTION = "__sync_reset__";
+const CLIENT_ID = 'server-rebuild';
+const RESET_COLLECTION = '__sync_reset__';
 const INSERT_CHUNK = 50;
 
 @Injectable()
@@ -33,7 +33,13 @@ export class EventLogRebuildService {
     private readonly projection: EventLogProjectionService,
   ) {}
 
-  async user({ userId, projectFirst = true }: { userId: string; projectFirst?: boolean }) {
+  async user({
+    userId,
+    projectFirst = true,
+  }: {
+    userId: string;
+    projectFirst?: boolean;
+  }) {
     const projectedFirst = projectFirst ? await this.projection.catchUp() : 0;
     const rowsByCollection = await this.rows.loadRows({ userId });
     const now = new Date();
@@ -48,15 +54,17 @@ export class EventLogRebuildService {
           eventId: crypto.randomUUID(),
           userId,
           collectionId,
-          type: "insert",
+          type: 'insert',
           key: String(row.id),
-          payload: JSON.stringify(payload),
+          payload,
           previous: null,
           txId,
           clientId: CLIENT_ID,
           schemaVersion: 1,
           clientTimestamp:
-            typeof payload.updatedAt === "number" ? payload.updatedAt : now.getTime(),
+            typeof payload.updatedAt === 'number'
+              ? payload.updatedAt
+              : now.getTime(),
           projectedAt: now,
         });
       }
@@ -69,7 +77,9 @@ export class EventLogRebuildService {
     await this.db.transaction(async (tx) => {
       await tx.delete(syncEvent).where(eq(syncEvent.userId, userId));
       for (let index = 0; index < values.length; index += INSERT_CHUNK)
-        await tx.insert(syncEvent).values(values.slice(index, index + INSERT_CHUNK));
+        await tx
+          .insert(syncEvent)
+          .values(values.slice(index, index + INSERT_CHUNK));
       await tx.insert(syncEvent).values(marker);
     });
     return {
@@ -83,7 +93,9 @@ export class EventLogRebuildService {
   async all() {
     const projectedFirst = await this.projection.catchUp();
     const [before] = await this.db.select({ n: count() }).from(syncEvent);
-    const userIds = (await this.db.select({ id: user.id }).from(user)).map((row) => row.id);
+    const userIds = (await this.db.select({ id: user.id }).from(user)).map(
+      (row) => row.id,
+    );
     let insertedEvents = 0;
     for (const userId of userIds) {
       const result = await this.user({ userId, projectFirst: false });
@@ -91,7 +103,12 @@ export class EventLogRebuildService {
     }
     const orphans = await this.db
       .delete(syncEvent)
-      .where(notInArray(syncEvent.userId, this.db.select({ id: user.id }).from(user)));
+      .where(
+        notInArray(
+          syncEvent.userId,
+          this.db.select({ id: user.id }).from(user),
+        ),
+      );
     return {
       users: userIds.length,
       previousEvents: before?.n ?? 0,
@@ -117,9 +134,9 @@ function resetMarker({
     eventId: crypto.randomUUID(),
     userId,
     collectionId: RESET_COLLECTION,
-    type: "insert",
+    type: 'insert',
     key: userId,
-    payload: JSON.stringify({ rebuiltAt: now.getTime(), events }),
+    payload: { rebuiltAt: now.getTime(), events },
     previous: null,
     txId,
     clientId: CLIENT_ID,
