@@ -1,6 +1,6 @@
 import { authClient, frontendCallbackUrl, type BetterAuthSession } from "@/lib/better-auth/client";
 import { NEST_API_ORIGIN } from "@/lib/env/client-env";
-import type { OAuthInput, PasswordInput, SignupInput } from "../port";
+import type { OAuthInput, PasswordInput, SignupInput } from "../types";
 
 export type BetterAuthIdentity = Pick<
   BetterAuthSession["user"],

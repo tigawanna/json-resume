@@ -3,7 +3,6 @@ import z from "zod";
 const originSchema = z.url().transform((value) => value.replace(/\/+$/, ""));
 
 const envSchema = z.object({
-  VITE_AUTH_PROVIDER: z.enum(["better-auth", "firebase"]).default("better-auth"),
   /** Public origin of the Nest API. Required; there is no localhost fallback. */
   VITE_NEST_API_URL: z
     .string({ error: "VITE_NEST_API_URL is required" })
@@ -23,7 +22,6 @@ const envSchema = z.object({
 // those static accesses in the browser bundle. Passing `import.meta.env` itself
 // drops the values.
 const raw = {
-  VITE_AUTH_PROVIDER: import.meta.env.VITE_AUTH_PROVIDER,
   VITE_NEST_API_URL: import.meta.env.VITE_NEST_API_URL,
   VITE_SENTRY_DSN: import.meta.env.VITE_SENTRY_DSN,
   VITE_SYNC_PROJECTION_ENABLED: import.meta.env.VITE_SYNC_PROJECTION_ENABLED,

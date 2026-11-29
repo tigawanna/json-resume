@@ -10,7 +10,7 @@ describe("Nest Kubb client", () => {
     vi.resetModules();
   });
 
-  it("uses the Nest origin and sends session cookies", async () => {
+  it("uses the Nest origin without a session cookie", async () => {
     vi.stubEnv("VITE_NEST_API_URL", "http://localhost:5040");
     const fetchMock = mockFetch();
     const { adminStatsControllerRead } = await import("./client");
@@ -20,28 +20,13 @@ describe("Nest Kubb client", () => {
     expect(request).toBeInstanceOf(Request);
     if (!(request instanceof Request)) throw new Error("Expected a Request");
     expect(request.url).toBe("http://localhost:5040/api/admin/stats");
-    expect(request.credentials).toBe("include");
-  });
-
-  it("forwards the incoming cookie when rendering on the server", async () => {
-    vi.stubEnv("VITE_NEST_API_URL", "http://localhost:5040");
-    vi.doMock("@tanstack/react-start/server", () => ({
-      getRequestHeaders: () => new Headers({ cookie: "session=test" }),
-    }));
-    const fetchMock = mockFetch();
-    const { adminStatsControllerRead } = await import("./client");
-
-    await adminStatsControllerRead();
-    const [request] = fetchMock.mock.calls[0];
-    expect(request).toBeInstanceOf(Request);
-    if (!(request instanceof Request)) throw new Error("Expected a Request");
-    expect(request.headers.get("cookie")).toBe("session=test");
+    expect(request.credentials).toBe("omit");
+    expect(request.headers.get("cookie")).toBeNull();
   });
 
   it("sends a Firebase bearer token without cookies", async () => {
     vi.stubGlobal("window", {});
     vi.stubEnv("VITE_NEST_API_URL", "http://localhost:5040");
-    vi.stubEnv("VITE_AUTH_PROVIDER", "firebase");
     vi.doMock("@/services/auth", () => ({
       authService: { provider: "firebase", getIdToken: async () => "firebase-token" },
     }));

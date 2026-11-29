@@ -1,20 +1,10 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useViewer } from "@/data-access-layer/auth/viewer";
-import { formatDistanceToNow } from "date-fns";
 import { Link } from "@tanstack/react-router";
-import {
-  BadgeCheck,
-  Calendar,
-  Clock,
-  Globe,
-  LogOut,
-  Mail,
-  Monitor,
-  Settings,
-  Sparkles,
-} from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
 import type { LucideIcon } from "lucide-react";
+import { BadgeCheck, Calendar, LogOut, Mail, Settings, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 
 export function ProfileView() {
@@ -32,8 +22,7 @@ export function ProfileView() {
         <section className="rounded-xl bg-base-100 px-6 py-12 text-center ring-1 ring-base-content/10">
           <span
             aria-hidden
-            className="bg-primary/10 text-primary mx-auto grid size-12 place-items-center rounded-full"
-          >
+            className="bg-primary/10 text-primary mx-auto grid size-12 place-items-center rounded-full">
             <Mail className="size-5" />
           </span>
           <p className="mt-4 text-base font-semibold">Not signed in</p>
@@ -65,8 +54,7 @@ export function ProfileView() {
           size="sm"
           className="w-fit shrink-0"
           disabled={logoutMutation.isPending}
-          onClick={() => logoutMutation.mutate()}
-        >
+          onClick={() => logoutMutation.mutate()}>
           <LogOut className="size-4" />
           {logoutMutation.isPending ? "Signing out…" : "Log out"}
         </Button>
@@ -83,8 +71,7 @@ export function ProfileView() {
           ) : (
             <div
               aria-hidden
-              className="bg-primary/10 text-primary flex size-16 shrink-0 items-center justify-center rounded-full text-xl font-semibold ring-2 ring-base-content/10"
-            >
+              className="bg-primary/10 text-primary flex size-16 shrink-0 items-center justify-center rounded-full text-xl font-semibold ring-2 ring-base-content/10">
               {(user.name || user.email || "?").slice(0, 1).toUpperCase()}
             </div>
           )}
@@ -121,20 +108,6 @@ export function ProfileView() {
             value={user.emailVerified ? "Verified" : "Not verified"}
           />
           <ProfileRow icon={Calendar} label="Joined" value={formatWhen(user.createdAt)} />
-        </ProfileGroup>
-
-        <ProfileGroup icon={Monitor} title="Current session">
-          <ProfileRow
-            icon={Globe}
-            label="Browser"
-            value={browserLabel(viewer.session?.userAgent)}
-          />
-          <ProfileRow
-            icon={Monitor}
-            label="Started"
-            value={formatWhen(viewer.session?.createdAt)}
-          />
-          <ProfileRow icon={Clock} label="Expires" value={formatWhen(viewer.session?.expiresAt)} />
         </ProfileGroup>
       </div>
     </div>
@@ -184,13 +157,4 @@ function formatWhen(value: Date | string | null | undefined) {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   return formatDistanceToNow(date, { addSuffix: true });
-}
-
-function browserLabel(userAgent: string | null | undefined) {
-  if (!userAgent) return "—";
-  if (userAgent.includes("Edg/")) return "Edge";
-  if (userAgent.includes("Chrome/")) return "Chrome";
-  if (userAgent.includes("Firefox/")) return "Firefox";
-  if (userAgent.includes("Safari/") && !userAgent.includes("Chrome/")) return "Safari";
-  return "This browser";
 }

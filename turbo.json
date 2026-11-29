@@ -17,7 +17,6 @@
         "dist/**"
       ],
       "env": [
-        "VITE_AUTH_PROVIDER",
         "VITE_NEST_API_URL",
         "VITE_SENTRY_DSN",
         "VITE_SYNC_PROJECTION_ENABLED",

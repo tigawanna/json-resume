@@ -10,7 +10,7 @@ The cross-repo plan is `docs/firebase-auth-gcp-migration.md`.
 | ------------------------------------------------- | -------------------------------------------- |
 | Tables, relations, SQL migrations                 | `packages/db`                                |
 | Credit amounts and `requireWaitlist`              | `packages/isomorphic` `CREDIT_POLICY`        |
-| Client auth port and provider adapters            | `apps/web/src/services/auth/`                |
+| Client `AuthService` and provider adapters        | `apps/web/src/services/auth/`                |
 | HTTP, token verification, guards, sync, AI, admin | `apps/nest`                                  |
 | Firebase identity mapping and claim outbox        | `packages/db` + `apps/nest`                  |
 | Edge JWT validation and Cloud Run ingress         | API Gateway + `apps/gcp`                     |
