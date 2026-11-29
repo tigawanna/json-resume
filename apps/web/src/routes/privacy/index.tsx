@@ -4,6 +4,7 @@ import { AppConfig } from "@/utils/system";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/privacy/")({
+  ssr: true,
   component: PrivacyPage,
   head: () => ({
     meta: [

@@ -7,7 +7,18 @@ import { nitro } from "nitro/vite";
 
 import tailwindcss from "@tailwindcss/vite";
 
-const PRERENDER_PATHS = new Set(["/", "/privacy", "/privacy/", "/terms", "/terms/"]);
+// Landing, legal pages, and an empty document used as the static fallback for
+// client-only routes are prebuilt. Everything else renders on the client
+// (see defaultSsr in src/start.ts).
+const PRERENDER_PATHS = new Set([
+  "/",
+  "/privacy",
+  "/privacy/",
+  "/terms",
+  "/terms/",
+  "/spa-shell",
+  "/spa-shell/",
+]);
 
 const vercelHost =
   process.env.VITE_VERCEL_PROJECT_PRODUCTION_URL ||

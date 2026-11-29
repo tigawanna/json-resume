@@ -31,7 +31,7 @@ export function useSignin() {
       authService.signInWithPassword(payload),
     onSuccess: (result) => finishLogin({ result }),
     onError: (error: unknown) => {
-      toast.error("Something went wrong", {
+      toast.error("Couldn't sign in", {
         description: error instanceof Error ? error.message : "Unknown error",
         duration: 10_000,
       });

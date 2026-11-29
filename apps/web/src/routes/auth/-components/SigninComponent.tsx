@@ -30,7 +30,6 @@ export function SigninComponent() {
   return (
     <div>
       <AuthFormHeader
-        eyebrow="Welcome back"
         title="Sign in"
         description="Pick up right where you left off. Your library is waiting."
       />
@@ -41,7 +40,7 @@ export function SigninComponent() {
         onGithub={() => githubMutation.mutate()}
       />
 
-      <div className="text-muted-foreground my-6 flex items-center gap-3 text-xs">
+      <div className="text-muted-foreground my-8 flex items-center gap-3 text-xs">
         <span className="bg-border h-px flex-1" />
         or
         <span className="bg-border h-px flex-1" />
@@ -54,7 +53,7 @@ export function SigninComponent() {
           e.stopPropagation();
           void form.handleSubmit();
         }}
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-6"
       >
         <form.AppField name="email" validators={{ onChange: z.email("Invalid email address") }}>
           {(field) => (
@@ -114,7 +113,7 @@ export function SigninComponent() {
         </form.AppForm>
       </form>
 
-      <p className="mt-6 text-center text-sm">
+      <p className="mt-8 text-center text-sm">
         <span className="text-muted-foreground">Don&apos;t have an account? </span>
         <Link to="/auth/signup" search={search} className="link link-primary font-semibold">
           Sign up

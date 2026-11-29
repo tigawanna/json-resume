@@ -39,11 +39,11 @@ export function useSignup() {
         });
       }
       await router.invalidate();
-      await qc.fetchQuery(viewerqueryOptions);
+      await qc.query(viewerqueryOptions);
       void navigate({ to: destination });
     },
     onError(error: unknown) {
-      toast.error("Something went wrong", {
+      toast.error("Couldn't create account", {
         description: error instanceof Error ? error.message : "Unknown error",
         duration: 10_000,
       });

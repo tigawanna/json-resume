@@ -6,6 +6,10 @@ sequencing, use
 [Firebase Auth + GCP migration](../firebase-auth-gcp-migration.md) instead; this
 document only answers "what do I set where".
 
+> **Web deploy:** the production Hosting rewrite rules are mandatory. See
+> [Firebase Hosting (web)](firebase-hosting.md) before deploying the static
+> build; a fallback to `/index.html` breaks every SPA route.
+
 ## Files and ownership
 
 | File                                  | Role                                                                                   |
@@ -73,9 +77,9 @@ KEY=fake-api-key
 curl -X POST "$BASE/accounts:signUp?key=$KEY" -H 'Content-Type: application/json' \
   -d '{"email":"dev@example.com","password":"Test123!","returnSecureToken":true}'
 
-# Password reset email (continueUrl is the web origin)
+# Password reset email (continueUrl is the bare web action path)
 curl -X POST "$BASE/accounts:sendOobCode?key=$KEY" -H 'Content-Type: application/json' \
-  -d '{"requestType":"PASSWORD_RESET","email":"dev@example.com","continueUrl":"http://localhost:3040/auth/action?mode=resetPassword"}'
+  -d '{"requestType":"PASSWORD_RESET","email":"dev@example.com","continueUrl":"http://localhost:3040/auth/action"}'
 
 # Google or GitHub with a fake id_token (JSON or JWT payload with sub/email)
 curl -X POST "$BASE/accounts:signInWithIdp?key=$KEY" -H 'Content-Type: application/json' \
@@ -156,11 +160,14 @@ values. `client-env.ts` fails fast at boot when a required value is missing.
 
 ## Troubleshooting
 
-| Symptom                                   | Fix                                                                   |
-| ----------------------------------------- | --------------------------------------------------------------------- |
-| `Failed to authenticate` on deploy        | Run `firebase login` or provide CI ADC; nothing was deployed          |
-| `501 github.com sign-in with credentials` | Use `id_token` / popup, not `access_token`                            |
-| `404` on `accounts:*` REST calls          | Remove `/projects/<id>/` from the emulator URL path                   |
-| Action link rejected in production        | Add the origin to Authorized Domains                                  |
-| Emulator port already in use              | A previous `firebase emulators:start` is still running; check `:4400` |
-| `.env` value ignored by the web app       | Restart the dev server; Vite inlines `VITE_*` only at startup         |
+| Symptom                                       | Fix                                                                                                                                                                                                      |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Failed to authenticate` on deploy            | Run `firebase login` or provide CI ADC; nothing was deployed                                                                                                                                             |
+| `501 github.com sign-in with credentials`     | Use `id_token` / popup, not `access_token`                                                                                                                                                               |
+| `404` on `accounts:*` REST calls              | Remove `/projects/<id>/` from the emulator URL path                                                                                                                                                      |
+| Action link rejected in production            | Add the origin to Authorized Domains                                                                                                                                                                     |
+| Emulator port already in use                  | A previous `firebase emulators:start` is still running; check `:4400`                                                                                                                                    |
+| `.env` value ignored by the web app           | Restart the dev server; Vite inlines `VITE_*` only at startup                                                                                                                                            |
+| `/auth/action` opens with no `mode`/`oobCode` | The action handler redirected to the bare `continueUrl` after applying it; the page offers a fresh link. Keep `continueUrl` at the bare `/auth/action` path and let Firebase append `mode` and `oobCode` |
+| Toast says `Firebase: Error (auth/...)`       | Raw SDK messages must not be shown; `authErrorMessage` maps the stable `code` to user-facing text                                                                                                        |
+| Hosting fallback serves landing on SPA URLs   | Use `/spa-shell/index.html`, not `/index.html`; see [Firebase Hosting (web)](firebase-hosting.md)                                                                                                        |

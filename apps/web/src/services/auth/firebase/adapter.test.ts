@@ -121,6 +121,9 @@ describe("Firebase adapter", () => {
 
     await expect(
       adapter.signInWithPassword({ email: "person@example.com", password: "wrong" }),
-    ).rejects.toMatchObject({ code: "auth/invalid-credential", message: "Invalid credentials" });
+    ).rejects.toMatchObject({
+      code: "auth/invalid-credential",
+      message: "The email or password is incorrect.",
+    });
   });
 });

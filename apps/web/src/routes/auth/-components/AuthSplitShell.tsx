@@ -1,5 +1,4 @@
 import { Check } from "lucide-react";
-import { AuthResumeFigure } from "./AuthResumeFigure";
 
 const highlights = [
   "One JSON résumé, tailored to any job",
@@ -23,7 +22,7 @@ const wideDots = {
 export function AuthSplitShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="bg-base-100 flex min-h-screen w-full">
-      <aside className="relative hidden w-1/2 flex-col gap-8 overflow-hidden border-r border-border/60 bg-base-200/40 px-10 py-12 lg:flex xl:px-16">
+      <aside className="relative hidden w-1/2 flex-col gap-10 overflow-hidden border-r border-border/60 bg-base-200/40 px-12 py-14 lg:flex xl:px-16 xl:py-16">
         <div aria-hidden className="pointer-events-none absolute inset-0" style={fineDots} />
         <div aria-hidden className="pointer-events-none absolute inset-0" style={wideDots} />
 
@@ -34,9 +33,7 @@ export function AuthSplitShell({ children }: { children: React.ReactNode }) {
           </span>
         </div>
 
-        <div className="relative z-10 flex flex-1 flex-col justify-center gap-9">
-          <AuthResumeFigure />
-
+        <div className="relative z-10 flex flex-1 flex-col justify-start pt-12">
           <div className="max-w-md">
             <div className="mb-6 flex items-center gap-3">
               <span className="bg-primary h-px w-8" />
@@ -73,8 +70,8 @@ export function AuthSplitShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex min-h-screen w-full flex-1 items-center justify-center px-6 py-12 lg:w-1/2">
-        <div className="w-full max-w-[34rem]">{children}</div>
+      <main className="bg-primary/10 flex min-h-screen w-full flex-1 items-center justify-center px-6 py-14 sm:px-12 lg:w-1/2 lg:px-16 xl:px-24">
+        <div className="w-full max-w-xl">{children}</div>
       </main>
     </div>
   );

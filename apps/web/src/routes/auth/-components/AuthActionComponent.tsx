@@ -22,7 +22,6 @@ export function AuthActionComponent({ mode, oobCode, returnTo }: AuthActionCompo
   return (
     <div>
       <AuthFormHeader
-        eyebrow="Email action"
         title={mode === "verifyEmail" ? "Verify your email" : "Choose a new password"}
         description="Finish the email action, then come back to your résumé."
       />

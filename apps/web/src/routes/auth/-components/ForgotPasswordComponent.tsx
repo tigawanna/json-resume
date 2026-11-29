@@ -28,7 +28,6 @@ export function ForgotPasswordComponent() {
   return (
     <div>
       <AuthFormHeader
-        eyebrow="Account recovery"
         title="Reset password"
         description="Enter your email and we'll send you a link to choose a new password."
       />
