@@ -22,7 +22,8 @@ export function ProfileView() {
         <section className="rounded-xl bg-base-100 px-6 py-12 text-center ring-1 ring-base-content/10">
           <span
             aria-hidden
-            className="bg-primary/10 text-primary mx-auto grid size-12 place-items-center rounded-full">
+            className="bg-primary/10 text-primary mx-auto grid size-12 place-items-center rounded-full"
+          >
             <Mail className="size-5" />
           </span>
           <p className="mt-4 text-base font-semibold">Not signed in</p>
@@ -54,7 +55,8 @@ export function ProfileView() {
           size="sm"
           className="w-fit shrink-0"
           disabled={logoutMutation.isPending}
-          onClick={() => logoutMutation.mutate()}>
+          onClick={() => logoutMutation.mutate()}
+        >
           <LogOut className="size-4" />
           {logoutMutation.isPending ? "Signing out…" : "Log out"}
         </Button>
@@ -71,7 +73,8 @@ export function ProfileView() {
           ) : (
             <div
               aria-hidden
-              className="bg-primary/10 text-primary flex size-16 shrink-0 items-center justify-center rounded-full text-xl font-semibold ring-2 ring-base-content/10">
+              className="bg-primary/10 text-primary flex size-16 shrink-0 items-center justify-center rounded-full text-xl font-semibold ring-2 ring-base-content/10"
+            >
               {(user.name || user.email || "?").slice(0, 1).toUpperCase()}
             </div>
           )}

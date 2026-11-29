@@ -1,4 +1,7 @@
-import { ADMIN_WAITLIST_EXPORT_URL, adminWaitlistQueryOptions } from "@/data-access-layer/waitlist/waitlist-query-options";
+import {
+  ADMIN_WAITLIST_EXPORT_URL,
+  adminWaitlistQueryOptions,
+} from "@/data-access-layer/waitlist/waitlist-query-options";
 import { ADMIN_LIST_PER_PAGE } from "@/components/pagination/constants";
 import { TSRListPagination } from "@/components/pagination/TSRListPagination";
 import { SearchBox } from "@/components/search/SearchBox";
