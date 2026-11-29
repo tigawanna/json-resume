@@ -34,7 +34,7 @@ export async function ownerOf({
   collectionId,
   row,
 }: {
-  db: DrizzleDB;
+  db: Pick<DrizzleDB, "select">;
   collectionId: CollectionId;
   row: Row;
 }): Promise<string> {
@@ -115,7 +115,7 @@ export async function rowsToDeleteWithFromDb({
   collectionId,
   parentId,
 }: {
-  db: DrizzleDB;
+  db: Pick<DrizzleDB, "select">;
   collectionId: CollectionId;
   parentId: string;
 }) {

@@ -15,6 +15,27 @@
       "when": 1795848408334,
       "tag": "0001_lively_george_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795870946723,
+      "tag": "0002_stiff_mandrill",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795870958104,
+      "tag": "0003_common_purple_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795874481636,
+      "tag": "0004_orange_expediter",
+      "breakpoints": true
     }
   ]
 }

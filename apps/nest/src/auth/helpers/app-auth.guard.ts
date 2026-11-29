@@ -6,14 +6,17 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import type { NodeRequest } from '@nestjs/platform-node';
 import { user } from '@repo/db/postgres/schema/auth-schema';
 import { AuthService } from '@thallesp/nestjs-better-auth';
 import { eq } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
+import type { AppEnv } from '../../config/env.schema.js';
 import type { Auth } from '../better-auth/create-auth.js';
-import { ADMIN_BYPASS_SECRET, IS_PUBLIC, MOCK_AUTH, ROLES } from './auth.constants.js';
+import { ADMIN_BYPASS_SECRET, IS_PUBLIC, MOCK_AUTH, ROLES, SKIP_CSRF } from './auth.constants.js';
+import { assertCsrfProtection } from '../security/csrf.js';
 import { DEV_ADMIN_USER, matchesAdminBypassHeader } from './dev-admin-bypass.js';
 import type { AuthSession, UserWithRole } from './utils.js';
 import { hasRole } from './utils.js';
@@ -28,6 +31,7 @@ export class AppAuthGuard implements CanActivate {
     @Inject(DRIZZLE) private readonly db: DrizzleDB,
     @Inject(MOCK_AUTH) private readonly mockAuth: boolean,
     @Inject(ADMIN_BYPASS_SECRET) private readonly adminBypassSecret: string | undefined,
+    private readonly config: ConfigService<AppEnv, true>,
   ) {}
 
   /** Attach the signed-in user, then allow public routes or enforce auth, ban, and role. */
@@ -39,6 +43,17 @@ export class AppAuthGuard implements CanActivate {
     const request = executionContext
       .switchToHttp()
       .getRequest<RequestWithUser>();
+    // Better Auth handles /api/auth/* before Nest; this guard covers Nest cookie routes.
+    const skipCsrf = this.reflector.getAllAndOverride<boolean>(SKIP_CSRF, [
+      executionContext.getHandler(),
+      executionContext.getClass(),
+    ]);
+    if (!skipCsrf) {
+      assertCsrfProtection({
+        request,
+        trustedOrigins: this.config.get('TRUSTED_ORIGINS', { infer: true }),
+      });
+    }
     const current = await this.resolveCurrentUser({ request });
     if (current) request.user = current.user;
     if (current?.session) request.session = current.session;

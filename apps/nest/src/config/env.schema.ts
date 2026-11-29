@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { validateEnvRelationships } from "./env.validation.js";
+import { splitOrigins, uniqueOrigins } from "./origins.js";
 
 const POSTGRES_URL = /^postgres(?:ql)?:\/\//;
 
@@ -16,8 +18,6 @@ const defaultFrontendPort = 3040;
 const testDefaults = {
   POSTGRES_URL: "postgresql://postgres:postgres@127.0.0.1:5432/agentic_json_resume_nest_test",
   BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret",
-  GITHUB_CLIENT_ID: "test-github-id",
-  GITHUB_CLIENT_SECRET: "test-github-secret",
 };
 
 const EnvSchema = z
@@ -31,11 +31,13 @@ const EnvSchema = z
     BETTER_AUTH_URL: z.url().default(`http://localhost:${defaultPort}`),
     FRONTEND_URL: z.url().default(`http://localhost:${defaultFrontendPort}`),
     BETTER_AUTH_TRUSTED_ORIGINS: z.string().optional(),
-    GITHUB_CLIENT_ID: z.string().min(1),
-    GITHUB_CLIENT_SECRET: z.string().min(1),
+    GITHUB_CLIENT_ID: optionalSecret(),
+    GITHUB_CLIENT_SECRET: optionalSecret(),
     GITHUB_API_BASE_URL: z.url().default("https://api.github.com"),
     HOSTED_AI_ALLOW_ANONYMOUS: z.enum(["true"]).optional(),
     ADMIN_BYPASS_SECRET: optionalSecret(),
+    /** Event-log-only by default. Enable only for the legacy projected read models. */
+    SYNC_PROJECTION_ENABLED: z.enum(["true", "false"]).default("false"),
     CREDITS_ENABLED: z.enum(["true"]).optional(),
     CREDITS_START_AT: z.iso.datetime().optional(),
     OBSERVE_APP_KEY: optionalSecret(),
@@ -49,11 +51,13 @@ const EnvSchema = z
     path: ["ADMIN_BYPASS_SECRET"],
     message: "must not be set in production",
   })
+  .superRefine((env, ctx) => validateEnvRelationships({ env, ctx }))
   .transform((env) => ({
     ...env,
     TRUSTED_ORIGINS: uniqueOrigins({
       origins: [
         env.FRONTEND_URL,
+        env.SERVER_URL,
         env.BETTER_AUTH_URL,
         ...splitOrigins({ value: env.BETTER_AUTH_TRUSTED_ORIGINS }),
       ],
@@ -87,17 +91,4 @@ function expandEnvReferences({ source }: { source: Record<string, unknown> }) {
     });
   }
   return expanded;
-}
-
-function splitOrigins({ value }: { value: string | undefined }) {
-  if (!value) return [];
-  return value.split(",");
-}
-
-function uniqueOrigins({ origins }: { origins: Array<string | undefined> }) {
-  return [
-    ...new Set(
-      origins.map((origin) => origin?.trim()).filter((origin): origin is string => Boolean(origin)),
-    ),
-  ];
 }

@@ -1,4 +1,4 @@
-import { Inject, Injectable, Module, type OnModuleDestroy } from "@nestjs/common";
+import { Inject, Injectable, Logger, Module, type OnModuleDestroy } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { schema } from "@repo/db/postgres";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -23,9 +23,30 @@ export function createDrizzle({ url, poolMax }: { url: string; poolMax: number }
 export type DrizzleDB = ReturnType<typeof createDrizzle>["db"];
 export type PgPool = ReturnType<typeof createDrizzle>["pool"];
 
+export function attachPoolErrorHandler({
+  pool,
+  logger,
+}: {
+  pool: PgPool;
+  logger: Pick<Logger, "error">;
+}) {
+  pool.on("error", (error: Error) => {
+    logger.error("PostgreSQL pool client error", { error });
+  });
+}
+
 @Injectable()
 class PoolLifecycle implements OnModuleDestroy {
-  constructor(@Inject(PG_POOL) private readonly pool: PgPool) {}
+  private readonly logger = new Logger("PostgresPool");
+
+  constructor(
+    @Inject(PG_POOL) private readonly pool: PgPool,
+    private readonly config: ConfigService<AppEnv, true>,
+  ) {
+    if (config.get("NODE_ENV", { infer: true }) === "production") {
+      attachPoolErrorHandler({ pool, logger: this.logger });
+    }
+  }
 
   async onModuleDestroy() {
     await this.pool.end();

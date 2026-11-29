@@ -1,23 +1,22 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiCookieAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../auth/helpers/auth.decorators.js';
-import type { UserWithRole } from '../auth/helpers/utils.js';
-import { ApiAuthResponses } from '../shared/openapi/auth-responses.decorator.js';
-import { ResumeDetailDto, ResumeListItemDto } from './dto/resume.dto.js';
-import {
-  LegacyImportResumeIdParamDto,
-  LegacyImportResumeListQueryDto,
-} from './dto/query.dto.js';
-import { LegacyImportService } from './legacy-import.service.js';
+import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
+import { ApiCookieAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { CurrentUser } from "../auth/helpers/auth.decorators.js";
+import type { UserWithRole } from "../auth/helpers/utils.js";
+import { ApiAuthResponses } from "../shared/openapi/auth-responses.decorator.js";
+import { ResumeDetailDto, ResumeListItemDto } from "./dto/resume.dto.js";
+import { LegacyImportResumeIdParamDto, LegacyImportResumeListQueryDto } from "./dto/query.dto.js";
+import { LegacyImportService } from "./legacy-import.service.js";
+import { ProjectionReadModelGuard } from "../sync/projection-read-model.guard.js";
 
-@ApiTags('legacy-import')
+@ApiTags("legacy-import")
+@UseGuards(ProjectionReadModelGuard)
 @ApiCookieAuth()
 @ApiAuthResponses()
-@Controller('legacy-import')
+@Controller("legacy-import")
 export class LegacyImportResumeController {
   constructor(private readonly legacyImport: LegacyImportService) {}
 
-  @Get('resumes')
+  @Get("resumes")
   @ApiOkResponse({ type: ResumeListItemDto, isArray: true })
   listResumes(
     @CurrentUser() current: UserWithRole,
@@ -26,12 +25,9 @@ export class LegacyImportResumeController {
     return this.legacyImport.listResumes({ userId: current.id, query });
   }
 
-  @Get('resumes/:id')
+  @Get("resumes/:id")
   @ApiOkResponse({ type: ResumeDetailDto, nullable: true })
-  getResume(
-    @CurrentUser() current: UserWithRole,
-    @Param() params: LegacyImportResumeIdParamDto,
-  ) {
+  getResume(@CurrentUser() current: UserWithRole, @Param() params: LegacyImportResumeIdParamDto) {
     return this.legacyImport.getResume({ userId: current.id, id: params.id });
   }
 }

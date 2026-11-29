@@ -134,7 +134,7 @@ describe('admin stats and users', () => {
       unprojectedEvents: 0,
       eventsLast24h: 0,
       activeSessions: 0,
-      lastProjectedSeq: null,
+      lastProjectedSeq: 0,
     });
   });
 
@@ -162,7 +162,7 @@ describe('admin stats and users', () => {
       unprojectedEvents: 1,
       eventsLast24h: 2,
       activeSessions: 0,
-      lastProjectedSeq: null,
+      lastProjectedSeq: 0,
     });
     const users = await request(app.getHttpServer())
       .get('/api/admin/users')

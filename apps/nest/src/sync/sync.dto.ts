@@ -1,12 +1,15 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-import { isCollectionId } from '../admin/tables/admin-table-registry.js';
+import { isCollectionId, isKnownCollectionId } from '../admin/tables/admin-table-registry.js';
 
 const jsonRecord = z.record(z.string(), z.unknown());
 
 export const outboundEventSchema = z.object({
   eventId: z.string().min(1),
-  collectionId: z.string().min(1),
+  collectionId: z.string().refine(
+    (value) => value === '__sync_reset__' || isKnownCollectionId(value),
+    { message: 'Unknown sync collection' },
+  ),
   type: z.enum(['insert', 'update', 'delete']),
   key: z.union([z.string(), z.number()]),
   payload: jsonRecord,
@@ -42,6 +45,7 @@ export class PushResponseDto extends createZodDto(
       z.object({ eventId: z.string(), globalSeq: z.number().int().nonnegative() }),
     ),
     failed: z.array(pushFailure).optional(),
+    projectionPending: z.number().int().nonnegative().optional(),
   }),
 ) {}
 

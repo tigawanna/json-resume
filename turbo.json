@@ -11,6 +11,7 @@
         "VITE_API_ORIGIN",
         "VITE_NEST_API_URL",
         "VITE_SENTRY_DSN",
+        "VITE_SYNC_PROJECTION_ENABLED",
         "VITE_CREDITS_ENABLED",
         "LOG_DEBUG"
       ]

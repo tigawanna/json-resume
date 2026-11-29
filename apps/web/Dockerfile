@@ -14,8 +14,10 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filte
 FROM deps AS build
 ARG VITE_API_ORIGIN
 ARG VITE_API_URL
+ARG VITE_SYNC_PROJECTION_ENABLED=false
 ENV VITE_API_ORIGIN=$VITE_API_ORIGIN
 ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_SYNC_PROJECTION_ENABLED=$VITE_SYNC_PROJECTION_ENABLED
 COPY . .
 RUN pnpm --filter @repo/isomorphic build \
   && pnpm --filter web build

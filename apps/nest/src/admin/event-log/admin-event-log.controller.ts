@@ -1,16 +1,17 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiCookieAuth,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
-} from '@nestjs/swagger';
-import { CurrentUser, Roles } from '../../auth/helpers/auth.decorators.js';
-import type { UserWithRole } from '../../auth/helpers/utils.js';
-import { ApiErrorDto } from '../../shared/openapi/api-error.dto.js';
-import { ApiAuthResponses } from '../../shared/openapi/auth-responses.decorator.js';
-import { AdminEventLogService } from './admin-event-log.service.js';
+} from "@nestjs/swagger";
+import { CurrentUser, Roles } from "../../auth/helpers/auth.decorators.js";
+import type { UserWithRole } from "../../auth/helpers/utils.js";
+import { ApiErrorDto } from "../../shared/openapi/api-error.dto.js";
+import { ApiAuthResponses } from "../../shared/openapi/auth-responses.decorator.js";
+import { AdminEventLogService } from "./admin-event-log.service.js";
+import { ProjectionReadModelGuard } from "../../sync/projection-read-model.guard.js";
 import {
   DropEventLogBackupDto,
   DropEventLogBackupResultDto,
@@ -23,49 +24,49 @@ import {
   RebuildAllEventLogsResultDto,
   RebuildEventLogParamDto,
   RebuildEventLogResultDto,
+  RequeueFailedDto,
+  RequeueFailedResultDto,
   RestoreEventLogBackupDto,
   SquashEventLogDto,
   SquashEventLogResultDto,
-} from './admin-event-log.dto.js';
+} from "./admin-event-log.dto.js";
 
-@Roles({ roles: ['admin'] })
-@ApiTags('admin')
+@Roles({ roles: ["admin"] })
+@ApiTags("admin")
 @ApiCookieAuth()
-@ApiAuthResponses({ forbiddenDescription: 'Admin role required' })
+@ApiAuthResponses({ forbiddenDescription: "Admin role required" })
 @ApiBadRequestResponse({ type: ApiErrorDto })
-@Controller('admin/event-log')
+@Controller("admin/event-log")
 export class AdminEventLogController {
   constructor(private readonly eventLog: AdminEventLogService) {}
 
-  @Get('backups')
-  @ApiOperation({ summary: 'List event log backup tables' })
+  @Get("backups")
+  @ApiOperation({ summary: "List event log backup tables" })
   @ApiOkResponse({ type: EventLogBackupDto, isArray: true })
   listBackups() {
     return this.eventLog.listBackups();
   }
 
-  @Post('backups')
+  @Post("backups")
   @HttpCode(200)
-  @ApiOperation({ summary: 'Copy the event log into a new backup table' })
+  @ApiOperation({ summary: "Copy the event log into a new backup table" })
   @ApiOkResponse({ type: EventLogBackupResultDto })
   createBackup(@CurrentUser() actor: UserWithRole) {
     return this.eventLog.createBackup({ actor });
   }
 
-  @Post('backups/:table/restore')
+  @Post("backups/:table/restore")
+  @UseGuards(ProjectionReadModelGuard)
   @HttpCode(200)
-  @ApiOperation({ summary: 'Additively restore an event log backup' })
+  @ApiOperation({ summary: "Additively restore an event log backup" })
   @ApiOkResponse({ type: RestoreEventLogBackupDto })
-  restoreBackup(
-    @Param() { table }: EventLogBackupParamDto,
-    @CurrentUser() actor: UserWithRole,
-  ) {
+  restoreBackup(@Param() { table }: EventLogBackupParamDto, @CurrentUser() actor: UserWithRole) {
     return this.eventLog.restoreBackup({ actor, table });
   }
 
-  @Post('backups/:table/drop')
+  @Post("backups/:table/drop")
   @HttpCode(200)
-  @ApiOperation({ summary: 'Drop an event log backup after confirmation' })
+  @ApiOperation({ summary: "Drop an event log backup after confirmation" })
   @ApiOkResponse({ type: DropEventLogBackupResultDto })
   dropBackup(
     @Param() { table }: EventLogBackupParamDto,
@@ -78,44 +79,54 @@ export class AdminEventLogController {
     });
   }
 
-  @Post('empty')
+  @Post("empty")
+  @UseGuards(ProjectionReadModelGuard)
   @HttpCode(200)
-  @ApiOperation({ summary: 'Back up and empty the event log' })
+  @ApiOperation({ summary: "Back up and empty the event log" })
   @ApiOkResponse({ type: EmptyEventLogResultDto })
   empty(@Body() body: EmptyEventLogDto, @CurrentUser() actor: UserWithRole) {
     return this.eventLog.empty({ actor, body });
   }
 
-  @Post('projection')
+  @Post("projection")
+  @UseGuards(ProjectionReadModelGuard)
   @HttpCode(200)
-  @ApiOperation({ summary: 'Apply every pending sync event' })
+  @ApiOperation({ summary: "Apply every pending sync event" })
   @ApiOkResponse({ type: ProjectionResultDto })
   project(@CurrentUser() actor: UserWithRole) {
     return this.eventLog.project({ actor });
   }
 
-  @Post('rebuild')
+  @Post("requeue-failed")
+  @UseGuards(ProjectionReadModelGuard)
   @HttpCode(200)
-  @ApiOperation({ summary: 'Rebuild every user event log from live rows' })
+  @ApiOperation({ summary: "Retry events that failed projection" })
+  @ApiOkResponse({ type: RequeueFailedResultDto })
+  requeueFailed(@Body() body: RequeueFailedDto, @CurrentUser() actor: UserWithRole) {
+    return this.eventLog.requeueFailed({ actor, body });
+  }
+
+  @Post("rebuild")
+  @UseGuards(ProjectionReadModelGuard)
+  @HttpCode(200)
+  @ApiOperation({ summary: "Rebuild every user event log from live rows" })
   @ApiOkResponse({ type: RebuildAllEventLogsResultDto })
   rebuildAll(@CurrentUser() actor: UserWithRole) {
     return this.eventLog.rebuildAll({ actor });
   }
 
-  @Post('rebuild/:userId')
+  @Post("rebuild/:userId")
+  @UseGuards(ProjectionReadModelGuard)
   @HttpCode(200)
   @ApiOperation({ summary: "Rebuild one user's event log from live rows" })
   @ApiOkResponse({ type: RebuildEventLogResultDto })
-  rebuildUser(
-    @Param() { userId }: RebuildEventLogParamDto,
-    @CurrentUser() actor: UserWithRole,
-  ) {
+  rebuildUser(@Param() { userId }: RebuildEventLogParamDto, @CurrentUser() actor: UserWithRole) {
     return this.eventLog.rebuildUser({ actor, userId });
   }
 
-  @Post('squash')
+  @Post("squash")
   @HttpCode(200)
-  @ApiOperation({ summary: 'Remove superseded events older than the retention window' })
+  @ApiOperation({ summary: "Remove superseded events older than the retention window" })
   @ApiOkResponse({ type: SquashEventLogResultDto })
   squash(@Body() body: SquashEventLogDto, @CurrentUser() actor: UserWithRole) {
     return this.eventLog.squashLog({ actor, body });

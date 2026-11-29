@@ -24,7 +24,7 @@ export async function resolveSyncedTarget({
   table,
   rowKey,
 }: {
-  db: DrizzleDB;
+  db: Pick<DrizzleDB, "select">;
   metadata: AdminTableMetadataService;
   table: string;
   rowKey: string;

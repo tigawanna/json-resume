@@ -6,6 +6,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { clientEnv } from "@/lib/env/client-env";
 import { Wrench } from "lucide-react";
 import type { ReactNode } from "react";
 import { AdminActionCard } from "../../-components/AdminActionCard";
@@ -17,6 +18,7 @@ import { PruneLibraryAction } from "./PruneLibraryAction";
 import { RebuildEventLogAction } from "./RebuildEventLogAction";
 
 export function DataActionsSheet() {
+  const projectionEnabled = clientEnv.VITE_SYNC_PROJECTION_ENABLED === "true";
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -34,21 +36,23 @@ export function DataActionsSheet() {
         </SheetHeader>
         <div className="flex flex-col gap-6 px-4 pb-6">
           <ActionGroup title="Routine cleanup">
-            <ProjectionAction />
+            {projectionEnabled && <ProjectionAction />}
             <AdminActionCard
               title="Squash the event log"
-              description="Keeps each row's latest event (the full row, or the delete that removed it) and drops the older events it replaced. Runs nightly with a 24 hour window."
+              description="Keeps a replay-safe snapshot or tombstone for each row and drops older events after the retention window. Cloud Run executes the scheduled weekly pass."
               data-test="admin-squash-action"
             >
               <SquashEventLogForm />
             </AdminActionCard>
-            <CompactLibraryAction />
+            {projectionEnabled && <CompactLibraryAction />}
           </ActionGroup>
-          <ActionGroup title="Destructive">
-            <PruneLibraryAction />
-            <RebuildEventLogAction />
-            <EventLogResetAction />
-          </ActionGroup>
+          {projectionEnabled && (
+            <ActionGroup title="Destructive">
+              <PruneLibraryAction />
+              <RebuildEventLogAction />
+              <EventLogResetAction />
+            </ActionGroup>
+          )}
         </div>
       </SheetContent>
     </Sheet>

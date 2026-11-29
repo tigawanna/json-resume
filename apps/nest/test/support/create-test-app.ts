@@ -1,3 +1,4 @@
+import { ConfigService } from "@nestjs/config";
 import { Pool } from "pg";
 import type { NestNodeApplication } from "@nestjs/platform-node";
 import { Test, type TestingModuleBuilder } from "@nestjs/testing";
@@ -10,12 +11,27 @@ import { AppModule } from "../../src/app.module.js";
 import { ADMIN_BYPASS_SECRET, MOCK_AUTH } from "../../src/auth/helpers/auth.constants.js";
 import { configureApp } from "../../src/bootstrap/configure-app.js";
 import { createHttpAdapter, nestHttpOptions } from "../../src/bootstrap/http-adapter.js";
+import { validateEnv } from "../../src/config/env.schema.js";
 import type { CreditsPolicy } from "../../src/credits/allocate.js";
 import { CREDITS_POLICY } from "../../src/credits/credits.service.js";
 import { DRIZZLE, type DrizzleDB } from "../../src/database/database.module.js";
 import { seedPersonas } from "./personas.js";
 
 export type TestDatabase = { db: DrizzleDB; close: () => Promise<void> };
+
+export function createTestConfig({
+  projectionEnabled = true,
+}: { projectionEnabled?: boolean } = {}) {
+  return new ConfigService(
+    validateEnv({
+      source: {
+        ...process.env,
+        NODE_ENV: "test",
+        SYNC_PROJECTION_ENABLED: projectionEnabled ? "true" : "false",
+      },
+    }),
+  );
+}
 
 function requireTestUrl() {
   const url = process.env.POSTGRES_URL;
@@ -60,6 +76,7 @@ export async function createTestApp({
   adminBypassSecret,
   throttle = false,
   mockAuth = true,
+  projectionEnabled = true,
   database: suppliedDatabase,
   override,
 }: {
@@ -68,6 +85,8 @@ export async function createTestApp({
   throttle?: boolean;
   /** False exercises the real Better Auth cookie path. */
   mockAuth?: boolean;
+  /** Launch behavior defaults to event-log-only; compatibility tests opt in. */
+  projectionEnabled?: boolean;
   /** Supply a pre-migrated Postgres test database. */
   database?: TestDatabase;
   /** Replace providers before compiling, for isolated orchestration tests. */
@@ -76,7 +95,10 @@ export async function createTestApp({
   const database = suppliedDatabase ?? (await createTestDatabase());
   const db = database.db;
   if (!suppliedDatabase) await seedPersonas({ db });
+  const config = createTestConfig({ projectionEnabled });
   let builder = Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(ConfigService)
+    .useValue(config)
     .overrideProvider(DRIZZLE)
     .useValue(db)
     .overrideProvider(MOCK_AUTH)

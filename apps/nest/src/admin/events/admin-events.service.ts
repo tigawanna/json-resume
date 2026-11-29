@@ -39,7 +39,9 @@ function eventWhere(filter: AdminEventFilterDto): SQL | undefined {
         )
       : undefined,
     filter.type ? eq(syncEvent.type, filter.type) : undefined,
-    filter.applied === 'yes' ? isNotNull(syncEvent.projectedAt) : undefined,
+    filter.applied === 'yes'
+      ? and(isNotNull(syncEvent.projectedAt), isNull(syncEvent.projectionFailedAt))
+      : undefined,
     filter.applied === 'no' ? isNull(syncEvent.projectedAt) : undefined,
   );
 }
@@ -87,6 +89,9 @@ export class AdminEventsService {
           clientId: syncEvent.clientId,
           serverTimestamp: syncEvent.serverTimestamp,
           projectedAt: syncEvent.projectedAt,
+          projectionAttempts: syncEvent.projectionAttempts,
+          projectionFailedAt: syncEvent.projectionFailedAt,
+          projectionError: syncEvent.projectionError,
           userId: syncEvent.userId,
           userEmail: user.email,
         })
@@ -107,6 +112,7 @@ export class AdminEventsService {
         ...row,
         serverTimestamp: row.serverTimestamp.getTime(),
         projectedAt: row.projectedAt?.getTime() ?? null,
+        projectionFailedAt: row.projectionFailedAt?.getTime() ?? null,
       })),
     };
   }

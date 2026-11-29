@@ -27,7 +27,7 @@ function event(
 const ids = (events: readonly { id: string }[]) => events.map((e) => e.id);
 
 describe("planSquash", () => {
-  it("collapses a row's insert and updates into the latest update", () => {
+  it("keeps a partial update chain intact until a full snapshot is known", () => {
     seq = 0;
     const events = [
       event("a", "insert", { role: "Dev" }),
@@ -35,9 +35,8 @@ describe("planSquash", () => {
       event("a", "update", { role: "Lead" }),
     ];
     const plan = planSquash(events, { before: Infinity });
-    expect(ids(plan.remove)).toEqual(["e1", "e2"]);
-    expect(plan.reasons).toEqual({ superseded: 2, deleted: 0 });
-    expect(plan.kept).toBe(1);
+    expect(ids(plan.remove)).toEqual([]);
+    expect(plan.kept).toBe(3);
   });
 
   it("keeps only the tombstone of a deleted row", () => {
@@ -54,20 +53,20 @@ describe("planSquash", () => {
     expect(planSquash(events, { before: Infinity }).remove).toEqual([]);
   });
 
-  it("never removes pinned events but still lets them supersede", () => {
+  it("never compacts a row whose latest event is pinned", () => {
     seq = 0;
     const events = [
       event("a", "insert", {}, null, { pinned: true }),
       event("a", "update"),
       event("a", "update", {}, null, { pinned: true }),
     ];
-    expect(ids(planSquash(events, { before: Infinity }).remove)).toEqual(["e2"]);
+    expect(ids(planSquash(events, { before: Infinity }).remove)).toEqual([]);
   });
 
   it("does not depend on input order", () => {
     seq = 0;
     const events = [event("a", "insert"), event("a", "update")].reverse();
-    expect(ids(planSquash(events, { before: Infinity }).remove)).toEqual(["e1"]);
+    expect(ids(planSquash(events, { before: Infinity }).remove)).toEqual([]);
   });
 });
 

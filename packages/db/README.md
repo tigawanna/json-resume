@@ -40,6 +40,42 @@ pnpm --dir packages/db db:generate:postgres
 pnpm --dir packages/db db:migrate:postgres
 ```
 
+Seed the local SQLite records into Postgres (idempotent, works against remote targets):
+
+```bash
+pnpm --dir packages/db db:seed:postgres --dry-run
+pnpm --dir packages/db db:seed:postgres
+```
+
+Append-only event log only, skipping events that already exist:
+
+```bash
+pnpm --dir packages/db db:seed:postgres:events
+```
+
+See [scripts/seed-postgres/README.md](scripts/seed-postgres/README.md) for all options.
+
+## Event-log projection functions
+
+These functions are dormant in event-log-only launch mode. The schema stays in
+place for compatibility and future on-demand read models.
+
+Migration `0003_common_purple_man.sql` installs the harvester used by the Nest
+API in compatibility mode:
+
+- `harvest_pending(limit integer)` — claims pending `sync_event` rows with
+  `FOR UPDATE SKIP LOCKED`, calls `materialize_sync_event` for each, stamps
+  `projected_at`, writes durable charge work, and returns
+  `{ processed, pending, drained }`.
+- `requeue_failed_events(user_id text)` — clears `projection_failed_at` and
+  friends so the rows are harvested again.
+
+Collection ids use an explicit table allowlist, and payload keys map to columns
+through `information_schema.columns`. Unmapped collections are marked failed on
+the first attempt and appear in the outbox
+(`where projection_failed_at is not null`). See
+`apps/nest/docs/projection.md` for the full contract and step-by-step flow.
+
 ## Imports
 
 Prefer explicit dialect exports:

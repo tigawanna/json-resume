@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiCookieAuth,
@@ -33,6 +44,7 @@ import {
   UpdateAdminRowDto,
 } from "./admin-tables.dto.js";
 import type { TruncateCutoff } from "./admin-truncate.types.js";
+import { AdminProjectionTableGuard } from "./admin-projection-table.guard.js";
 
 @Roles({ roles: ["admin"] })
 @ApiTags("admin")
@@ -65,6 +77,7 @@ export class AdminTablesController {
   }
 
   @Patch(":table/rows/:rowKey")
+  @UseGuards(AdminProjectionTableGuard)
   @ApiOperation({ summary: "Update editable cells in a database row" })
   @ApiOkResponse({ type: AdminRowUpdateResultDto })
   @ApiBadRequestResponse({
@@ -80,6 +93,7 @@ export class AdminTablesController {
   }
 
   @Delete(":table/rows/:rowKey")
+  @UseGuards(AdminProjectionTableGuard)
   @ApiOperation({
     summary: "Delete a database row and its owned sync children",
   })
@@ -105,6 +119,7 @@ export class AdminTablesController {
   }
 
   @Post(":table/truncate")
+  @UseGuards(AdminProjectionTableGuard)
   @HttpCode(200)
   @ApiOperation({ summary: "Truncate a table or rows older than a cutoff" })
   @ApiOkResponse({ type: AdminTruncateResultDto })

@@ -1,25 +1,26 @@
-import { All, Controller, Get, Req, Res } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { OpenAPIGenerator } from '@orpc/openapi';
-import { OpenAPIHandler } from '@orpc/openapi/node';
-import { RPCHandler, type NodeHttpHandler } from '@orpc/server/node';
-import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { All, Controller, Get, Req, Res, UseGuards } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { OpenAPIGenerator } from "@orpc/openapi";
+import { OpenAPIHandler } from "@orpc/openapi/node";
+import { RPCHandler, type NodeHttpHandler } from "@orpc/server/node";
+import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { ApiExcludeController } from "@nestjs/swagger";
 import {
   agenticCorsHeaders,
   agenticOpenApiBasePath,
   agenticOpenApiSpecPath,
   agenticRpcBasePath,
-} from '@repo/isomorphic/agentic/routes';
-import type { IncomingMessage, ServerResponse } from 'node:http';
-import { Public } from '../auth/helpers/auth.decorators.js';
-import type { AppEnv } from '../config/env.schema.js';
-import { AgenticAuthService } from './agentic-auth.service.js';
-import type { AgenticInitialContext } from './agentic-context.js';
-import { AgenticJobService } from './agentic-job.service.js';
-import { AgenticLibraryService } from './agentic-library.service.js';
-import { AgenticResumeService } from './agentic-resume.service.js';
-import { createAgenticRouter } from './agentic-router.js';
+} from "@repo/isomorphic/agentic/routes";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { Public } from "../auth/helpers/auth.decorators.js";
+import type { AppEnv } from "../config/env.schema.js";
+import { AgenticAuthService } from "./agentic-auth.service.js";
+import type { AgenticInitialContext } from "./agentic-context.js";
+import { AgenticJobService } from "./agentic-job.service.js";
+import { AgenticLibraryService } from "./agentic-library.service.js";
+import { AgenticResumeService } from "./agentic-resume.service.js";
+import { createAgenticRouter } from "./agentic-router.js";
+import { ProjectionReadModelGuard } from "../sync/projection-read-model.guard.js";
 
 const scalarHtml = `<!doctype html>
 <html lang="en">
@@ -32,7 +33,7 @@ const scalarHtml = `<!doctype html>
 
 @Public()
 @ApiExcludeController()
-@Controller('agentic')
+@Controller("agentic")
 export class AgenticController {
   private readonly rpc: NodeHttpHandler<AgenticInitialContext>;
   private readonly openapi: NodeHttpHandler<AgenticInitialContext>;
@@ -53,7 +54,7 @@ export class AgenticController {
     });
   }
 
-  @Get('openapi/json')
+  @Get("openapi/json")
   getSpec(@Res({ passthrough: true }) response: ServerResponse) {
     this.cors(response);
     return this.spec.generate(
@@ -63,28 +64,26 @@ export class AgenticController {
         jobs: this.jobs,
       }),
       {
-        info: { title: 'Agentic JSON Resume API', version: '0.1.0' },
+        info: { title: "Agentic JSON Resume API", version: "0.1.0" },
         servers: [
           {
-            url: `${this.config.get('SERVER_URL', { infer: true })}${agenticOpenApiBasePath}`,
+            url: `${this.config.get("SERVER_URL", { infer: true })}${agenticOpenApiBasePath}`,
           },
         ],
       },
     );
   }
 
-  @Get('openapi')
+  @Get("openapi")
   getUi(@Res({ passthrough: true }) response: ServerResponse) {
     this.cors(response);
-    response.setHeader('Content-Type', 'text/html; charset=utf-8');
+    response.setHeader("Content-Type", "text/html; charset=utf-8");
     return scalarHtml;
   }
 
-  @All('rpc/{*path}')
-  async rpcRequest(
-    @Req() request: IncomingMessage,
-    @Res() response: ServerResponse,
-  ) {
+  @All("rpc/{*path}")
+  @UseGuards(ProjectionReadModelGuard)
+  async rpcRequest(@Req() request: IncomingMessage, @Res() response: ServerResponse) {
     await this.handleNode({
       request,
       response,
@@ -93,11 +92,9 @@ export class AgenticController {
     });
   }
 
-  @All('{*path}')
-  async openApiRequest(
-    @Req() request: IncomingMessage,
-    @Res() response: ServerResponse,
-  ) {
+  @All("{*path}")
+  @UseGuards(ProjectionReadModelGuard)
+  async openApiRequest(@Req() request: IncomingMessage, @Res() response: ServerResponse) {
     await this.handleNode({
       request,
       response,
@@ -118,7 +115,7 @@ export class AgenticController {
     prefix: `/${string}`;
   }) {
     this.cors(response);
-    if (request.method === 'OPTIONS') {
+    if (request.method === "OPTIONS") {
       response.statusCode = 204;
       response.end();
       return;
@@ -129,21 +126,19 @@ export class AgenticController {
     });
     if (!matched && !response.headersSent) {
       response.statusCode = 404;
-      response.end('Not Found');
+      response.end("Not Found");
     }
   }
 
   private cors(response: ServerResponse) {
-    for (const [key, value] of Object.entries(agenticCorsHeaders))
-      response.setHeader(key, value);
+    for (const [key, value] of Object.entries(agenticCorsHeaders)) response.setHeader(key, value);
   }
 }
 
 function requestHeaders(request: IncomingMessage) {
   const headers = new Headers();
   for (const [key, value] of Object.entries(request.headers)) {
-    if (Array.isArray(value))
-      value.forEach((entry) => headers.append(key, entry));
+    if (Array.isArray(value)) value.forEach((entry) => headers.append(key, entry));
     else if (value !== undefined) headers.set(key, value);
   }
   return headers;

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { user } from '@repo/db/postgres/schema/auth-schema';
 import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
-import { count, eq, notInArray } from 'drizzle-orm';
+import { count, eq, notInArray, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
 import { EventLogProjectionService } from '../../sync/event-log-projection.service.js';
 import { toPayload } from '../tables/admin-sync-payload.js';
@@ -20,6 +20,7 @@ type RebuildAllResult = {
   orphanEvents: number;
   projectedFirst: number;
 };
+type RebuildExecutor = Pick<DrizzleDB, 'select' | 'insert' | 'delete' | 'execute'>;
 
 const CLIENT_ID = 'server-rebuild';
 const RESET_COLLECTION = '__sync_reset__';
@@ -39,9 +40,48 @@ export class EventLogRebuildService {
   }: {
     userId: string;
     projectFirst?: boolean;
-  }) {
-    const projectedFirst = projectFirst ? await this.projection.catchUp() : 0;
-    const rowsByCollection = await this.rows.loadRows({ userId });
+  }): Promise<RebuildUserResult> {
+    return this.db.transaction(async (tx) => {
+      await this.lock({ db: tx });
+      const projected = await this.projection.catchUp({ db: tx, requireDrained: true });
+      return this.rebuildUser({ db: tx, userId, projectedFirst: projectFirst ? projected.processed : 0 });
+    });
+  }
+
+  async all(): Promise<RebuildAllResult> {
+    return this.db.transaction(async (tx) => {
+      await this.lock({ db: tx });
+      const projected = await this.projection.catchUp({ db: tx, requireDrained: true });
+      const [before] = await tx.select({ n: count() }).from(syncEvent);
+      const userIds = (await tx.select({ id: user.id }).from(user)).map((row) => row.id);
+      let insertedEvents = 0;
+      for (const userId of userIds) {
+        const result = await this.rebuildUser({ db: tx, userId, projectedFirst: 0 });
+        insertedEvents += result.insertedEvents + 1;
+      }
+      const orphans = await tx
+        .delete(syncEvent)
+        .where(notInArray(syncEvent.userId, tx.select({ id: user.id }).from(user)));
+      return {
+        users: userIds.length,
+        previousEvents: before?.n ?? 0,
+        insertedEvents,
+        orphanEvents: orphans.rowCount ?? 0,
+        projectedFirst: projected.processed,
+      } satisfies RebuildAllResult;
+    });
+  }
+
+  private async rebuildUser({
+    db,
+    userId,
+    projectedFirst,
+  }: {
+    db: RebuildExecutor;
+    userId: string;
+    projectedFirst: number;
+  }): Promise<RebuildUserResult> {
+    const rowsByCollection = await this.rows.loadRows({ userId, db });
     const now = new Date();
     const txId = `rebuild-${crypto.randomUUID()}`;
     const byCollection: Record<string, number> = {};
@@ -62,26 +102,20 @@ export class EventLogRebuildService {
           clientId: CLIENT_ID,
           schemaVersion: 1,
           clientTimestamp:
-            typeof payload.updatedAt === 'number'
-              ? payload.updatedAt
-              : now.getTime(),
+            typeof payload.updatedAt === 'number' ? payload.updatedAt : now.getTime(),
           projectedAt: now,
         });
       }
     }
-    const [previous] = await this.db
+    const [previous] = await db
       .select({ n: count() })
       .from(syncEvent)
       .where(eq(syncEvent.userId, userId));
     const marker = resetMarker({ userId, txId, now, events: values.length });
-    await this.db.transaction(async (tx) => {
-      await tx.delete(syncEvent).where(eq(syncEvent.userId, userId));
-      for (let index = 0; index < values.length; index += INSERT_CHUNK)
-        await tx
-          .insert(syncEvent)
-          .values(values.slice(index, index + INSERT_CHUNK));
-      await tx.insert(syncEvent).values(marker);
-    });
+    await db.delete(syncEvent).where(eq(syncEvent.userId, userId));
+    for (let index = 0; index < values.length; index += INSERT_CHUNK)
+      await db.insert(syncEvent).values(values.slice(index, index + INSERT_CHUNK));
+    await db.insert(syncEvent).values(marker);
     return {
       previousEvents: previous?.n ?? 0,
       insertedEvents: values.length,
@@ -90,32 +124,8 @@ export class EventLogRebuildService {
     } satisfies RebuildUserResult;
   }
 
-  async all() {
-    const projectedFirst = await this.projection.catchUp();
-    const [before] = await this.db.select({ n: count() }).from(syncEvent);
-    const userIds = (await this.db.select({ id: user.id }).from(user)).map(
-      (row) => row.id,
-    );
-    let insertedEvents = 0;
-    for (const userId of userIds) {
-      const result = await this.user({ userId, projectFirst: false });
-      insertedEvents += result.insertedEvents + 1;
-    }
-    const orphans = await this.db
-      .delete(syncEvent)
-      .where(
-        notInArray(
-          syncEvent.userId,
-          this.db.select({ id: user.id }).from(user),
-        ),
-      );
-    return {
-      users: userIds.length,
-      previousEvents: before?.n ?? 0,
-      insertedEvents,
-      orphanEvents: orphans.rowCount ?? 0,
-      projectedFirst,
-    } satisfies RebuildAllResult;
+  private async lock({ db }: { db: RebuildExecutor }) {
+    await db.execute(sql`select pg_advisory_xact_lock(hashtext('ajr:event-log'))`);
   }
 }
 

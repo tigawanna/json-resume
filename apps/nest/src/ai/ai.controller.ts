@@ -1,14 +1,15 @@
 import { Controller, Logger, Options, Post, Req, Res } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { SkipThrottle } from "@nestjs/throttler";
+import { SkipThrottle, Throttle } from "@nestjs/throttler";
 import { ApiExcludeController } from "@nestjs/swagger";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { chatParamsFromRequestBody } from "@tanstack/ai";
 import { z } from "zod";
 import type { UserWithRole } from "../auth/helpers/utils.js";
-import { CurrentUser, Public } from "../auth/helpers/auth.decorators.js";
+import { CurrentUser, Public, SkipCsrf } from "../auth/helpers/auth.decorators.js";
 import type { AppEnv } from "../config/env.schema.js";
 import { AiAccessService } from "./ai-access.service.js";
+import { AI_RATE_LIMITS } from "./ai.constants.js";
 import { readJsonBody } from "./ai-request.js";
 import { sendAiJsonError, sendAiSse, setAiCors } from "./ai-sse.js";
 import { DashboardChatService } from "./dashboard-chat.service.js";
@@ -25,7 +26,8 @@ function aiErrorMessage(error: unknown) {
 }
 
 @Public()
-@SkipThrottle()
+// AI POST handlers require the exact frontend Origin and own their 403 response shape.
+@SkipCsrf()
 @ApiExcludeController()
 @Controller("ai")
 export class AiController {
@@ -38,6 +40,7 @@ export class AiController {
     private readonly resume: ResumeChatService,
   ) {}
 
+  @Throttle({ default: AI_RATE_LIMITS.dashboardAssistant })
   @Post("dashboard-assistant")
   async dashboardAssistant(
     @Req() request: IncomingMessage,
@@ -94,6 +97,7 @@ export class AiController {
     }
   }
 
+  @Throttle({ default: AI_RATE_LIMITS.resumeTailor })
   @Post("event-sourced-resume-tailor")
   async resumeTailor(
     @Req() request: IncomingMessage,
@@ -154,6 +158,7 @@ export class AiController {
     }
   }
 
+  @SkipThrottle()
   @Options(["dashboard-assistant", "event-sourced-resume-tailor"])
   preflight(@Res() response: ServerResponse) {
     setAiCors({ response, frontendOrigin: this.frontendOrigin() });
@@ -162,7 +167,7 @@ export class AiController {
   }
 
   private frontendOrigin() {
-    return this.config.get("FRONTEND_URL", { infer: true }).replace(/\/+$/, "");
+    return new URL(this.config.get("FRONTEND_URL", { infer: true })).origin;
   }
 
   private sendError({

@@ -12,7 +12,10 @@ Ship one proven layer at a time:
 4. D1 waitlist and credits.
 5. D1 chat, then a deliberate Durable Object decision.
 
-The frontend keeps calling the same `/api` contract. Custom Durable Objects are out of scope until a later, measured decision.
+The frontend keeps calling the same `/api` contract. Auth/waitlist/credit Durable
+Objects remain out of scope. A separate, premium-only SQLite Durable Object for
+remote agents is now designed in `docs/cloudflare-premium-runtime.md`; it is not
+part of the initial edge-auth rollout.
 
 ## Phase 0 — Nest on Postgres
 
@@ -137,7 +140,8 @@ Exit: a new device restores chat, clients stop sending full transcripts, and cha
 - Relay marks delivered only after Nest commits. Same event id/different payload hash is quarantined.
 - Delivery is at least once and unordered across aggregates; consumers are idempotent and use tombstones for deletes.
 - D1 owns auth/waitlist/credits/chat. Neon mirrors those domains for audit/MCP.
-- Nest/Neon remains authoritative for résumé sync/projections.
+- Nest/Postgres remains authoritative for the résumé event log. Projected tables
+  are dormant at launch and premium working copies live in Durable Object SQLite.
 - If Cloudflare is unavailable, edge writes fail closed; Postgres is never a fallback writer.
 
 ## Test strategy

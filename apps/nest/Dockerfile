@@ -8,29 +8,37 @@ FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/nest/package.json ./apps/nest/
 COPY packages/db/package.json ./packages/db/
+COPY packages/event-log/package.json ./packages/event-log/
 COPY packages/isomorphic/package.json ./packages/isomorphic/
 COPY packages/typescript-config/package.json ./packages/typescript-config/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter nest... --frozen-lockfile --ignore-scripts
+
+FROM deps AS prod-deps
+RUN CI=true pnpm install --filter nest... --prod --frozen-lockfile --ignore-scripts
 
 FROM deps AS build
 COPY . .
 RUN pnpm --filter @repo/db build \
   && pnpm --filter @repo/isomorphic build \
+  && pnpm --filter @repo/event-log build \
   && pnpm --filter nest build
 
 FROM node:26-trixie-slim AS runtime
 ENV NODE_ENV=production
 ENV PORT=8080
 WORKDIR /app
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/apps/nest/node_modules ./apps/nest/node_modules
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=prod-deps /app/apps/nest/node_modules ./apps/nest/node_modules
 COPY --from=build /app/apps/nest/package.json ./apps/nest/package.json
 COPY --from=build /app/apps/nest/dist ./apps/nest/dist
 COPY --from=build /app/packages/db/package.json ./packages/db/package.json
-COPY --from=build /app/packages/db/node_modules ./packages/db/node_modules
+COPY --from=prod-deps /app/packages/db/node_modules ./packages/db/node_modules
 COPY --from=build /app/packages/db/src ./packages/db/src
+COPY --from=build /app/packages/event-log/package.json ./packages/event-log/package.json
+COPY --from=prod-deps /app/packages/event-log/node_modules ./packages/event-log/node_modules
+COPY --from=build /app/packages/event-log/dist ./packages/event-log/dist
 COPY --from=build /app/packages/isomorphic/package.json ./packages/isomorphic/package.json
-COPY --from=build /app/packages/isomorphic/node_modules ./packages/isomorphic/node_modules
+COPY --from=prod-deps /app/packages/isomorphic/node_modules ./packages/isomorphic/node_modules
 COPY --from=build /app/packages/isomorphic/src ./packages/isomorphic/src
 USER node
 EXPOSE 8080

@@ -1,8 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { user } from "@repo/db/postgres/schema/auth-schema";
 import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
-import { getTableName, sql } from "drizzle-orm";
+import { getTableName, inArray, sql } from "drizzle-orm";
 import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import { EventLogProjectionService } from "../../sync/event-log-projection.service.js";
 
 type Backup = { table: string; rows: number; createdAt: number };
 
@@ -13,7 +14,10 @@ const BACKUP_NAME = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/;
 
 @Injectable()
 export class EventLogBackupService {
-  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: DrizzleDB,
+    private readonly projection: EventLogProjectionService,
+  ) {}
 
   async list(): Promise<Backup[]> {
     const backups: Backup[] = [];
@@ -46,31 +50,57 @@ export class EventLogBackupService {
       names.map((name) => sql.identifier(name)),
       sql`, `,
     );
-    const result = await this.db.execute(sql`
-      insert into ${sql.identifier(EVENT_LOG_TABLE)} (${columns})
-      select ${columns} from ${sql.identifier(table)}
-      where ${sql.identifier("user_id")} in (
-        select ${sql.identifier("id")} from ${sql.identifier(USER_TABLE)}
-      )
-      order by ${sql.identifier("global_seq")}
-      on conflict do nothing
-    `);
-    return { restored: result.rowCount ?? 0 };
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ajr:event-log'))`);
+      const owners = await tx.execute<{ user_id: string }>(sql`
+        select distinct ${sql.identifier("user_id")} from ${sql.identifier(table)}
+        where ${sql.identifier("user_id")} in (
+          select ${sql.identifier("id")} from ${sql.identifier(USER_TABLE)}
+        )
+      `);
+      const result = await tx.execute(sql`
+        insert into ${sql.identifier(EVENT_LOG_TABLE)} (${columns})
+        select ${columns} from ${sql.identifier(table)}
+        where ${sql.identifier("user_id")} in (
+          select ${sql.identifier("id")} from ${sql.identifier(USER_TABLE)}
+        )
+        order by ${sql.identifier("global_seq")}
+        on conflict do nothing
+      `);
+      const userIds = owners.rows.flatMap((row) =>
+        typeof row.user_id === "string" ? [row.user_id] : [],
+      );
+      if (userIds.length > 0) {
+        await tx
+          .update(syncEvent)
+          .set({
+            projectedAt: null,
+            projectionAttempts: 0,
+            projectionFailedAt: null,
+            projectionError: null,
+          })
+          .where(inArray(syncEvent.userId, userIds));
+        await this.projection.catchUp({ db: tx, requireDrained: true });
+      }
+      return { restored: result.rowCount ?? 0 };
+    });
   }
 
   async backupAndEmpty() {
     const backup = await this.newBackupName();
-    const [counted] = (
-      await this.db.execute(sql`select count(*) as n from ${sql.identifier(EVENT_LOG_TABLE)}`)
-    ).rows;
-    await this.db.transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ajr:event-log'))`);
+      await this.projection.catchUp({ db: tx, requireDrained: true });
+      const [counted] = (
+        await tx.execute(sql`select count(*) as n from ${sql.identifier(EVENT_LOG_TABLE)}`)
+      ).rows;
       await tx.execute(sql`
         create table ${sql.identifier(backup)} as
         select * from ${sql.identifier(EVENT_LOG_TABLE)}
       `);
       await tx.execute(sql`delete from ${sql.identifier(EVENT_LOG_TABLE)}`);
+      return { backup, deleted: Number(counted?.n ?? 0) };
     });
-    return { backup, deleted: Number(counted?.n ?? 0) };
   }
 
   private async requireBackup({ table }: { table: string }) {
