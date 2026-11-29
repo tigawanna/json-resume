@@ -43,7 +43,7 @@ themselves.
 | `pnpm --dir apps/web gen:api:check`  | no DB, needs running Nest | —                 | Kubb freshness against Nest OpenAPI   |
 
 Docker is **not** used by any test command. It is only the final artifact gate
-for Cloud Run images; see `docs/cloud-run-staging.md`.
+for Cloud Run images; see `docs/nestjs/cloud-run-staging.md`.
 
 ---
 

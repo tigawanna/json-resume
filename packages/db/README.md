@@ -74,7 +74,7 @@ Collection ids use an explicit table allowlist, and payload keys map to columns
 through `information_schema.columns`. Unmapped collections are marked failed on
 the first attempt and appear in the outbox
 (`where projection_failed_at is not null`). See
-`apps/nest/docs/projection.md` for the full contract and step-by-step flow.
+`docs/nestjs/projection.md` for the full contract and step-by-step flow.
 
 ## Imports
 

@@ -1,5 +1,10 @@
 # Nest API (`apps/nest`)
 
+> **Migration target:** this is the product/auth backend. Better Auth/cookies
+> describe the current runtime; Firebase bearer JWTs, claim guards, API Gateway,
+> and GCP Pulumi are being introduced under
+> `docs/firebase-auth-gcp-migration.md`. Do not move this work to Hono.
+
 HTTP backend for **agentic-json-resume**. Nest owns Better Auth, Postgres access, API secrets, managed sync, credits/waitlist, admin tooling, hosted AI streams, and the external agentic (oRPC) surface. The web app talks to it over cookies via a Kubb client generated from Nest’s OpenAPI document.
 
 This process is **not** proxied through the web app (`:3040`) or Hono (`:3100`). Hit Nest directly on `PORT` (default **5040**).
@@ -12,20 +17,20 @@ This process is **not** proxied through the web app (`:3040`) or Hono (`:3100`).
 
 ## What it serves
 
-| Area               | Routes (prefix `/api` unless noted) | Notes                                                                                          |
-| ------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Auth               | `/api/auth/*`, `/me`, `/viewer`     | Better Auth (email/password, GitHub, admin, orgs, API keys, JWT)                               |
-| Waitlist & credits | `/waitlist`, `/credits`             | Join/claim; wallet + ledger; résumé spend when `CREDITS_ENABLED=true`                          |
-| Managed sync       | `/sync/events`, `/sync/compact`     | Device event push/pull and compaction proposals                                                |
-| Public résumés     | `/public-resumes`                   | Published snapshots                                                                            |
-| GitHub             | `/github`                           | Search / list for import flows                                                                 |
-| Legacy import      | library + résumé controllers        | Migrated remote-library reads                                                                  |
-| Admin              | `/admin/*`                          | Stats, users, waitlist, credits, table browser, event-log — see [docs/admin.md](docs/admin.md) |
-| AI                 | `/ai/*`                             | SSE dashboard / résumé chat (TanStack AI + OpenRouter)                                         |
-| Agentic            | `/agentic/*`                        | oRPC + its own OpenAPI/Scalar for external agents                                              |
-| Probes             | `GET /health`, `GET /ready`         | Root paths, outside `/api` and OpenAPI                                                         |
+| Area               | Routes (prefix `/api` unless noted) | Notes                                                                                                              |
+| ------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Auth               | `/api/auth/*`, `/me`, `/viewer`     | Better Auth (email/password, GitHub, admin, orgs, API keys, JWT)                                                   |
+| Waitlist & credits | `/waitlist`, `/credits`             | Join/claim; wallet + ledger; résumé spend when `CREDITS_ENABLED=true`                                              |
+| Managed sync       | `/sync/events`, `/sync/compact`     | Device event push/pull and compaction proposals                                                                    |
+| Public résumés     | `/public-resumes`                   | Published snapshots                                                                                                |
+| GitHub             | `/github`                           | Search / list for import flows                                                                                     |
+| Legacy import      | library + résumé controllers        | Migrated remote-library reads                                                                                      |
+| Admin              | `/admin/*`                          | Stats, users, waitlist, credits, table browser, event-log — see [docs/nestjs/admin.md](../../docs/nestjs/admin.md) |
+| AI                 | `/ai/*`                             | SSE dashboard / résumé chat (TanStack AI + OpenRouter)                                                             |
+| Agentic            | `/agentic/*`                        | oRPC + its own OpenAPI/Scalar for external agents                                                                  |
+| Probes             | `GET /health`, `GET /ready`         | Root paths, outside `/api` and OpenAPI                                                                             |
 
-Auth, waitlist, credits, rate limits, and sync details: [docs/auth-waitlist-credits.md](docs/auth-waitlist-credits.md).
+Auth, waitlist, credits, rate limits, and sync details: [docs/nestjs/auth-waitlist-credits.md](../../docs/nestjs/auth-waitlist-credits.md).
 
 ## Setup
 

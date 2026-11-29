@@ -19,13 +19,37 @@ Load a project skill before changing the matching code. Intent skills above cove
 
 - `tanstack-src-layout` — where files go under `apps/web/src/`
 - `web-ui` — routes, React Query, forms, styling, client types
-- `hono-api` — `apps/api` routes, auth, client, and legacy server migration
+- `hono-api` — legacy `apps/api` Hono maintenance/migration only; not new product/auth work
 - `nest-app` — `apps/nest` DTOs (drizzle-zod + nestjs-zod), auth guard and roles, rate limits
 - `urgentry` — local error store (`pnpm --dir apps/web urgentry`)
 
+Start with `docs/README.md` for the active knowledgebase. Nest references live in
+`docs/nestjs/`, web/frontend guides in `docs/web/`, and cross-cutting architecture
+in the `docs/` root. Code-local READMEs remain implementation maps.
+
+## Active migration
+
+- Branch: `feat/firebase-auth-gcp`. Read `docs/firebase-auth-gcp-migration.md`
+  before auth, entitlement, gateway, or deployment work. Admin user/claim/ban
+  work must also follow `docs/nestjs/firebase-admin-user-management-plan.md`.
+- `docs/do-not-reference/**` is archived history. Never use it for architecture,
+  commands, environment variables, or implementation decisions.
+- `apps/nest` is the current product/auth backend. `apps/api` is legacy Hono;
+  `apps/aws` is legacy infrastructure. Do not add new product/auth code there.
+- Client auth must go through `apps/web/src/services/auth/`; Firebase SDK wrappers
+  belong in `apps/web/src/lib/firebase/`. Better Auth remains the temporary
+  default until the Firebase adapter and Nest bearer guard reach parity.
+- GCP Pulumi code, when added, belongs in `apps/gcp`; that package does not exist
+  yet. Do not deploy, run scheduled jobs, or use production credentials unless
+  the user explicitly authorizes it.
+- In the target topology, API Gateway validates Firebase JWTs but does not
+  authorize custom claims. Premium/waitlist/admin enforcement stays in Nest;
+  Postgres remains the source of truth. Never put Admin credentials or
+  service-account JSON in the repo.
+
 ## Stack
 
-React 19 (compiler; no `useMemo` / `useCallback`), Tailwind CSS v4, TanStack Router / Query / Form, Hono RPC in `apps/api`, Better Auth, DaisyUI themes, shadcn/ui, Zod v4 (`z.email()`, `z.url()`), Sonner, Lucide. Urgentry is the local Sentry-compatible store via `VITE_SENTRY_DSN`; do not read `~/.urgentry` SQLite. Vite+: `vp dev` / `vp build` for web and libraries, `vp pack` for the Node API. A Workers deploy would use Wrangler.
+React 19 (compiler; no `useMemo` / `useCallback`), Tailwind CSS v4, TanStack Router / Query / Form, NestJS in `apps/nest` for product/auth, legacy Hono RPC in `apps/api`, Firebase Authentication as the migration target, Better Auth as the transitional adapter, DaisyUI themes, shadcn/ui, Zod v4 (`z.email()`, `z.url()`), Sonner, Lucide. Urgentry is the local Sentry-compatible store via `VITE_SENTRY_DSN`; do not read `~/.urgentry` SQLite. Vite+: `vp dev` / `vp build` for web and libraries, `vp pack` for the legacy Hono Node bundle, and `nest build` for `apps/nest`. The planned GCP deployment will use Pulumi in `apps/gcp`; AWS/CDK and Workers are not active targets.
 
 ## Always
 
@@ -33,10 +57,16 @@ React 19 (compiler; no `useMemo` / `useCallback`), Tailwind CSS v4, TanStack Rou
 - One ternary for a yes/no choice. More than three outcomes, or any nested ternary, uses `if` / `else if` or `switch`.
 - Group related files in a named folder. Do not keep adding loose files to `utils/`, `hooks/`, `lib/`, or `modules/`.
 - Keep files under ~150 lines, with 200 as the hard ceiling. When a file outgrows that, split it by responsibility into a named folder (for example `route.ts`, `list.ts`, `schema.ts`, `helpers.ts`, `*.test.ts`) instead of growing one file or adding loose siblings.
-- New backend code goes in `apps/api`. Do not add `createServerFn`, `src/routes/api/*`, or `*.server.ts` data access. Migrate a legacy piece when you touch it (`hono-api`).
+- New product/auth backend code goes in `apps/nest`; use `apps/api` only for an explicitly requested legacy Hono migration (`hono-api`). Do not add `createServerFn`, `src/routes/api/*`, or `*.server.ts` data access.
 - `import type` only for `@api/*`. No `any` and no casts that hide type errors. `catch` and `onError` use `unknown`.
 - Schema changes go through Drizzle. Do not hand-edit SQL migrations unless explicitly allowed. Do not edit `auth.schema`; `auth:migrate` generates it.
 - Invalidate React Query with `meta.invalidates`. Do not call `invalidateQueries` inside `onSuccess`.
+- Keep one active migration plan. When a document is superseded, move it under
+  `docs/do-not-reference/`, prepend the archive warning, and update inbound links.
+- `pnpm quality` currently runs mutating `vp fmt .`; do not use it as a read-only
+  gate. Run `pnpm lint`, `pnpm check-types`, affected tests/builds, and
+  `pnpm exec vp fmt <touched-files> --check`. Use PGBoxDB for E2E; never substitute
+  Docker or the persistent development database.
 
 ## Drizzle reads
 

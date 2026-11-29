@@ -5,14 +5,14 @@ description: How apps/nest is wired - DTOs built from drizzle-zod schemas with n
 
 # apps/nest conventions
 
-Generic Nest guidance lives in `nestjs`, `nestjs-feature`, `nestjs-data`. This skill covers what this repo does on top. Long-form reference: `apps/nest/docs/auth-waitlist-credits.md`.
+Generic Nest guidance lives in `nestjs`, `nestjs-feature`, `nestjs-data`. This skill covers what this repo does on top. Long-form reference: `docs/nestjs/auth-waitlist-credits.md`.
 
 ## DTOs: drizzle-zod + nestjs-zod
 
-The table is the source of truth. `packages/db/src/zod/` builds `select` / `insert` / `update` Zod schemas per table with `drizzleZod({ table })` (exported as e.g. `waitlistEntryZod` from `@repo/db/zod`). DTOs refine those, never retype columns by hand.
+The table is the source of truth. `packages/db/src/postgres/zod/` builds `select` / `insert` / `update` Zod schemas per table with `drizzleZod({ table })` (exported as e.g. `waitlistEntryZod` from `@repo/db/postgres/zod`). DTOs refine those, never retype columns by hand.
 
 ```ts
-import { waitlistEntryZod } from "@repo/db/zod";
+import { waitlistEntryZod } from "@repo/db/postgres/zod";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
@@ -35,6 +35,10 @@ export class WaitlistEntryDto extends createZodDto(waitlistEntryZod.select) {}
 - Use the DTO class as the param type: `@Body() body: AddWaitlistEntryDto`, `@Param() { id }: WaitlistIdParamDto`. Services take `import type` of the DTO inside a named object: `add({ body }: { body: AddWaitlistEntryDto })`.
 
 ## Authentication and authorization
+
+The Better Auth behavior below is the current runtime. Firebase bearer auth and
+custom-claim work must follow `docs/firebase-auth-gcp-migration.md`; do not add a
+new Better Auth controller or cookie-based product surface.
 
 Better Auth via `@thallesp/nestjs-better-auth` (`src/auth/authentication.module.ts`). The library guard is disabled; `AppAuthGuard` (`src/auth/helpers/app-auth.guard.ts`) is the global `APP_GUARD`. Every route is **authenticated by default**.
 

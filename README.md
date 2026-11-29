@@ -2,6 +2,11 @@
 
 Résumé as typed JSON. Tweak it with any LLM, edit it by hand. Export a clean PDF, same result every time. Store sections individually so you can reuse and remix them later, reassemble everything back into a polished PDF whenever you need.
 
+> **Migration in progress:** Better Auth is the current runtime. Firebase Auth,
+> API Gateway JWT validation, and GCP Pulumi are the target on
+> `feat/firebase-auth-gcp`. See [the migration plan](docs/firebase-auth-gcp-migration.md).
+> Documents under `docs/do-not-reference/` are archived and not authoritative.
+
 ---
 
 ## What is this?
@@ -16,9 +21,9 @@ No vendor lock-in, no waiting for some background service, no proprietary format
 
 ---
 
-![json tab](apps/web/docs/json_tab.png)
+![json tab](marketing/cravfted-promo/assets/screens/json-tab.png)
 
-![Ai chatbot tab](apps/web/docs/ai_tab.png)
+![Ai chatbot tab](marketing/cravfted-promo/assets/screens/ai-tab.png)
 
 ## What's in the app
 
@@ -40,12 +45,12 @@ No vendor lock-in, no waiting for some background service, no proprietary format
 | Data fetching | TanStack Query + TanStack DB (local collections)                           |
 | API           | Nest (`apps/nest`) for product/auth/AI; Hono (`apps/api`) for legacy tools |
 | Database      | Drizzle ORM on Postgres: native local dev, PGBoxDB disposable tests        |
-| Auth          | Better Auth (GitHub OAuth)                                                 |
+| Auth          | Better Auth today; Firebase Auth + bearer JWTs are the migration target    |
 | AI            | TanStack AI + OpenRouter (BYO key)                                         |
 | PDF           | `@react-pdf/renderer`                                                      |
 | Styling       | Tailwind CSS v4 + DaisyUI tokens + shadcn/ui                               |
 | Testing       | Vitest (unit) + Playwright (e2e)                                           |
-| Tooling       | Vite+ (`vp` CLI)                                                           |
+| Tooling       | Vite+ (`vp` CLI); Pulumi for the planned GCP package                       |
 
 ## Repo layout
 
@@ -54,7 +59,8 @@ No vendor lock-in, no waiting for some background service, no proprietary format
 | `apps/web`                   | TanStack Start app: UI, routes, local collections, PDF pipeline |
 | `apps/nest`                  | Nest API: auth, sync, admin, agentic REST/RPC, hosted AI        |
 | `apps/api`                   | Legacy Hono API and oRPC/OpenAPI tool surface                   |
-| `apps/aws`                   | CDK deployment for the legacy API                               |
+| `apps/aws`                   | Legacy CDK deployment for the legacy API                        |
+| `apps/gcp`                   | Planned Pulumi package for Cloud Run, API Gateway, and jobs     |
 | `packages/db`                | Drizzle Postgres schema and migrations                          |
 | `packages/isomorphic`        | Pure logic shared by web and Nest                               |
 | `packages/ui`                | Shared React components                                         |
@@ -110,7 +116,7 @@ pnpm test:e2e                           # browser journeys, also PGBoxDB
 
 Tests create and drop their own databases inside PGBoxDB. The native
 `agentic_json_resume_nest` database is only used by the dev server and
-migrations. Full env details are in [`TESTS.md`](TESTS.md).
+migrations. Full env details are in [`docs/testing.md`](docs/testing.md).
 
 **3. Docker is only the final shipping gate.**
 Do not start Docker for routine tests or migrations. Build the two images and
@@ -124,7 +130,7 @@ docker build -f apps/web/Dockerfile \
   -t ajr-web:cloudrun-test .
 ```
 
-See `docs/cloud-run-staging.md` for the full staging runbook.
+See `docs/nestjs/cloud-run-staging.md` for the full staging runbook.
 
 ### Agent directive
 
@@ -140,17 +146,17 @@ default.
 
 ## Scripts
 
-| Command                       | What it does                   |
-| ----------------------------- | ------------------------------ |
-| `pnpm dev`                    | Turbo dev (web + api)          |
-| `pnpm build`                  | Build all packages and apps    |
-| `pnpm lint`                   | `vp lint` (deny warnings)      |
-| `pnpm format`                 | `vp fmt`                       |
-| `pnpm test`                   | Vitest unit tests              |
-| `pnpm test:e2e`               | Playwright e2e on PGBoxDB      |
-| `pnpm --filter nest test:e2e` | Nest E2E on disposable PGBoxDB |
-| `pnpm check-types`            | Typecheck all packages         |
-| `pnpm quality`                | Lint + format check            |
+| Command                       | What it does                                                 |
+| ----------------------------- | ------------------------------------------------------------ |
+| `pnpm dev`                    | Turbo dev across workspaces                                  |
+| `pnpm build`                  | Build all packages and apps                                  |
+| `pnpm lint`                   | `vp lint` (deny warnings)                                    |
+| `pnpm format`                 | Formats files in place; use `vp fmt --check` to inspect only |
+| `pnpm test`                   | Vitest unit tests                                            |
+| `pnpm test:e2e`               | Playwright e2e on PGBoxDB                                    |
+| `pnpm --filter nest test:e2e` | Nest E2E on disposable PGBoxDB                               |
+| `pnpm check-types`            | Typecheck all packages                                       |
+| `pnpm quality`                | Lint + mutating format; not a read-only check                |
 
 Use **`vp`** from the repo root for per-task lint/format/test (e.g. `vp check`).
 
@@ -165,21 +171,18 @@ The resume workbench has a built-in AI assistant that can analyze job fit, rewri
 3. Choose whether the key is stored in `localStorage` (persists across tabs) or `sessionStorage` (cleared on tab close).
 4. For hosted OpenRouter chat, the key is sent to this app's server for the duration of each AI request, forwarded to OpenRouter, and never persisted server-side.
 
-See `apps/web/src/features/agentic-tools/README.md` for the full AI layer reference.
+See `apps/web/src/features/agentic-tools/README.md` for the AI tool implementation map and historical handoff.
 
 ## Docs
 
-- `VISION.md` — product problem, JSON+LLM loop, future "agentic" direction.
-- `ARCHITECTURE.md` — how the repo is organized.
-- `CLAUDE.md` — agent guide: stack rules, code conventions, tooling.
-- `docs/cloud-run-staging.md` — final-stage image build and deployment runbook.
-- `docs/event-log-only-deployment.md` — launch plan, feature matrix, and cost guardrails.
-- `docs/event-log-compaction.md` — weekly Cloud Run compaction job and safety model.
-- `docs/cloudflare-premium-runtime.md` — future edge auth and premium Durable Object design.
+- [`docs/README.md`](docs/README.md) — active knowledgebase index.
+- [`docs/architecture.md`](docs/architecture.md) — runtime and repository architecture.
+- [`docs/testing.md`](docs/testing.md) — test commands, PGBoxDB, and environment rules.
+- [`docs/firebase-auth-gcp-migration.md`](docs/firebase-auth-gcp-migration.md) — active auth and GCP migration plan.
+- [`docs/do-not-reference/README.md`](docs/do-not-reference/README.md) — archive index; not implementation guidance.
+- `AGENTS.md` — authoritative agent guidance (`CLAUDE.md` links to it).
 - `.agents/skills/pgboxdb/SKILL.md` — disposable Postgres skill and hard rules.
-- `apps/web/docs/testing-strategy.md` — unit and e2e testing approach.
-- `apps/web/src/features/agentic-tools/README.md` — AI tool layer (oRPC, MCP, tool schemas).
-- `VIDEO.md` — how to render and edit the product promo video.
+- `apps/web/src/features/agentic-tools/README.md` — AI tool implementation map and historical handoff.
 
 ## License
 

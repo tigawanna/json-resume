@@ -1,0 +1,29 @@
+# Do not reference
+
+> **ARCHIVED — DO NOT USE FOR CURRENT WORK.** Everything in this directory is
+> retained only for historical context. It is not relevant to the Firebase Auth
+>
+> - Google Cloud migration or the current build/run path. Do not follow its
+>   architecture, commands, environment variables, dependencies, or rollout advice.
+>   Use the root `AGENTS.md` and `docs/firebase-auth-gcp-migration.md` instead.
+
+## Archive rules
+
+- Files here are intentionally excluded from implementation guidance.
+- Do not link active work to an archived file as instructions.
+- Restore or rewrite a document only after reviewing it against current code and
+  the active migration plan; never remove the warning first.
+- Subdirectories preserve provenance; this index records original locations.
+
+## Quarantined documents
+
+| Original path                                                                   | Reason                                                   |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `docs/backend-production-readiness.md`                                          | Dated one-off audit with stale counts and release steps. |
+| `docs/cloudflare-edge-neon-game-plan.md`                                        | Superseded Cloudflare/D1/Neon execution roadmap.         |
+| `docs/cloudflare-edge-neon-plan.md`                                             | Accepted target that conflicts with Firebase/GCP.        |
+| `docs/cloudflare-premium-runtime.md`                                            | Undeployed Cloudflare Durable Object design.             |
+| `apps/web/docs/debigging/chat-performance-postmortem.md`                        | Dated incident data, not an operating guide.             |
+| `apps/web/docs/debigging/debugging-react-perfomance-issues.md`                  | Obsolete anecdote with no current procedure.             |
+| `apps/aws/README.md` remains with its package because it still documents legacy |
+| code, but it carries a legacy-only warning and is not GCP migration guidance.   |
