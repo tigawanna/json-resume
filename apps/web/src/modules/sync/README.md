@@ -1,5 +1,9 @@
 # Sync
 
+> **Partially historical:** the web `server/` tree and cookie/JWT transport
+> described below have moved or are being migrated. Current server authority is
+> in `apps/nest`; follow `docs/firebase-auth-gcp-migration.md` for auth changes.
+
 One module, three sides. Shared planners have no I/O. `server/` talks to the event log. `client/` runs in the browser against the local event-sourced database.
 
 ```

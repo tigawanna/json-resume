@@ -1,0 +1,22 @@
+{
+  "name": "@repo/gcp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run",
+    "preview": "pulumi preview",
+    "up": "pulumi up",
+    "destroy": "pulumi destroy"
+  },
+  "dependencies": {
+    "@pulumi/gcp": "^10.5.0",
+    "@pulumi/pulumi": "^3.278.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.2.0",
+    "typescript": "6.0.2",
+    "vitest": "^5.1.0"
+  }
+}

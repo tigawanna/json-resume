@@ -1,4 +1,4 @@
-import { authClient } from "@/lib/better-auth/client";
+import { authService } from "@/services/auth";
 import { viewerControllerViewer } from "@/services/nest/client";
 import { ResponseError } from "@/services/nest/generated/.kubb/client";
 import type { ViewerResponseDto } from "@/services/nest/generated/models";
@@ -44,7 +44,7 @@ export function useViewer() {
   const qc = useQueryClient();
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      await authClient.signOut();
+      await authService.signOut();
       void qc.invalidateQueries(viewerqueryOptions);
       throw redirect({ to: "/dashboard" });
     },

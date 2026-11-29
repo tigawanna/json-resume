@@ -1,14 +1,11 @@
-import { TViewerLoginPayload, viewerqueryOptions } from "@/data-access-layer/auth/viewer";
-import { authClient, frontendCallbackUrl } from "@/lib/better-auth/client";
+import type { TViewerLoginPayload } from "@/data-access-layer/auth/viewer";
 import { useAppForm } from "@/lib/tanstack/form";
 import { formOptions } from "@tanstack/react-form";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Github } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { z } from "zod";
-import { Route } from "../index";
+import { useSignin } from "../-hooks/use-signin";
 import { AuthBrandPanel, AuthLocalKicker } from "./AuthBrandPanel";
 
 interface SigninComponentProps {
@@ -22,92 +19,14 @@ const formOpts = formOptions({
   } satisfies TViewerLoginPayload,
 });
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function getOAuthRedirectUrl(value: unknown): string | undefined {
-  if (!isRecord(value)) return undefined;
-  return typeof value.url === "string" ? value.url : undefined;
-}
-
-function getSignedInUserName(value: unknown): string {
-  if (!isRecord(value) || !isRecord(value.user)) return "there";
-  return typeof value.user.name === "string" ? value.user.name : "there";
-}
-
-function hasOAuthProviderQuery(): boolean {
-  if (typeof window === "undefined") return false;
-  const search = new URLSearchParams(window.location.search);
-  return search.has("client_id") && search.has("sig");
-}
-
 export function SigninComponent({ onBackToSessions }: SigninComponentProps) {
   const [showPassword, setShowPassword] = useState(false);
-  const qc = useQueryClient();
-  const router = useRouter();
-  const { returnTo, callbackURL } = Route.useSearch();
-  const navigate = useNavigate({ from: "/auth/" });
-
-  const postLoginDestination = callbackURL || returnTo || "/";
-
-  const mutation = useMutation({
-    mutationFn: async (payload: TViewerLoginPayload) => {
-      const { data, error } = await authClient.signIn.email({
-        email: payload.email,
-        password: payload.password,
-      });
-      if (error) throw error;
-      return data;
-    },
-    onError: async (error) => {
-      toast.error("Something went wrong", {
-        description: error instanceof Error ? error.message : "Unknown error",
-        duration: 10_000,
-      });
-    },
-    onSuccess: async (data) => {
-      const oauthRedirectUrl = getOAuthRedirectUrl(data);
-      if (oauthRedirectUrl) {
-        window.location.href = oauthRedirectUrl;
-        return;
-      }
-
-      toast.success("Signed in", {
-        description: `Welcome back ${getSignedInUserName(data)}`,
-      });
-      await router.invalidate();
-      await qc.fetchQuery(viewerqueryOptions);
-      if (callbackURL) {
-        window.location.href = callbackURL;
-      } else {
-        void navigate({ to: returnTo || "/", search: { returnTo: returnTo || "/" } });
-      }
-    },
-  });
-
-  const githubMutation = useMutation({
-    mutationFn: async () => {
-      const socialCallbackURL = hasOAuthProviderQuery()
-        ? undefined
-        : frontendCallbackUrl({ callbackURL: postLoginDestination });
-      await authClient.signIn.social({
-        provider: "github",
-        ...(socialCallbackURL ? { callbackURL: socialCallbackURL } : {}),
-      });
-    },
-    onError: async (error: unknown) => {
-      toast.error("GitHub sign-in failed", {
-        description: error instanceof Error ? error.message : "Unknown error",
-        duration: 10_000,
-      });
-    },
-  });
+  const { mutation, githubMutation, search } = useSignin();
 
   const form = useAppForm({
     ...formOpts,
     onSubmit: async ({ value }) => {
-      mutation.mutate(value as TViewerLoginPayload);
+      mutation.mutate(value);
     },
   });
 
@@ -208,11 +127,7 @@ export function SigninComponent({ onBackToSessions }: SigninComponentProps) {
         <div className="flex w-full flex-col items-center justify-center gap-4">
           <div className="flex items-center justify-center gap-1 text-sm">
             <span className="text-muted-foreground">Don&apos;t have an account?</span>
-            <Link
-              to="/auth/signup"
-              search={{ returnTo, callbackURL }}
-              className="link link-primary font-semibold"
-            >
+            <Link to="/auth/signup" search={search} className="link link-primary font-semibold">
               Sign up to sync
             </Link>
           </div>

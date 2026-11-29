@@ -4,7 +4,6 @@ import type { SeedConfig } from "./config.ts";
 import { openSqlite } from "./sqlite.ts";
 import { orderedTables } from "./tables.ts";
 import { buildRows } from "./values.ts";
-import type { SqliteRow } from "./values.ts";
 import {
   assertTargetTables,
   insertSql,

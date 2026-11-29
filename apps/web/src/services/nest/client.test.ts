@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 describe("Nest Kubb client", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     vi.doUnmock("@tanstack/react-start/server");
+    vi.doUnmock("@/services/auth");
     vi.resetModules();
   });
 
@@ -34,6 +36,29 @@ describe("Nest Kubb client", () => {
     expect(request).toBeInstanceOf(Request);
     if (!(request instanceof Request)) throw new Error("Expected a Request");
     expect(request.headers.get("cookie")).toBe("session=test");
+  });
+
+  it("sends a Firebase bearer token without cookies", async () => {
+    vi.stubGlobal("window", {});
+    vi.stubEnv("VITE_API_ORIGIN", "http://localhost:5040");
+    vi.stubEnv("VITE_AUTH_PROVIDER", "firebase");
+    vi.stubEnv("VITE_FIREBASE_API_KEY", "public-api-key");
+    vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "example.firebaseapp.com");
+    vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "example-project");
+    vi.stubEnv("VITE_FIREBASE_APP_ID", "public-app-id");
+    vi.doMock("@/services/auth", () => ({
+      authService: { provider: "firebase", getIdToken: async () => "firebase-token" },
+    }));
+    const fetchMock = mockFetch();
+    const { adminStatsControllerRead } = await import("./client");
+
+    await adminStatsControllerRead();
+    const [request] = fetchMock.mock.calls[0];
+    expect(request).toBeInstanceOf(Request);
+    if (!(request instanceof Request)) throw new Error("Expected a Request");
+    expect(request.credentials).toBe("omit");
+    expect(request.headers.get("authorization")).toBe("Bearer firebase-token");
+    expect(request.headers.get("cookie")).toBeNull();
   });
 });
 

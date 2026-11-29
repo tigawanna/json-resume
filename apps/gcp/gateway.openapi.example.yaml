@@ -1,0 +1,66 @@
+openapi: 3.0.3
+info:
+  title: Agentic JSON Resume staging API
+  version: 1.0.0
+servers:
+  - url: https://api-staging.example.com
+paths:
+  /health:
+    get:
+      operationId: health
+      security: []
+      responses:
+        "200":
+          description: Healthy
+  /ready:
+    get:
+      operationId: ready
+      security: []
+      responses:
+        "200":
+          description: Ready
+        "503":
+          description: Not ready
+  /api/me:
+    get:
+      operationId: me
+      responses:
+        "200":
+          description: Current user
+  /api/viewer:
+    get:
+      operationId: viewer
+      responses:
+        "200":
+          description: Current viewer
+  /api/waitlist:
+    post:
+      operationId: joinWaitlist
+      security: []
+      responses:
+        "200":
+          description: Joined
+  /api/public-resumes/{id}:
+    get:
+      operationId: publicResume
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Public resume
+  /api/sync/events:
+    get:
+      operationId: syncPull
+      responses:
+        "200":
+          description: Sync events
+    post:
+      operationId: syncPush
+      responses:
+        "200":
+          description: Sync accepted

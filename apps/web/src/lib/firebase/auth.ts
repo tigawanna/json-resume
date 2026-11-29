@@ -1,0 +1,157 @@
+import { getApps, initializeApp } from "@firebase/app";
+import {
+  type Auth,
+  GithubAuthProvider,
+  GoogleAuthProvider,
+  connectAuthEmulator,
+  createUserWithEmailAndPassword,
+  deleteUser,
+  getAuth,
+  getIdToken,
+  getIdTokenResult,
+  onIdTokenChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+} from "@firebase/auth";
+import type { FirebaseConfig } from "./config";
+
+export type FirebaseIdentity = {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  photoURL: string | null;
+  emailVerified: boolean;
+};
+
+export type FirebaseSession = {
+  user: FirebaseIdentity;
+  claims: Record<string, unknown>;
+};
+
+export type FirebaseAuthEvent = {
+  session: FirebaseSession | null;
+  error: unknown;
+};
+
+export interface FirebaseAuthGateway {
+  observe(input: { onChange: (event: FirebaseAuthEvent) => void }): () => void;
+  getCurrentSession(): Promise<FirebaseSession | null>;
+  signInWithPassword(input: { email: string; password: string }): Promise<FirebaseSession>;
+  signUpWithPassword(input: {
+    email: string;
+    password: string;
+    name: string;
+  }): Promise<FirebaseSession>;
+  signInWithOAuth(input: { provider: "github" | "google" }): Promise<FirebaseSession>;
+  getIdToken(input: { forceRefresh: boolean }): Promise<string | null>;
+  refreshClaims(): Promise<FirebaseSession | null>;
+  signOut(): Promise<void>;
+  deleteAccount(): Promise<void>;
+}
+
+export function createFirebaseAuthGateway({
+  config,
+  emulatorHost,
+}: {
+  config: FirebaseConfig;
+  emulatorHost?: string;
+}): FirebaseAuthGateway {
+  let authInstance: Auth | null = null;
+  let emulatorConnected = false;
+
+  const auth = () => {
+    if (typeof window === "undefined")
+      throw new Error("Firebase Auth is only available in the browser");
+    if (!authInstance) {
+      const app =
+        getApps().find((candidate) => candidate.name === config.projectId) ??
+        initializeApp(config, config.projectId);
+      authInstance = getAuth(app);
+    }
+    if (emulatorHost && !emulatorConnected) {
+      connectAuthEmulator(authInstance, `http://${emulatorHost}`, { disableWarnings: true });
+      emulatorConnected = true;
+    }
+    return authInstance;
+  };
+
+  return {
+    observe({ onChange }) {
+      let version = 0;
+      const unsubscribe = onIdTokenChanged(auth(), (user) => {
+        const current = ++version;
+        if (!user) {
+          onChange({ session: null, error: null });
+          return;
+        }
+        void readSession({ user }).then(
+          (session) => {
+            if (current === version) onChange({ session, error: null });
+          },
+          (error: unknown) => {
+            if (current === version) onChange({ session: null, error });
+          },
+        );
+      });
+      return () => {
+        version += 1;
+        unsubscribe();
+      };
+    },
+    async getCurrentSession() {
+      const user = auth().currentUser;
+      return user ? readSession({ user }) : null;
+    },
+    async signInWithPassword(input) {
+      const credential = await signInWithEmailAndPassword(auth(), input.email, input.password);
+      return readSession({ user: credential.user });
+    },
+    async signUpWithPassword(input) {
+      const credential = await createUserWithEmailAndPassword(auth(), input.email, input.password);
+      await updateProfile(credential.user, { displayName: input.name });
+      return readSession({ user: credential.user });
+    },
+    async signInWithOAuth({ provider }) {
+      const authProvider =
+        provider === "github" ? new GithubAuthProvider() : new GoogleAuthProvider();
+      const credential = await signInWithPopup(auth(), authProvider);
+      return readSession({ user: credential.user });
+    },
+    async getIdToken({ forceRefresh }) {
+      const user = auth().currentUser;
+      return user ? getIdToken(user, forceRefresh) : null;
+    },
+    async refreshClaims() {
+      const user = auth().currentUser;
+      return user ? readSession({ user }) : null;
+    },
+    async signOut() {
+      await signOut(auth());
+    },
+    async deleteAccount() {
+      const user = auth().currentUser;
+      if (!user) throw new Error("No authenticated user");
+      await deleteUser(user);
+    },
+  };
+}
+
+async function readSession({
+  user,
+}: {
+  user: Parameters<typeof getIdTokenResult>[0];
+}): Promise<FirebaseSession> {
+  const result = await getIdTokenResult(user);
+  return {
+    user: {
+      uid: user.uid,
+      email: user.email,
+      displayName: user.displayName,
+      photoURL: user.photoURL,
+      emailVerified: user.emailVerified,
+    },
+    claims: result.claims,
+  };
+}
