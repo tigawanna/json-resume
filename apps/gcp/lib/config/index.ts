@@ -1,0 +1,151 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import * as pulumi from "@pulumi/pulumi";
+import {
+  readBoolean,
+  readHttpsUrl,
+  readInteger,
+  readNumber,
+  readOptionalString,
+  readPathPrefix,
+  readString,
+} from "./read.js";
+import type { GcpConfig } from "./types.js";
+
+export type { AuthProvider, GcpConfig } from "./types.js";
+
+const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+export function loadConfig(): GcpConfig {
+  const config = new pulumi.Config("gcp");
+  const authProvider = readString({ config, key: "authProvider", fallback: "firebase" });
+  if (authProvider !== "firebase" && authProvider !== "better-auth") {
+    throw new Error("gcp:authProvider must be firebase or better-auth");
+  }
+  const githubClientIdSecretName = readOptionalString({ config, key: "githubClientIdSecretName" });
+  const githubClientSecretSecretName = readOptionalString({
+    config,
+    key: "githubClientSecretSecretName",
+  });
+  const observeAppKeySecretName = readOptionalString({ config, key: "observeAppKeySecretName" });
+  const observeAppSecretSecretName = readOptionalString({
+    config,
+    key: "observeAppSecretSecretName",
+  });
+  validateSecretPair({
+    firstName: "githubClientIdSecretName",
+    secondName: "githubClientSecretSecretName",
+    first: githubClientIdSecretName,
+    second: githubClientSecretSecretName,
+  });
+  validateSecretPair({
+    firstName: "observeAppKeySecretName",
+    secondName: "observeAppSecretSecretName",
+    first: observeAppKeySecretName,
+    second: observeAppSecretSecretName,
+  });
+  const budgetCurrency = readString({ config, key: "budgetCurrency", fallback: "USD" });
+  if (!/^[A-Z]{3}$/.test(budgetCurrency))
+    throw new Error("gcp:budgetCurrency must be a 3-letter code");
+  const nestCpu = readString({ config, key: "nestCpu", fallback: "1" });
+  if (!["1", "2", "4", "6", "8"].includes(nestCpu)) throw new Error("gcp:nestCpu is unsupported");
+
+  return {
+    project: readString({ config, key: "project" }),
+    region: readString({ config, key: "region", fallback: "us-central1" }),
+    nestImage: readString({ config, key: "nestImage" }),
+    spendGuardImage: readString({ config, key: "spendGuardImage" }),
+    firebaseProjectId: readString({ config, key: "firebaseProjectId" }),
+    authProvider,
+    apiSpecPath: resolveSpecPath({
+      value: readString({ config, key: "apiSpecPath", fallback: "./gateway.openapi.example.yaml" }),
+    }),
+    nestOpenApiPathPrefix: readPathPrefix({ config, key: "nestOpenApiPathPrefix" }),
+    postgresSecretName: readString({
+      config,
+      key: "postgresSecretName",
+      fallback: "ajr-postgres-url",
+    }),
+    betterAuthSecretName: readString({
+      config,
+      key: "betterAuthSecretName",
+      fallback: "ajr-better-auth-secret",
+    }),
+    githubClientIdSecretName,
+    githubClientSecretSecretName,
+    observeAppKeySecretName,
+    observeAppSecretSecretName,
+    serverUrl: readHttpsUrl({ config, key: "serverUrl" }),
+    frontendUrl: readHttpsUrl({ config, key: "frontendUrl" }),
+    schedulerPaused: readBoolean({ config, key: "schedulerPaused", fallback: true }),
+    schedulerSchedule: readString({ config, key: "schedulerSchedule", fallback: "0 3 * * 0" }),
+    compactionDryRun: readBoolean({ config, key: "compactionDryRun", fallback: true }),
+    budgetBillingAccount: readString({ config, key: "budgetBillingAccount" }),
+    budgetAmount: readNumber({ config, key: "budgetAmount", fallback: 50, minimum: 0.01 }),
+    budgetCurrency,
+    spendGuardThreshold: readNumber({
+      config,
+      key: "spendGuardThreshold",
+      fallback: 1,
+      minimum: 0.01,
+      maximum: 10,
+    }),
+    nestMaxInstances: readInteger({
+      config,
+      key: "nestMaxInstances",
+      fallback: 3,
+      minimum: 1,
+      maximum: 100,
+    }),
+    nestConcurrency: readInteger({
+      config,
+      key: "nestConcurrency",
+      fallback: 20,
+      minimum: 1,
+      maximum: 1000,
+    }),
+    nestCpu,
+    nestMemory: readString({ config, key: "nestMemory", fallback: "512Mi" }),
+    nestTimeoutSeconds: readInteger({
+      config,
+      key: "nestTimeoutSeconds",
+      fallback: 300,
+      minimum: 30,
+      maximum: 600,
+    }),
+    postgresPoolMax: readInteger({
+      config,
+      key: "postgresPoolMax",
+      fallback: 2,
+      minimum: 1,
+      maximum: 20,
+    }),
+    compactionTimeoutSeconds: readInteger({
+      config,
+      key: "compactionTimeoutSeconds",
+      fallback: 300,
+      minimum: 60,
+      maximum: 1800,
+    }),
+  };
+}
+
+function resolveSpecPath({ value }: { value: string }) {
+  return path.isAbsolute(value) ? value : path.resolve(packageRoot, value);
+}
+
+function validateSecretPair({
+  firstName,
+  secondName,
+  first,
+  second,
+}: {
+  firstName: string;
+  secondName: string;
+  first?: string;
+  second?: string;
+}) {
+  if (Boolean(first) !== Boolean(second)) {
+    throw new Error(`gcp:${firstName} and gcp:${secondName} must be configured together`);
+  }
+}

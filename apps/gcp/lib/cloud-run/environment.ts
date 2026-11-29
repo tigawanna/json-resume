@@ -1,0 +1,65 @@
+import type { GcpConfig } from "../config/index.js";
+
+export function literalEnvironment({ values }: { values: Record<string, string> }) {
+  return Object.entries(values).map(([name, value]) => ({ name, value }));
+}
+
+export function secretEnvironment({ name, secret }: { name: string; secret: string }) {
+  return { name, valueSource: { secretKeyRef: { secret, version: "latest" } } };
+}
+
+export function nestEnvironment({ config }: { config: GcpConfig }) {
+  return [
+    ...literalEnvironment({
+      values: {
+        NODE_ENV: "production",
+        PORT: "8080",
+        SERVER_URL: config.serverUrl,
+        FRONTEND_URL: config.frontendUrl,
+        BETTER_AUTH_URL: config.serverUrl,
+        BETTER_AUTH_TRUSTED_ORIGINS: config.frontendUrl,
+        POSTGRES_POOL_MAX: String(config.postgresPoolMax),
+        SYNC_PROJECTION_ENABLED: "false",
+        AUTH_PROVIDER: config.authProvider,
+        FIREBASE_PROJECT_ID: config.firebaseProjectId,
+      },
+    }),
+    secretEnvironment({ name: "POSTGRES_URL", secret: config.postgresSecretName }),
+    secretEnvironment({ name: "BETTER_AUTH_SECRET", secret: config.betterAuthSecretName }),
+    ...(config.githubClientIdSecretName && config.githubClientSecretSecretName
+      ? [
+          secretEnvironment({ name: "GITHUB_CLIENT_ID", secret: config.githubClientIdSecretName }),
+          secretEnvironment({
+            name: "GITHUB_CLIENT_SECRET",
+            secret: config.githubClientSecretSecretName,
+          }),
+        ]
+      : []),
+    ...(config.observeAppKeySecretName && config.observeAppSecretSecretName
+      ? [
+          secretEnvironment({ name: "OBSERVE_APP_KEY", secret: config.observeAppKeySecretName }),
+          secretEnvironment({
+            name: "OBSERVE_APP_SECRET",
+            secret: config.observeAppSecretSecretName,
+          }),
+        ]
+      : []),
+  ];
+}
+
+export function compactionEnvironment({ config }: { config: GcpConfig }) {
+  return [
+    ...literalEnvironment({
+      values: {
+        NODE_ENV: "production",
+        POSTGRES_POOL_MAX: "1",
+        COMPACTION_RETENTION_MS: "604800000",
+        COMPACTION_DRY_RUN: String(config.compactionDryRun),
+        COMPACTION_MAX_USERS: "100",
+        COMPACTION_MAX_EVENTS_PER_USER: "5000",
+        COMPACTION_TIME_BUDGET_MS: "120000",
+      },
+    }),
+    secretEnvironment({ name: "POSTGRES_URL", secret: config.postgresSecretName }),
+  ];
+}

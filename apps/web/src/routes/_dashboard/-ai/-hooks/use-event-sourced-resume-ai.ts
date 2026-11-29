@@ -1,31 +1,16 @@
-import { useViewer } from "@/data-access-layer/auth/viewer";
-import { jobListLabel } from "@/data-access-layer/event-sourced/rows/job-rows";
-import { useEventSourcedDb } from "@/data-access-layer/event-sourced/provider";
 import type { PromptAreaHandle } from "@/components/prompt-area/types";
-import { fetchServerSentEvents, useChat, type UIMessage } from "@tanstack/ai-react";
-import { eq, useLiveQuery } from "@tanstack/react-db";
-import { useRouter } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useViewer } from "@/data-access-layer/auth/viewer";
+import { useEventSourcedDb } from "@/data-access-layer/event-sourced/provider";
+import { jobListLabel } from "@/data-access-layer/event-sourced/rows/job-rows";
+import type { AiChange, LocalToolContext } from "@/features/agentic-tools/definitions/tool-context";
+import type { WorkbenchTab } from "@/features/agentic-tools/resume-tool-schemas";
+import { NEST_API_ORIGIN } from "@/lib/env/client-env";
 import {
   CONTINUE_AFTER_ERROR_PROMPT,
   STALLED_INTERRUPT_MESSAGE,
   failedRunHasReply,
 } from "@/lib/openrouter/chat-error";
-import { aiEventSourcedResumeTailorPath } from "@repo/isomorphic/agentic/routes";
-import { apiOrigin } from "@/lib/env/client-env";
 import { aiModelLabels } from "@/lib/openrouter/model-labels";
-import { eventSourcedResumeAiClientTools } from "../-utils/client-tools";
-import {
-  createEventSourcedChatPersistence,
-  handOverChatMessages,
-} from "../-utils/event-sourced-chat-persistence";
-import type { AiChange, LocalToolContext } from "@/features/agentic-tools/definitions/tool-context";
-import type { WorkbenchTab } from "@/features/agentic-tools/resume-tool-schemas";
-import { takeHandoffPrompt } from "../-utils/resume-handoff";
-import { snapshotResumeJson } from "../-utils/resume-json-diff";
-import { useEventSourcedAiSettings } from "./use-event-sourced-ai-settings";
-import { useAssistantSkillInstructions } from "./use-assistant-skill-instructions";
-import { useSendPastApprovals } from "./use-send-past-approvals";
 import {
   getMessageText,
   getSessionChars,
@@ -34,6 +19,21 @@ import {
   useResumeWorkbench,
   useResumeWorkbenchActions,
 } from "@/routes/_dashboard/resumes/$resumeId/-components/resume-workbench/ResumeWorkbenchProvider";
+import { aiEventSourcedResumeTailorPath } from "@repo/isomorphic/agentic/routes";
+import { fetchServerSentEvents, useChat, type UIMessage } from "@tanstack/ai-react";
+import { eq, useLiveQuery } from "@tanstack/react-db";
+import { useRouter } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { eventSourcedResumeAiClientTools } from "../-utils/client-tools";
+import {
+  createEventSourcedChatPersistence,
+  handOverChatMessages,
+} from "../-utils/event-sourced-chat-persistence";
+import { takeHandoffPrompt } from "../-utils/resume-handoff";
+import { snapshotResumeJson } from "../-utils/resume-json-diff";
+import { useAssistantSkillInstructions } from "./use-assistant-skill-instructions";
+import { useEventSourcedAiSettings } from "./use-event-sourced-ai-settings";
+import { useSendPastApprovals } from "./use-send-past-approvals";
 
 export function useEventSourcedResumeAiChat(options?: {
   /** Dev chat lab: same client, a scripted endpoint instead of the model. */
@@ -120,7 +120,7 @@ export function useEventSourcedResumeAiChat(options?: {
     threadId: options?.connection ? `chat-lab:${resumeId}` : `event-sourced-resume-ai:${resumeId}`,
     connection: options?.connection
       ? fetchServerSentEvents(options.connection)
-      : fetchServerSentEvents(`${apiOrigin}${aiEventSourcedResumeTailorPath}`, {
+      : fetchServerSentEvents(`${NEST_API_ORIGIN}${aiEventSourcedResumeTailorPath}`, {
           credentials: "include",
         }),
     persistence,

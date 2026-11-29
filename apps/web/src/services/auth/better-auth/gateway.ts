@@ -1,5 +1,5 @@
 import { authClient, frontendCallbackUrl, type BetterAuthSession } from "@/lib/better-auth/client";
-import { apiOrigin } from "@/lib/env/client-env";
+import { NEST_API_ORIGIN } from "@/lib/env/client-env";
 import type { OAuthInput, PasswordInput, SignupInput } from "../port";
 
 export type BetterAuthIdentity = Pick<
@@ -47,7 +47,7 @@ export function createBetterAuthGateway({
       return () => undefined;
     },
     async getAccessToken() {
-      const response = await fetch(`${apiOrigin}/api/auth/token`, { credentials: "include" });
+      const response = await fetch(`${NEST_API_ORIGIN}/api/auth/token`, { credentials: "include" });
       if (response.status === 401 || response.status === 403) return null;
       if (!response.ok) throw new Error(`Could not retrieve an access token (${response.status})`);
       const body: unknown = await response.json();

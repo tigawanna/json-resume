@@ -31,7 +31,7 @@ for the product narrative.
 Browser (apps/web)
   React 19 + TanStack Start/Router/Query
   local event-sourced DB + browser-executed AI tools
-        │  credentials: "include" → VITE_API_ORIGIN
+        │  credentials: "include" → VITE_NEST_API_URL
         ▼
 Nest (apps/nest)
   Better Auth, sync, admin, credits, public résumés, GitHub,
@@ -64,7 +64,7 @@ workers.
   `routeTree.gen.ts` is generated.
 - Local event-sourced TanStack DB collections hold résumé data, jobs, library
   items, settings, and chat transcripts. Some collections are `localOnly`.
-- Better Auth and product calls use the single canonical `VITE_API_ORIGIN`.
+- Better Auth and product calls use `VITE_NEST_API_URL`.
 - The two production AI hooks call Nest SSE routes directly; `/api/ai/chat-lab`
   remains a dev-only web route.
 
@@ -119,8 +119,7 @@ Docker is only the final artifact gate:
 ```bash
 docker build -f apps/nest/Dockerfile -t ajr-nest:TAG .
 docker build -f apps/web/Dockerfile \
-  --build-arg VITE_API_ORIGIN="$NEST_ORIGIN" \
-  --build-arg VITE_API_URL="$WEB_ORIGIN" \
+  --build-arg VITE_NEST_API_URL="$NEST_ORIGIN" \
   -t ajr-web:TAG .
 ```
 

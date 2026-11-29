@@ -1,5 +1,6 @@
-import { createFirebaseAuthGateway } from "@/lib/firebase/auth";
 import { clientEnv } from "@/lib/env/client-env";
+import { createFirebaseAuthGateway } from "@/lib/firebase/auth";
+import { firebaseConfig } from "@/lib/firebase/config";
 import { createBetterAuthAdapter } from "./better-auth/adapter";
 import { createBetterAuthGateway } from "./better-auth/gateway";
 import { createFirebaseAdapter } from "./firebase/adapter";
@@ -21,14 +22,9 @@ export function createAuthService({
 }
 
 const betterAuth = createBetterAuthAdapter({ gateway: createBetterAuthGateway() });
-const firebase = clientEnv.firebaseConfig
-  ? createFirebaseAdapter({
-      gateway: createFirebaseAuthGateway({
-        config: clientEnv.firebaseConfig,
-        emulatorHost: clientEnv.VITE_FIREBASE_AUTH_EMULATOR_HOST,
-      }),
-    })
-  : null;
+const firebase = createFirebaseAdapter({
+  gateway: createFirebaseAuthGateway({ config: firebaseConfig }),
+});
 
 export const authService = createAuthService({
   provider: clientEnv.VITE_AUTH_PROVIDER,
@@ -36,6 +32,7 @@ export const authService = createAuthService({
   firebase,
 });
 
+export { AuthError } from "./port";
 export type {
   AuthClaims,
   AuthPort,
@@ -48,4 +45,3 @@ export type {
   PasswordInput,
   SignupInput,
 } from "./port";
-export { AuthError } from "./port";

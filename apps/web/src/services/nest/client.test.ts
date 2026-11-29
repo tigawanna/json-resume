@@ -11,7 +11,7 @@ describe("Nest Kubb client", () => {
   });
 
   it("uses the Nest origin and sends session cookies", async () => {
-    vi.stubEnv("VITE_API_ORIGIN", "http://localhost:5040");
+    vi.stubEnv("VITE_NEST_API_URL", "http://localhost:5040");
     const fetchMock = mockFetch();
     const { adminStatsControllerRead } = await import("./client");
 
@@ -24,7 +24,7 @@ describe("Nest Kubb client", () => {
   });
 
   it("forwards the incoming cookie when rendering on the server", async () => {
-    vi.stubEnv("VITE_API_ORIGIN", "http://localhost:5040");
+    vi.stubEnv("VITE_NEST_API_URL", "http://localhost:5040");
     vi.doMock("@tanstack/react-start/server", () => ({
       getRequestHeaders: () => new Headers({ cookie: "session=test" }),
     }));
@@ -40,12 +40,8 @@ describe("Nest Kubb client", () => {
 
   it("sends a Firebase bearer token without cookies", async () => {
     vi.stubGlobal("window", {});
-    vi.stubEnv("VITE_API_ORIGIN", "http://localhost:5040");
+    vi.stubEnv("VITE_NEST_API_URL", "http://localhost:5040");
     vi.stubEnv("VITE_AUTH_PROVIDER", "firebase");
-    vi.stubEnv("VITE_FIREBASE_API_KEY", "public-api-key");
-    vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "example.firebaseapp.com");
-    vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "example-project");
-    vi.stubEnv("VITE_FIREBASE_APP_ID", "public-app-id");
     vi.doMock("@/services/auth", () => ({
       authService: { provider: "firebase", getIdToken: async () => "firebase-token" },
     }));

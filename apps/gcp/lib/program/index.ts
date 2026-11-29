@@ -1,0 +1,140 @@
+import * as gcp from "@pulumi/gcp";
+import * as pulumi from "@pulumi/pulumi";
+import { createRepository } from "../artifact-registry/repository.js";
+import { createBudget } from "../budget/budget.js";
+import { createBudgetTopic } from "../budget/topic.js";
+import { loadConfig } from "../config/index.js";
+import { createCompactionJob } from "../cloud-run/compaction-job.js";
+import { createNestService } from "../cloud-run/nest-service.js";
+import { createServiceAccounts } from "../iam/accounts.js";
+import { grantSpendGuardAccess } from "../iam/spend-guard.js";
+import { createGateway } from "../api-gateway/gateway.js";
+import { enableApis } from "../platform/services.js";
+import { createCompactionSchedule } from "../scheduler/compaction.js";
+import { grantSecretAccess, nestSecretNames } from "../secrets/bindings.js";
+import { createSpendGuardService } from "../spend-guard/service.js";
+import { createSpendGuardSubscription } from "../spend-guard/subscription.js";
+
+export async function createProgram() {
+  const config = loadConfig();
+  const provider = new gcp.Provider("gcp", { project: config.project, region: config.region });
+  const platform = new pulumi.ComponentResource("ajr:gcp:Platform", "agentic-json-resume");
+  const apis = enableApis({ config, provider, parent: platform });
+  const accounts = createServiceAccounts({ config, provider, parent: platform, dependsOn: apis });
+  const repository = createRepository({ config, provider, parent: platform, dependsOn: apis });
+
+  const nestSecrets = grantSecretAccess({
+    config,
+    serviceAccount: accounts.nest,
+    secretNames: nestSecretNames({ config }),
+    provider,
+    parent: platform,
+    dependsOn: apis,
+  });
+  const compactionSecrets = grantSecretAccess({
+    config,
+    serviceAccount: accounts.compaction,
+    secretNames: [config.postgresSecretName],
+    provider,
+    parent: platform,
+    dependsOn: apis,
+  });
+
+  const nest = createNestService({
+    config,
+    accounts,
+    provider,
+    parent: platform,
+    dependsOn: [...apis, repository, ...nestSecrets],
+  });
+  const compaction = createCompactionJob({
+    config,
+    accounts,
+    provider,
+    parent: platform,
+    dependsOn: [...apis, repository, ...compactionSecrets],
+  });
+  const scheduler = createCompactionSchedule({
+    config,
+    accounts,
+    job: compaction,
+    provider,
+    parent: platform,
+    dependsOn: apis,
+  });
+  const gateway = await createGateway({
+    config,
+    accounts,
+    nestService: nest.service,
+    nestInvoker: nest.invoker,
+    provider,
+    parent: platform,
+    dependsOn: apis,
+  });
+
+  const project = gcp.organizations.getProjectOutput({ projectId: config.project }, { provider });
+  const budgetTopic = createBudgetTopic({
+    config,
+    accounts,
+    projectNumber: project.number,
+    provider,
+    parent: platform,
+    dependsOn: apis,
+  });
+  const budget = createBudget({
+    config,
+    topicName: budgetTopic.topic.name,
+    projectNumber: project.number,
+    provider,
+    parent: platform,
+    dependsOn: [...apis, budgetTopic.topic, budgetTopic.billingPublisher],
+  });
+  const guardAccess = grantSpendGuardAccess({
+    config,
+    serviceAccount: accounts.spendGuard,
+    provider,
+    parent: platform,
+    dependsOn: apis,
+  });
+  const guard = createSpendGuardService({
+    config,
+    accounts,
+    budget,
+    nestService: nest.service,
+    schedule: scheduler.schedule,
+    provider,
+    parent: platform,
+    dependsOn: [...apis, guardAccess],
+  });
+  const subscription = createSpendGuardSubscription({
+    config,
+    accounts,
+    topic: budgetTopic.topic,
+    guardService: guard.service,
+    guardInvoker: guard.invoker,
+    pushTokenCreator: budgetTopic.pushTokenCreator,
+    provider,
+    parent: platform,
+    dependsOn: apis,
+  });
+
+  return {
+    config,
+    accounts,
+    nest,
+    compaction,
+    scheduler,
+    gateway,
+    budget,
+    budgetTopic,
+    guard,
+    subscription,
+    outputs: {
+      gatewayUrl: gateway.gateway.defaultHostname.apply((hostname) => `https://${hostname}`),
+      nestServiceName: nest.service.name,
+      compactionJobName: compaction.name,
+      schedulerName: scheduler.schedule.name,
+      budgetId: budget.name.apply((name) => name.split("/").at(-1) ?? ""),
+    },
+  };
+}

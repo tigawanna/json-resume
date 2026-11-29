@@ -2,8 +2,9 @@
 
 Status: target runbook for Firebase Auth + API Gateway + Cloud Run on
 `feat/firebase-auth-gcp`. Docker build, migration, smoke-test, and rollback steps
-are valid now; Pulumi deployment steps apply after `apps/gcp` is implemented.
-Do not deploy or run scheduled jobs without explicit approval.
+are valid now. `apps/gcp` implements the Pulumi topology, but Firebase deployment
+remains blocked on the Nest bearer verifier and identity/claim guards. Do not
+deploy or run scheduled jobs without explicit approval.
 
 Docker is the final artifact gate only. Routine development and tests use native
 Postgres and PGBoxDB; see [the root README](../../README.md#local-databases--read-this-before-running-tests).
@@ -16,6 +17,9 @@ Browser → Firebase Auth → API Gateway → Cloud Run/NestJS → Postgres
 Cloud Scheduler → Cloud Run Job (weekly event-log compaction)
 ```
 
+The frontend is deployed separately and does not use `apps/web/Dockerfile` or
+Cloud Run. Its origin is supplied to Nest as `FRONTEND_URL` for CORS.
+
 Only the gateway SA may invoke Nest; remove `allUsers`. Gateway backend auth
 replaces `Authorization` with a Google identity token and forwards the client
 token as `X-Forwarded-Authorization` (`Authorization` locally). Never trust
@@ -27,11 +31,12 @@ token can still start Nest.
 
 - GCP project/region/domain/ADC plus Firebase config/providers/domains/GitHub callback.
 - Reachable Postgres URL, verified backup, and approved migration window.
-- Secret Manager and separate runtime/gateway/scheduler/job/web accounts.
+- Secret Manager and separate runtime/gateway/scheduler/job accounts.
 
-## Build and publish
+## Build and publish backend images
 
-Run from the repo root; `VITE_*` is baked into web. Use an immutable tag/digest.
+Run from the repo root and use an immutable tag/digest. The frontend is deployed
+separately without `apps/web/Dockerfile`.
 
 ```bash
 export PROJECT_ID="your-gcp-project"
@@ -41,33 +46,17 @@ export TAG="$(git rev-parse --short HEAD)"
 export NEST_ORIGIN="https://api-staging.example.com"
 export WEB_ORIGIN="https://staging.example.com"
 
-export VITE_AUTH_PROVIDER=firebase
-export VITE_FIREBASE_API_KEY="public-api-key"
-export VITE_FIREBASE_AUTH_DOMAIN="your-project.firebaseapp.com"
-export VITE_FIREBASE_PROJECT_ID="your-project"
-export VITE_FIREBASE_APP_ID="public-app-id"
 gcloud auth configure-docker "$REGION-docker.pkg.dev"
-
 docker build -f apps/nest/Dockerfile \
   -t "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/nest:$TAG" .
 docker push "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/nest:$TAG"
-
-docker build -f apps/web/Dockerfile \
-  --build-arg VITE_AUTH_PROVIDER="$VITE_AUTH_PROVIDER" \
-  --build-arg VITE_FIREBASE_API_KEY="$VITE_FIREBASE_API_KEY" \
-  --build-arg VITE_FIREBASE_AUTH_DOMAIN="$VITE_FIREBASE_AUTH_DOMAIN" \
-  --build-arg VITE_FIREBASE_PROJECT_ID="$VITE_FIREBASE_PROJECT_ID" \
-  --build-arg VITE_FIREBASE_APP_ID="$VITE_FIREBASE_APP_ID" \
-  --build-arg VITE_API_ORIGIN="$NEST_ORIGIN" \
-  --build-arg VITE_API_URL="$WEB_ORIGIN" \
-  --build-arg VITE_SYNC_PROJECTION_ENABLED=false \
-  -t "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/web:$TAG" .
-docker push "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/web:$TAG"
 ```
 
 Firebase web config is public. Never pass Admin credentials, service-account
-JSON, database URLs, or OAuth client secrets as `VITE_*`/Docker build args.
-Exclude `apps/gcp`, Pulumi state, and local env files from both image contexts.
+JSON, database URLs, or OAuth client secrets as frontend environment values.
+Exclude `apps/gcp`, Pulumi state, and local env files from the Nest image context.
+The spend-guard image has its own runtime-only build context; see
+[`apps/gcp/README.md`](../../apps/gcp/README.md).
 
 ## Postgres and migrations
 
@@ -90,15 +79,16 @@ Store `POSTGRES_URL`, transitional `BETTER_AUTH_SECRET`, GitHub OAuth pair, and
 Observe pair in Secret Manager via files/stdin; grant only required secret access.
 
 Cloud Run uses ADC for Firebase Admin; do not mount a service-account JSON key.
-Keep `AUTH_PROVIDER` and `VITE_AUTH_PROVIDER` aligned during canary, but never
-silently fall back when they differ.
+The env schema accepts `AUTH_PROVIDER` and `FIREBASE_PROJECT_ID`, but Nest still
+mounts Better Auth until the bearer adapter lands. Keep `AUTH_PROVIDER` and
+`VITE_AUTH_PROVIDER` aligned during canary, never silently fall back, and do not
+cut over while the server adapter is missing.
 
-| Runtime                  | Values                                                                                                                                                               |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nest                     | `NODE_ENV=production`, `PORT=8080`, `SERVER_URL=$NEST_ORIGIN`, `FRONTEND_URL=$WEB_ORIGIN`, `TRUSTED_ORIGINS`, `POSTGRES_POOL_MAX=2`, `SYNC_PROJECTION_ENABLED=false` |
-| Firebase                 | `FIREBASE_PROJECT_ID`; optional Auth Emulator host for local only                                                                                                    |
-| Transitional Better Auth | `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, trusted origins, optional GitHub pair                                                                                       |
-| Web build                | `VITE_API_ORIGIN`, `VITE_API_URL`, auth provider, public Firebase config                                                                                             |
+| Runtime                  | Values                                                                                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nest                     | `NODE_ENV=production`, `PORT=8080`, `SERVER_URL=$NEST_ORIGIN`, `FRONTEND_URL=$WEB_ORIGIN`, `BETTER_AUTH_TRUSTED_ORIGINS`, `POSTGRES_POOL_MAX=2`, `SYNC_PROJECTION_ENABLED=false` |
+| Firebase                 | `FIREBASE_PROJECT_ID`; optional Auth Emulator host for local only                                                                                                                |
+| Transitional Better Auth | `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, trusted origins, optional GitHub pair                                                                                                   |
 
 Keep `CREDITS_ENABLED` unset in event-log-only mode; production validation rejects
 credits without compatibility projection. Do not set `HOSTED_AI_ALLOW_ANONYMOUS`.
@@ -106,22 +96,32 @@ See [`docs/event-log-only-deployment.md`](../event-log-only-deployment.md).
 
 ## Pulumi deployment
 
-`apps/gcp` is not implemented yet. Once it lands, use Pulumi for all resources;
-do not reproduce this topology with ad hoc `gcloud run deploy` commands.
+`apps/gcp` owns this topology. Follow
+[`apps/gcp/README.md`](../../apps/gcp/README.md) for stack configuration, Nest
+OpenAPI export, image bootstrap, validation, and spend-guard recovery. Do not
+reproduce it with ad hoc `gcloud run deploy` commands.
 
 ```bash
+curl -fsS "$NEST_OPENAPI_URL/api/docs-json" > apps/gcp/gateway.openapi.yaml
 pnpm --filter @repo/gcp exec pulumi preview --stack staging --non-interactive
 # Explicit approval required:
 pnpm --filter @repo/gcp exec pulumi up --stack staging --non-interactive
 ```
+
+Set `gcp:nestOpenApiPathPrefix: /api` for the exported Nest document. Gateway
+public policy is method-specific in `apps/gcp/lib/api-gateway/policy.ts`; review
+it whenever routes change. The package removes Better Auth routes in Firebase
+mode and always removes non-production test-user routes.
 
 Required Cloud Run v2 service settings:
 
 - Nest digest/port 8080/runtime SA, `min=0`, max 3, concurrency 20, 1 vCPU,
   512 MiB, pool cap 2, `/health` startup/liveness, `/ready` readiness, and
   shutdown grace beyond eight seconds.
-- No public invoker binding; only the gateway SA gets `run.invoker`.
-- Web may be public and reads no database or Admin secrets.
+- No public invoker binding; only the gateway SA gets `run.invoker`. Keep network
+  ingress `all` because API Gateway cannot reach internal-only Cloud Run; IAM is
+  the direct-`run.app` boundary.
+- The frontend is not part of this Pulumi package and is not deployed to Cloud Run.
 
 Required API Gateway settings:
 
@@ -174,7 +174,8 @@ ADC-based Firebase Admin needs no key-file rotation. Never print secret values.
 ## Rollback
 
 - Keep Better Auth config and previous images until parity/reconciliation;
-  shift Cloud Run traffic and rebuild web when origins/config/provider change.
+  shift Cloud Run traffic and redeploy the external frontend separately when
+  origins/config/provider change.
 - Roll back Gateway only with matching backend auth/header policy.
 - Never run old code against incompatible migrations; restore a compatible DB
   snapshot and replay/reconcile outbox state when required.
@@ -184,14 +185,18 @@ ADC-based Firebase Admin needs no key-file rotation. Never print secret values.
 ## Cost and observability
 
 - Start with `min=0`, max 3 Nest instances, concurrency 20, and DB pool cap 2.
-- Budget alerts are not hard caps; monitor Gateway 401/403/429, cold starts, DB
-  connections, outbox backlog, and compaction failures.
+- Budget alerts are not hard caps. The Pulumi spend guard consumes authenticated
+  budget Pub/Sub notifications, scales Nest to zero, and pauses compaction. It is
+  delayed and does not stop the external frontend, Postgres, storage, Gateway,
+  or logging costs.
+  Monitor Gateway 401/403/429, cold starts, DB connections, notification delivery,
+  outbox backlog, and compaction failures.
 - Cloud Armor needs preview Gateway load balancing and leaves the gateway URL
   reachable; it is not the initial hard abuse boundary.
 
 ## Origin checklist
 
-- `VITE_API_ORIGIN` is the API Gateway URL; `VITE_API_URL`/`FRONTEND_URL` are the web origin.
+- `VITE_NEST_API_URL` is the Nest API origin. `FRONTEND_URL` is the web origin.
 - Firebase authorized domains and GitHub callback match the deployed web/gateway origins.
 - Nest/gateway CORS and trusted origins include the exact web origin.
 - Better Auth transitional cookies remain `Secure; SameSite=None` until removal.

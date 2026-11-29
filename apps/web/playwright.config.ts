@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 3041);
 const nestPort = Number(process.env.PLAYWRIGHT_NEST_PORT ?? 5041);
@@ -99,8 +99,7 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 120_000,
       env: {
-        VITE_API_URL: baseURL,
-        VITE_API_ORIGIN: nestOrigin,
+        VITE_NEST_API_URL: nestOrigin,
         VITE_SYNC_PROJECTION_ENABLED: "true",
         VITE_E2E: "true",
       },

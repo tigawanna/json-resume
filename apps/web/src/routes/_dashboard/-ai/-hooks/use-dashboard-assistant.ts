@@ -5,24 +5,20 @@ import type {
   DashboardToolContext,
   ResumeHandoff,
 } from "@/features/agentic-tools/definitions/tool-context";
-import { getSessionChars } from "@/routes/_dashboard/resumes/$resumeId/-components/ResumeAiTab/resume-ai-message-utils";
-import { fetchServerSentEvents, useChat } from "@tanstack/ai-react";
-import { useRouter, useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { NEST_API_ORIGIN } from "@/lib/env/client-env";
 import {
   CONTINUE_AFTER_ERROR_PROMPT,
   STALLED_INTERRUPT_MESSAGE,
   failedRunHasReply,
 } from "@/lib/openrouter/chat-error";
-import { aiDashboardAssistantPath } from "@repo/isomorphic/agentic/routes";
-import { apiOrigin } from "@/lib/env/client-env";
 import { isApiKeyErrorMessage } from "@/lib/openrouter/is-api-key-error";
 import { aiModelLabels } from "@/lib/openrouter/model-labels";
 import { newId } from "@/routes/_dashboard/-utils/row-helpers";
-import { INITIAL_CONTEXT_COMPACTION, reduceContextCompaction } from "../-utils/context-compaction";
-import { pageAssistantClientTools } from "../-utils/page-assistant-client-tools";
-import { appendChatMessages } from "../-utils/event-sourced-chat-persistence";
-import { createLocalChatPersistence } from "../-utils/local-chat-persistence";
+import { getSessionChars } from "@/routes/_dashboard/resumes/$resumeId/-components/ResumeAiTab/resume-ai-message-utils";
+import { aiDashboardAssistantPath } from "@repo/isomorphic/agentic/routes";
+import { fetchServerSentEvents, useChat } from "@tanstack/ai-react";
+import { useRouter, useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import {
   assistantRouteKey,
   assistantThreadId,
@@ -37,6 +33,10 @@ import {
   touchConversation,
   type AssistantConversation,
 } from "../-utils/assistant-conversations";
+import { INITIAL_CONTEXT_COMPACTION, reduceContextCompaction } from "../-utils/context-compaction";
+import { appendChatMessages } from "../-utils/event-sourced-chat-persistence";
+import { createLocalChatPersistence } from "../-utils/local-chat-persistence";
+import { pageAssistantClientTools } from "../-utils/page-assistant-client-tools";
 import { pageHeader, resolvePageContext } from "../-utils/page-context";
 import { experienceGroup, experienceSnapshotText, readFocus } from "../-utils/page-focus";
 import {
@@ -45,8 +45,8 @@ import {
   isHandoffMessage,
   queueHandoffPrompt,
 } from "../-utils/resume-handoff";
-import { useEventSourcedAiSettings } from "./use-event-sourced-ai-settings";
 import { useAssistantSkillInstructions } from "./use-assistant-skill-instructions";
+import { useEventSourcedAiSettings } from "./use-event-sourced-ai-settings";
 import { useSendPastApprovals } from "./use-send-past-approvals";
 
 function localDate(date = new Date()) {
@@ -166,7 +166,7 @@ export function useDashboardAssistantChat(options: { onHandedOff: () => void }) 
 
   const chat = useChat({
     threadId: assistantThreadId(activeId || "pending"),
-    connection: fetchServerSentEvents(`${apiOrigin}${aiDashboardAssistantPath}`, {
+    connection: fetchServerSentEvents(`${NEST_API_ORIGIN}${aiDashboardAssistantPath}`, {
       credentials: "include",
     }),
     persistence,

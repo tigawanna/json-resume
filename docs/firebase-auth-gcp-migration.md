@@ -135,15 +135,17 @@ Admin listing/detail, entitlements, bans, and credit grants are planned in
 
 ### 4. GCP Pulumi package
 
-- [ ] Add `apps/gcp` with API, gateway, scheduler/job, IAM, secrets, registry,
+- [x] Add `apps/gcp` with API, gateway, scheduler/job, IAM, secrets, registry,
       and budget modules; mark AWS legacy only. Ordinary builds typecheck/test with
       Pulumi mocks; never run preview/up from Turbo. Exclude `apps/gcp` from images.
-- [ ] Reuse the Nest image for service/job. Use one region, `min=0`, bounded
+- [x] Reuse the Nest image for service/job. Use one region, `min=0`, bounded
       instances/concurrency/pools, and no compaction retries; dry-run before weekly.
 - [ ] Generate gateway OpenAPI with Firebase issuer/JWKS/audience, method-level
       security, public exceptions, backend IAM, CORS, timeouts, and size limits.
-      AI is absent from Swagger and `@Public()` is not gateway policy: add explicit
-      route metadata and verify SSE. Add App Check verification later in Nest.
+      `apps/gcp` imports/augments Nest OpenAPI and starts with explicit public
+      method policy. AI is absent from Swagger and `@Public()` is not gateway
+      policy: add explicit route metadata and verify SSE. Add App Check verification
+      later in Nest.
 
 ### 5. Staged cutover and rollback
 

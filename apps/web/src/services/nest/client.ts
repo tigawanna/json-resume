@@ -1,4 +1,4 @@
-import { apiOrigin } from "@/lib/env/client-env";
+import { NEST_API_ORIGIN } from "@/lib/env/client-env";
 import { authService } from "@/services/auth";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { client } from "./generated/.kubb/client";
@@ -8,7 +8,7 @@ const usesBearerAuth = authService.provider === "firebase";
 client.setConfig({
   // OpenAPI paths omit Nest's global prefix. Better Auth uses the same origin
   // and appends /api/auth itself.
-  baseURL: `${apiOrigin}/api`,
+  baseURL: `${NEST_API_ORIGIN}/api`,
   credentials: usesBearerAuth ? "omit" : "include",
 });
 

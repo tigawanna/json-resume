@@ -70,7 +70,7 @@ From the web app, with Nest running:
 pnpm --dir apps/web gen:api
 ```
 
-That regenerates `apps/web/src/services/nest/generated/` from the live document (`NEST_OPENAPI_URL` optional). Browser origin is `VITE_API_ORIGIN` (default `http://localhost:5040`).
+That regenerates `apps/web/src/services/nest/generated/` from the live document (`NEST_OPENAPI_URL` optional). Browser origin is `VITE_NEST_API_URL`. Set it; the web app does not fall back to localhost.
 
 ## Auth model (short)
 
