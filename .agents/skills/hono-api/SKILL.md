@@ -9,7 +9,7 @@ description: >-
 
 # Hono API (`apps/api`)
 
-Backend logic lives in `apps/api/` (Hono on Node, Better Auth, Drizzle/libsql). The web app is UI only and talks to it through a typed `hc<AppType>` client. Do not add new `createServerFn` handlers, `src/routes/api/*` route files, or `*.server.ts` data-access code. When a task touches legacy server code, migrate that piece instead of extending it.
+This skill covers the **legacy** `apps/api/` Hono service only. The current product/auth backend is `apps/nest`, and `apps/web` uses its generated Nest client. Do not add new product/auth routes to Hono or introduce a Hono client into the web app. Do not add `createServerFn` handlers, `src/routes/api/*` route files, or `*.server.ts` data-access code. Use this skill only when the task explicitly targets legacy Hono migration.
 
 ## Layout
 
