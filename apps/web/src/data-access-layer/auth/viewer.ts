@@ -19,7 +19,47 @@ export type TViewerLoginPayload = { email: string; password: string };
 
 const loggedOutViewer = { data: null, error: null } as const;
 
+function firebaseViewer(snapshot: AuthSnapshot) {
+  const user = snapshot.user;
+  if (snapshot.error) throw snapshot.error;
+  if (!user) return loggedOutViewer;
+  return {
+    data: {
+      user: {
+        id: user.id,
+        name: user.name ?? "",
+        email: user.email ?? "",
+        emailVerified: user.emailVerified,
+        image: user.image,
+        role: snapshot.claims.appRole,
+        banned: null,
+        banReason: null,
+        banExpires: null,
+        createdAt: "",
+        updatedAt: "",
+      },
+    },
+    error: null,
+  };
+}
+
+function waitForFirebaseSession() {
+  return new Promise<AuthSnapshot>((resolve) => {
+    const unsubscribe = authService.observe({
+      onChange(snapshot) {
+        if (snapshot.status === "loading") return;
+        unsubscribe();
+        resolve(snapshot);
+      },
+    });
+  });
+}
+
 async function loadViewer() {
+  if (authService.provider === "firebase") {
+    if (typeof window === "undefined") return loggedOutViewer;
+    return firebaseViewer(await waitForFirebaseSession());
+  }
   try {
     const session = await viewerControllerViewer<true>();
     return {
