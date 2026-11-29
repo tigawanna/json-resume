@@ -1,5 +1,9 @@
 # Event-log-only deployment plan
 
+> **Auth migration note:** the launch topology and event-log decisions remain
+> active. Cookie-auth guidance is superseded by
+> `docs/firebase-auth-gcp-migration.md`; do not revive archived Cloudflare plans.
+
 ## Launch decision
 
 Deploy the current product with the Postgres event log as the only authoritative
@@ -57,13 +61,13 @@ unthrottled API instance.
 5. **Build and deploy web + Nest containers.** Keep `SYNC_PROJECTION_ENABLED=false`,
    leave `CREDITS_ENABLED` unset, and build the web bundle with
    `VITE_SYNC_PROJECTION_ENABLED=false`. Exact commands are in
-   `docs/cloud-run-staging.md`.
+   `docs/nestjs/cloud-run-staging.md`.
 6. **Smoke-test the real browser path.** Sign up/in, create/edit a résumé, verify
    push/pull across two sessions, confirm `/ready` is 200, confirm legacy import
    and external agentic calls return 503, and verify no `resume` row is created
    for a newly synced résumé.
 7. **Run compaction dry-run, then schedule it.** Follow
-   `docs/event-log-compaction.md`. Keep the scheduler paused until the dry-run
+   `docs/nestjs/event-log-compaction.md`. Keep the scheduler paused until the dry-run
    result and failure alert are verified.
 8. **Only then open public signups.** Keep a single test account for the first
    staging deployment; fix local OPFS account namespacing before multi-user
@@ -92,8 +96,8 @@ and image registry usage can still bill separately.
 
 ## Explicit non-goals for today
 
-- No Cloudflare Worker, D1, or Durable Object deployment yet. The future design is
-  in `docs/cloudflare-premium-runtime.md`.
+- No Cloudflare Worker, D1, or Durable Object deployment. Those designs are
+  archived under `docs/do-not-reference/`; the active target is GCP.
 - No eager per-user table materialization.
 - No credit charging until it has a durable event-log-native outbox path.
 - No external agentic reads until they are served from an event snapshot or an

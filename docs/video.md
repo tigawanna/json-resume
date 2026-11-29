@@ -1,7 +1,10 @@
 # Making the promo video
 
 [projects](https://github.com/nexu-io/openmotion)
-(The product promo lives in [`marketing/cravfted-promo/`](marketing/cravfted-promo/). It's plain HTML + CSS + a GSAP timeline — no video editor, no API keys, no per-render cost.
+
+The product promo lives in [`marketing/cravfted-promo/`](../marketing/cravfted-promo/).
+It's plain HTML + CSS + a GSAP timeline — no video editor, no API keys, no
+per-render cost.
 
 ## Watch the current cut
 
@@ -40,7 +43,7 @@ Then rerun `node render.mjs`.
 
 ## Assets
 
-All pulled from this repo — `apps/web/public/logo.svg`, `apps/web/public/icons/*.svg`, the dark-theme CSS variables, DM Sans / DM Serif Display, and crops of `apps/web/docs/json_tab.png` + `ai_tab.png`. Copies live under `marketing/cravfted-promo/assets/` so renders don't depend on the app build.
+All pulled from this repo — `apps/web/public/logo.svg`, `apps/web/public/icons/*.svg`, the dark-theme CSS variables, DM Sans / DM Serif Display, and screenshots copied into `marketing/cravfted-promo/assets/screens/` so renders don't depend on the app build.
 
 ## Currently inferred
 

@@ -1,10 +1,15 @@
 # Technical architecture — Agentic JSON Résumé
 
+> **Migration status (2026-11-29):** this document describes the current Better
+> Auth runtime. The target is Firebase bearer auth, API Gateway, and GCP Pulumi on
+> `feat/firebase-auth-gcp`; see `docs/firebase-auth-gcp-migration.md`. Archived
+> documents under `docs/do-not-reference/` are not authoritative.
+
 ## Product
 
 A web app for maintaining a structured JSON résumé, tailoring it with an LLM,
-and exporting a deterministic PDF from the same source. See `VISION.md` for the
-product narrative.
+and exporting a deterministic PDF from the same source. See [the product vision](vision.md)
+for the product narrative.
 
 ## Repository layout
 
@@ -13,7 +18,8 @@ product narrative.
 | `apps/web`                   | TanStack Start app: UI, routes, local collections, PDF pipeline |
 | `apps/nest`                  | Nest API: auth, sync, admin, agentic REST/RPC, hosted AI        |
 | `apps/api`                   | Legacy Hono API and oRPC/OpenAPI tool surface                   |
-| `apps/aws`                   | CDK deployment for the legacy API                               |
+| `apps/aws`                   | Legacy CDK deployment for the legacy API                        |
+| `apps/gcp`                   | Planned Pulumi package for Cloud Run, API Gateway, and jobs     |
 | `packages/db`                | Drizzle Postgres schema and migrations                          |
 | `packages/isomorphic`        | Pure logic shared by web and Nest                               |
 | `packages/ui`                | Shared React components                                         |
@@ -46,10 +52,11 @@ The tables, SQL functions, and migrations stay in place for compatibility and
 future premium, on-demand read models. Credits, legacy import, external agentic
 reads, and projected-table maintenance are unavailable in this mode.
 
-`@repo/event-log` owns bounded event-log compaction. A Cloud Run Job invokes it
-weekly; Nest uses the same service for the admin dry-run/manual action. See
-`docs/event-log-compaction.md`. Setting `SYNC_PROJECTION_ENABLED=true` restores
-the legacy projected read models and their workers.
+`@repo/event-log` owns bounded event-log compaction. The launch target schedules a
+weekly Cloud Run Job; Nest uses the same service for the admin dry-run/manual
+action. See [the compaction guide](nestjs/event-log-compaction.md). Setting
+`SYNC_PROJECTION_ENABLED=true` restores the legacy projected read models and their
+workers.
 
 ## Web app
 
@@ -102,7 +109,8 @@ hand-maintained interface package.
 - Browser journeys: `pnpm test:e2e`
 - Kubb freshness: `pnpm --dir apps/web gen:api:check`
 
-See `TESTS.md` and `README.md` for database rules and agent directives.
+See [testing](testing.md) and the [root README](../README.md) for database rules
+and agent directives.
 
 ## Deployment
 
@@ -119,5 +127,6 @@ docker build -f apps/web/Dockerfile \
 Web `VITE_*` values are baked at build time. Nest reads origins at runtime.
 Apply Drizzle migrations before deploying Nest. Build web with
 `VITE_SYNC_PROJECTION_ENABLED=false` and deploy Nest with the same server flag.
-See `docs/cloud-run-staging.md`, `docs/event-log-only-deployment.md`, and the
-separate future design in `docs/cloudflare-premium-runtime.md`.
+See [the Cloud Run runbook](nestjs/cloud-run-staging.md),
+[the event-log-only launch plan](event-log-only-deployment.md), and the active
+[Firebase/GCP migration plan](firebase-auth-gcp-migration.md).
