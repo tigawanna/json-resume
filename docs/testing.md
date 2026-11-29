@@ -162,8 +162,7 @@ The Playwright config sets these for spawned servers and workers:
 | `GITHUB_CLIENT_ID`     | fixed test id           |
 | `GITHUB_CLIENT_SECRET` | fixed test secret       |
 | `GITHUB_API_BASE_URL`  | mock GitHub origin      |
-| `VITE_API_ORIGIN`      | Nest origin             |
-| `VITE_API_URL`         | web origin              |
+| `VITE_NEST_API_URL`    | Nest origin             |
 | `VITE_E2E`             | `true`                  |
 
 Ports can be overridden if busy:

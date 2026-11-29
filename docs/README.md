@@ -63,6 +63,8 @@ These stay next to the code they describe:
 - [Sync module map](../apps/web/src/modules/sync/README.md)
 - [Playwright suite policy](../apps/web/e2e/TODO.md)
 - [PGBoxDB skill](../.agents/skills/pgboxdb/SKILL.md)
+- [GCP Pulumi](../apps/gcp/README.md) — Cloud Run, API Gateway, compaction,
+  budgets, and the spend guard
 
 ## Archive
 

@@ -3,25 +3,25 @@
   "ui": "tui",
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": [".next/**", "!.next/cache/**", ".output/**", "dist/**"],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env*"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        ".output/**",
+        "dist/**"
+      ],
       "env": [
         "VITE_AUTH_PROVIDER",
-        "VITE_FIREBASE_API_KEY",
-        "VITE_FIREBASE_AUTH_DOMAIN",
-        "VITE_FIREBASE_PROJECT_ID",
-        "VITE_FIREBASE_APP_ID",
-        "VITE_FIREBASE_STORAGE_BUCKET",
-        "VITE_FIREBASE_MESSAGING_SENDER_ID",
-        "VITE_FIREBASE_AUTH_EMULATOR_HOST",
-        "VITE_API_URL",
-        "VITE_API_ORIGIN",
         "VITE_NEST_API_URL",
         "VITE_SENTRY_DSN",
         "VITE_SYNC_PROJECTION_ENABLED",
-        "VITE_CREDITS_ENABLED",
-        "LOG_DEBUG"
+        "VITE_CREDITS_ENABLED"
       ]
     },
     "//#lint": {},
@@ -33,21 +33,35 @@
       "cache": false
     },
     "//#quality": {
-      "dependsOn": ["//#lint", "//#format"]
+      "dependsOn": [
+        "//#lint",
+        "//#format"
+      ]
     },
     "//#quality:fix": {
-      "dependsOn": ["//#lint:fix", "//#format:fix"],
+      "dependsOn": [
+        "//#lint:fix",
+        "//#format:fix"
+      ],
       "cache": false
     },
     "check-types": {
-      "dependsOn": ["^check-types"]
+      "dependsOn": [
+        "^check-types"
+      ]
     },
     "test": {
-      "dependsOn": ["^build"],
-      "outputs": ["coverage/**"]
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "coverage/**"
+      ]
     },
     "test:e2e": {
-      "dependsOn": ["^build"],
+      "dependsOn": [
+        "^build"
+      ],
       "cache": false,
       "env": [
         "POSTGRES_URL",
@@ -60,7 +74,9 @@
       ]
     },
     "test:e2e:smoke": {
-      "dependsOn": ["^build"],
+      "dependsOn": [
+        "^build"
+      ],
       "cache": false,
       "env": [
         "E2E_POSTGRES_URL",

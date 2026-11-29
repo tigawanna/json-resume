@@ -12,9 +12,11 @@
   },
   "dependencies": {
     "@pulumi/gcp": "^10.5.0",
-    "@pulumi/pulumi": "^3.278.0"
+    "@pulumi/pulumi": "^3.278.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
     "@types/node": "^25.2.0",
     "typescript": "6.0.2",
     "vitest": "^5.1.0"

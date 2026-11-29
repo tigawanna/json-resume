@@ -23,4 +23,5 @@ todos
 apps/web
 apps/api
 apps/aws
+apps/gcp
 packages/ui

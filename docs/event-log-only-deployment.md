@@ -49,7 +49,7 @@ unthrottled API instance.
    pnpm --filter web test
    pnpm --filter web check-types
    pnpm --filter nest build
-   VITE_API_ORIGIN="$NEST_ORIGIN" VITE_API_URL="$WEB_ORIGIN" \
+   VITE_NEST_API_URL="$NEST_ORIGIN" \
      VITE_SYNC_PROJECTION_ENABLED=false pnpm --filter web build
    ```
 

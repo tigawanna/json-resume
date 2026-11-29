@@ -1,5 +1,6 @@
 packages:
   - apps/*
+  - apps/gcp/runtime
   - packages/*
 
 catalog:

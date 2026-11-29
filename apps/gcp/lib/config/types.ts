@@ -1,0 +1,34 @@
+export type AuthProvider = "better-auth" | "firebase";
+
+export type GcpConfig = {
+  project: string;
+  region: string;
+  nestImage: string;
+  spendGuardImage: string;
+  firebaseProjectId: string;
+  authProvider: AuthProvider;
+  apiSpecPath: string;
+  nestOpenApiPathPrefix?: string;
+  postgresSecretName: string;
+  betterAuthSecretName: string;
+  githubClientIdSecretName?: string;
+  githubClientSecretSecretName?: string;
+  observeAppKeySecretName?: string;
+  observeAppSecretSecretName?: string;
+  serverUrl: string;
+  frontendUrl: string;
+  schedulerPaused: boolean;
+  schedulerSchedule: string;
+  compactionDryRun: boolean;
+  budgetBillingAccount: string;
+  budgetAmount: number;
+  budgetCurrency: string;
+  spendGuardThreshold: number;
+  nestMaxInstances: number;
+  nestConcurrency: number;
+  nestCpu: string;
+  nestMemory: string;
+  nestTimeoutSeconds: number;
+  postgresPoolMax: number;
+  compactionTimeoutSeconds: number;
+};

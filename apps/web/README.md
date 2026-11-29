@@ -38,10 +38,9 @@ pnpm --dir apps/web gen:api:check
 Nest's Swagger/OpenAPI document is the API contract. `kubb.config.ts` derives
 the web-only types and Fetch client into `src/services/nest/generated/`; there
 is no hand-maintained interface package. Set `NEST_OPENAPI_URL` to generate from
-another Nest origin. `VITE_API_ORIGIN` is the single public API origin (default
-`http://localhost:5040`): the generated product client uses `${origin}/api`,
+another Nest origin. `VITE_NEST_API_URL` is the public Nest origin and is required: the generated product client uses `${origin}/api`,
 while Better Auth's `authClient` uses the origin and appends `/api/auth` itself.
-`VITE_NEST_API_URL` remains a temporary fallback alias. Both send cookies. SSR
+Both send cookies. SSR
 forwards the incoming cookie to Nest because server-side fetch has no cookie jar.
 
 Viewer/auth, GitHub search/list, public-résumé snapshots, credits and waitlist,

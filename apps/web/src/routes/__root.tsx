@@ -7,9 +7,8 @@ import appCss from "../styles.css?url";
 
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { clientEnv } from "@/lib/env/client-env";
-import { TanstackDevtools } from "@/lib/tanstack/devtools/devtools";
 import { SentryErrorBoundary, SentryRouterErrorComponent } from "@/lib/sentry/error-boundary";
+import { TanstackDevtools } from "@/lib/tanstack/devtools/devtools";
 import { ThemeProvider } from "@/lib/tanstack/router/theme-provider";
 import { AppConfig } from "@/utils/system";
 import type { QueryClient } from "@tanstack/react-query";
@@ -50,13 +49,12 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         og: {
           title: AppConfig.name,
           description: AppConfig.description,
-          image: (clientEnv.VITE_API_URL ?? "") + "/og.png",
-          url: clientEnv.VITE_API_URL ?? "",
+          image: "/og.png",
           type: "website",
         },
         twitter: {
           card: "summary_large_image",
-          image: (clientEnv.VITE_API_URL ?? "") + "/og.png",
+          image: "/og.png",
         },
       },
     ],

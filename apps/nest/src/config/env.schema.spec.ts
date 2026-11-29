@@ -31,6 +31,23 @@ describe("validateEnv", () => {
     expect(env.GITHUB_CLIENT_SECRET).toBeUndefined();
     expect(env.OBSERVE_APP_KEY).toBeUndefined();
     expect(env.OBSERVE_APP_SECRET).toBeUndefined();
+    expect(env.AUTH_PROVIDER).toBe("better-auth");
+  });
+
+  it("accepts Firebase configuration when a project ID is provided", () => {
+    const env = validateEnv({
+      source: { ...production, AUTH_PROVIDER: "firebase", FIREBASE_PROJECT_ID: "ajr-firebase" },
+    });
+    expect(env.AUTH_PROVIDER).toBe("firebase");
+    expect(env.FIREBASE_PROJECT_ID).toBe("ajr-firebase");
+  });
+
+  it("requires a Firebase project ID for the Firebase provider", () => {
+    expect(() =>
+      validateEnv({
+        source: { ...production, AUTH_PROVIDER: "firebase" },
+      }),
+    ).toThrow(/FIREBASE_PROJECT_ID/);
   });
 
   it.each(publicUrlKeys)("requires HTTPS for %s in production", (key) => {

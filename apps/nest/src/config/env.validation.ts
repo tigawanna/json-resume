@@ -3,6 +3,8 @@ import { validateProductionUrls, validateTrustedOrigins } from "./env.urls.js";
 
 type EnvRelationships = {
   NODE_ENV: string;
+  AUTH_PROVIDER: string;
+  FIREBASE_PROJECT_ID?: string;
   POSTGRES_URL: string;
   SERVER_URL: string;
   BETTER_AUTH_URL: string;
@@ -45,6 +47,13 @@ export function validateEnvRelationships({
     isProduction: env.NODE_ENV === "production",
     ctx,
   });
+  if (env.AUTH_PROVIDER === "firebase" && !env.FIREBASE_PROJECT_ID) {
+    addIssue({
+      ctx,
+      path: "FIREBASE_PROJECT_ID",
+      message: "must be set when AUTH_PROVIDER=firebase",
+    });
+  }
   if (env.NODE_ENV !== "production") return;
 
   validateProductionUrls({ env, ctx });

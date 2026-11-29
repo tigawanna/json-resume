@@ -1,6 +1,9 @@
 /* Cookie-authenticated HTTP sync transport against /api/sync/events, plus compaction upload. */
-import { SyncPushError } from "event-sourced-collection";
-import { apiOrigin } from "@/lib/env/client-env";
+import { NEST_API_ORIGIN } from "@/lib/env/client-env";
+import type {
+  CompactionOutcome,
+  CompactionProposal,
+} from "@/modules/sync/shared/compaction-protocol";
 import type {
   PullResponse,
   PushConfirmation,
@@ -8,20 +11,17 @@ import type {
   PushResponse,
   SyncTransport,
 } from "event-sourced-collection";
-import type {
-  CompactionOutcome,
-  CompactionProposal,
-} from "@/modules/sync/shared/compaction-protocol";
+import { SyncPushError } from "event-sourced-collection";
+import { syncAuthHeaders } from "./sync-jwt";
 import {
   beginDownloadPage,
   noteDownloadPage,
   noteUploadChunk,
   noteUploaded,
 } from "./sync-progress";
-import { syncAuthHeaders } from "./sync-jwt";
 
-const SYNC_URL = `${apiOrigin}/api/sync/events`;
-const COMPACT_URL = `${apiOrigin}/api/sync/compact`;
+const SYNC_URL = `${NEST_API_ORIGIN}/api/sync/events`;
+const COMPACT_URL = `${NEST_API_ORIGIN}/api/sync/compact`;
 
 function parseCompactionOutcome(value: unknown): CompactionOutcome {
   if (value != null && typeof value === "object" && "status" in value) {

@@ -23,6 +23,8 @@ const testDefaults = {
 const EnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    AUTH_PROVIDER: z.enum(["better-auth", "firebase"]).default("better-auth"),
+    FIREBASE_PROJECT_ID: z.string().trim().min(1).optional(),
     PORT: z.coerce.number().default(defaultPort),
     SERVER_URL: z.url().default(`http://localhost:${defaultPort}`),
     POSTGRES_URL: z.string().min(1),

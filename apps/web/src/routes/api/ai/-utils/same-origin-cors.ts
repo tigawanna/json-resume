@@ -1,22 +1,22 @@
-import { siteOrigin } from "@/lib/env/client-env";
-
-export const corsHeaders = {
-  "Access-Control-Allow-Origin": siteOrigin,
-  "Access-Control-Allow-Credentials": "true",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-  Vary: "Origin",
-} as const;
-
-export function isAllowedOrigin(request: Request): boolean {
-  return request.headers.get("origin") === siteOrigin;
+function allowedOrigin({ request }: { request: Request }) {
+  const origin = request.headers.get("origin");
+  if (!origin) return null;
+  if (origin !== new URL(request.url).origin) return null;
+  return origin;
 }
 
-export function withCors(response: Response): Response {
+export function isAllowedOrigin({ request }: { request: Request }) {
+  return allowedOrigin({ request }) !== null;
+}
+
+function applyCors({ response, request }: { response: Response; request: Request }) {
   const headers = new Headers(response.headers);
-  for (const [key, value] of Object.entries(corsHeaders)) {
-    headers.set(key, value);
-  }
+  const origin = allowedOrigin({ request });
+  if (origin) headers.set("Access-Control-Allow-Origin", origin);
+  headers.set("Access-Control-Allow-Credentials", "true");
+  headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  headers.set("Access-Control-Allow-Headers", "Content-Type");
+  headers.set("Vary", "Origin");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -24,15 +24,28 @@ export function withCors(response: Response): Response {
   });
 }
 
-export function jsonError(message: string, status: number) {
-  return withCors(
-    new Response(JSON.stringify({ error: message }), {
+export function withCors({ response, request }: { response: Response; request: Request }) {
+  return applyCors({ response, request });
+}
+
+export function jsonError({
+  request,
+  message,
+  status,
+}: {
+  request: Request;
+  message: string;
+  status: number;
+}) {
+  return applyCors({
+    request,
+    response: new Response(JSON.stringify({ error: message }), {
       status,
       headers: { "Content-Type": "application/json" },
     }),
-  );
+  });
 }
 
-export function preflightResponse() {
-  return new Response(null, { status: 204, headers: corsHeaders });
+export function preflightResponse({ request }: { request: Request }) {
+  return applyCors({ request, response: new Response(null, { status: 204 }) });
 }

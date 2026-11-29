@@ -125,8 +125,7 @@ smoke-test them only when validating the deployable artifact:
 ```bash
 docker build -f apps/nest/Dockerfile -t ajr-nest:cloudrun-test .
 docker build -f apps/web/Dockerfile \
-  --build-arg VITE_API_ORIGIN="$NEST_ORIGIN" \
-  --build-arg VITE_API_URL="$WEB_ORIGIN" \
+  --build-arg VITE_NEST_API_URL="$NEST_ORIGIN" \
   -t ajr-web:cloudrun-test .
 ```
 
