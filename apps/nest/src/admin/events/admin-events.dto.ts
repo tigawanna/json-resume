@@ -18,6 +18,9 @@ const adminEvent = z.object({
   clientId: z.string(),
   serverTimestamp: z.number(),
   projectedAt: z.number().nullable(),
+  projectionAttempts: z.number().int().nonnegative(),
+  projectionFailedAt: z.number().nullable(),
+  projectionError: z.string().nullable(),
   userId: z.string(),
   userEmail: z.string(),
 });

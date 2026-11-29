@@ -65,8 +65,16 @@ const LOCAL_ONLY_COLLECTIONS = new Set<string>([
 ]);
 const READ_ONLY_TABLES = new Set(["sync_event", "sync_backend", "__drizzle_migrations"]);
 
+export function isKnownCollectionId(value: string): value is CollectionId {
+  return Object.hasOwn(tablesByCollection, value);
+}
+
+export function isLocalOnlyCollectionId(value: string): value is CollectionId {
+  return isKnownCollectionId(value) && LOCAL_ONLY_COLLECTIONS.has(value);
+}
+
 export function isCollectionId(value: string): value is CollectionId {
-  return value in tablesByCollection && !LOCAL_ONLY_COLLECTIONS.has(value);
+  return isKnownCollectionId(value) && !LOCAL_ONLY_COLLECTIONS.has(value);
 }
 
 export function collectionForTable({ table }: { table: string }): CollectionId | null {

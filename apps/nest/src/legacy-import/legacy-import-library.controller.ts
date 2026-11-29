@@ -1,8 +1,8 @@
-import { Controller, Get, Query } from '@nestjs/common';
-import { ApiCookieAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../auth/helpers/auth.decorators.js';
-import type { UserWithRole } from '../auth/helpers/utils.js';
-import { ApiAuthResponses } from '../shared/openapi/auth-responses.decorator.js';
+import { Controller, Get, Query, UseGuards } from "@nestjs/common";
+import { ApiCookieAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { CurrentUser } from "../auth/helpers/auth.decorators.js";
+import type { UserWithRole } from "../auth/helpers/utils.js";
+import { ApiAuthResponses } from "../shared/openapi/auth-responses.decorator.js";
 import {
   CertificationPageDto,
   ContactPageDto,
@@ -15,45 +15,38 @@ import {
   SummaryPageDto,
   TalkPageDto,
   VolunteerPageDto,
-} from './dto/library-pages.dto.js';
-import { LegacyImportListQueryDto } from './dto/query.dto.js';
-import { LegacyImportService } from './legacy-import.service.js';
+} from "./dto/library-pages.dto.js";
+import { LegacyImportListQueryDto } from "./dto/query.dto.js";
+import { LegacyImportService } from "./legacy-import.service.js";
+import { ProjectionReadModelGuard } from "../sync/projection-read-model.guard.js";
 
-@ApiTags('legacy-import')
+@ApiTags("legacy-import")
+@UseGuards(ProjectionReadModelGuard)
 @ApiCookieAuth()
 @ApiAuthResponses()
-@Controller('legacy-import')
+@Controller("legacy-import")
 export class LegacyImportLibraryController {
   constructor(private readonly legacyImport: LegacyImportService) {}
 
-  @Get('talks')
+  @Get("talks")
   @ApiOkResponse({ type: TalkPageDto })
-  listTalks(
-    @CurrentUser() current: UserWithRole,
-    @Query() query: LegacyImportListQueryDto,
-  ) {
+  listTalks(@CurrentUser() current: UserWithRole, @Query() query: LegacyImportListQueryDto) {
     return this.legacyImport.listTalks({ userId: current.id, query });
   }
 
-  @Get('links')
+  @Get("links")
   @ApiOkResponse({ type: LinkPageDto })
-  listLinks(
-    @CurrentUser() current: UserWithRole,
-    @Query() query: LegacyImportListQueryDto,
-  ) {
+  listLinks(@CurrentUser() current: UserWithRole, @Query() query: LegacyImportListQueryDto) {
     return this.legacyImport.listLinks({ userId: current.id, query });
   }
 
-  @Get('projects')
+  @Get("projects")
   @ApiOkResponse({ type: ProjectPageDto })
-  listProjects(
-    @CurrentUser() current: UserWithRole,
-    @Query() query: LegacyImportListQueryDto,
-  ) {
+  listProjects(@CurrentUser() current: UserWithRole, @Query() query: LegacyImportListQueryDto) {
     return this.legacyImport.listProjects({ userId: current.id, query });
   }
 
-  @Get('certifications')
+  @Get("certifications")
   @ApiOkResponse({ type: CertificationPageDto })
   listCertifications(
     @CurrentUser() current: UserWithRole,
@@ -62,66 +55,45 @@ export class LegacyImportLibraryController {
     return this.legacyImport.listCertifications({ userId: current.id, query });
   }
 
-  @Get('languages')
+  @Get("languages")
   @ApiOkResponse({ type: LanguagePageDto })
-  listLanguages(
-    @CurrentUser() current: UserWithRole,
-    @Query() query: LegacyImportListQueryDto,
-  ) {
+  listLanguages(@CurrentUser() current: UserWithRole, @Query() query: LegacyImportListQueryDto) {
     return this.legacyImport.listLanguages({ userId: current.id, query });
   }
 
-  @Get('skill-groups')
+  @Get("skill-groups")
   @ApiOkResponse({ type: SkillGroupPageDto })
-  listSkillGroups(
-    @CurrentUser() current: UserWithRole,
-    @Query() query: LegacyImportListQueryDto,
-  ) {
+  listSkillGroups(@CurrentUser() current: UserWithRole, @Query() query: LegacyImportListQueryDto) {
     return this.legacyImport.listSkillGroups({ userId: current.id, query });
   }
 
-  @Get('experiences')
+  @Get("experiences")
   @ApiOkResponse({ type: ExperiencePageDto })
-  listExperiences(
-    @CurrentUser() current: UserWithRole,
-    @Query() query: LegacyImportListQueryDto,
-  ) {
+  listExperiences(@CurrentUser() current: UserWithRole, @Query() query: LegacyImportListQueryDto) {
     return this.legacyImport.listExperiences({ userId: current.id, query });
   }
 
-  @Get('education')
+  @Get("education")
   @ApiOkResponse({ type: EducationPageDto })
-  listEducation(
-    @CurrentUser() current: UserWithRole,
-    @Query() query: LegacyImportListQueryDto,
-  ) {
+  listEducation(@CurrentUser() current: UserWithRole, @Query() query: LegacyImportListQueryDto) {
     return this.legacyImport.listEducation({ userId: current.id, query });
   }
 
-  @Get('volunteers')
+  @Get("volunteers")
   @ApiOkResponse({ type: VolunteerPageDto })
-  listVolunteers(
-    @CurrentUser() current: UserWithRole,
-    @Query() query: LegacyImportListQueryDto,
-  ) {
+  listVolunteers(@CurrentUser() current: UserWithRole, @Query() query: LegacyImportListQueryDto) {
     return this.legacyImport.listVolunteers({ userId: current.id, query });
   }
 
-  @Get('contacts')
+  @Get("contacts")
   @ApiOkResponse({ type: ContactPageDto })
-  listContacts(
-    @CurrentUser() current: UserWithRole,
-    @Query() query: LegacyImportListQueryDto,
-  ) {
+  listContacts(@CurrentUser() current: UserWithRole, @Query() query: LegacyImportListQueryDto) {
     return this.legacyImport.listContacts({ userId: current.id, query });
   }
 
-  @Get('summaries')
+  @Get("summaries")
   @ApiOkResponse({ type: SummaryPageDto })
-  listSummaries(
-    @CurrentUser() current: UserWithRole,
-    @Query() query: LegacyImportListQueryDto,
-  ) {
+  listSummaries(@CurrentUser() current: UserWithRole, @Query() query: LegacyImportListQueryDto) {
     return this.legacyImport.listSummaries({ userId: current.id, query });
   }
 }

@@ -12,20 +12,21 @@ import {
 } from "../tables/admin-table-registry.js";
 
 type Row = Record<string, unknown>;
+type RowReader = Pick<DrizzleDB, "select">;
 
 @Injectable()
 export class EventLogRebuildRows {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async loadRows({ userId }: { userId: string }) {
+  async loadRows({ userId, db = this.db }: { userId: string; db?: RowReader }) {
     const rowsByCollection = new Map<CollectionId, Row[]>();
     for (const collectionId of Object.keys(tablesByCollection)) {
       if (!isCollectionId(collectionId)) continue;
       const table = tableForCollection({ collectionId });
-      const rows = await this.db
+      const rows = await db
         .select()
         .from(table)
-        .where(this.ownerFilter({ collectionId, userId }));
+        .where(this.ownerFilter({ collectionId, userId, db }));
       rowsByCollection.set(collectionId, rows);
     }
     return rowsByCollection;
@@ -34,12 +35,14 @@ export class EventLogRebuildRows {
   private ownerFilter({
     collectionId,
     userId,
+    db,
   }: {
     collectionId: CollectionId;
     userId: string;
+    db: RowReader;
   }): SQL {
     const columns: Record<string, PgColumn> = getTableColumns(tableForCollection({ collectionId }));
-    const viaParent = this.viaParentFilter({ columns, collectionId, userId });
+    const viaParent = this.viaParentFilter({ columns, collectionId, userId, db });
     if (columns.userId) {
       if (!viaParent) return eq(columns.userId, userId);
       return (
@@ -50,7 +53,7 @@ export class EventLogRebuildRows {
     if (columns.resumeId)
       return inArray(
         columns.resumeId,
-        this.db.select({ id: resume.id }).from(resume).where(eq(resume.userId, userId)),
+        db.select({ id: resume.id }).from(resume).where(eq(resume.userId, userId)),
       );
     if (viaParent) return viaParent;
     throw new Error(`No ownership path for ${collectionId}`);
@@ -60,10 +63,12 @@ export class EventLogRebuildRows {
     columns,
     collectionId,
     userId,
+    db,
   }: {
     columns: Record<string, PgColumn>;
     collectionId: CollectionId;
     userId: string;
+    db: RowReader;
   }): SQL | undefined {
     const parent = parentOf({ collectionId });
     const viaColumn = parent ? columns[parent.column] : undefined;
@@ -72,7 +77,7 @@ export class EventLogRebuildRows {
     if (!parentColumns.id || !parentColumns.userId) return undefined;
     return inArray(
       viaColumn,
-      this.db
+      db
         .select({ id: parentColumns.id })
         .from(parent.table)
         .where(eq(parentColumns.userId, userId)),

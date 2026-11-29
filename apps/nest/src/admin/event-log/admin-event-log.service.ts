@@ -1,19 +1,16 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { getTableName } from 'drizzle-orm';
-import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
-import {
-  AdminAuditService,
-  type AdminActor,
-} from '../audit/admin-audit.service.js';
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { getTableName } from "drizzle-orm";
+import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
+import { AdminAuditService, type AdminActor } from "../audit/admin-audit.service.js";
 import type {
   DropEventLogBackupDto,
   EmptyEventLogDto,
   SquashEventLogDto,
-} from './admin-event-log.dto.js';
-import { EventLogBackupService } from './event-log-backup.service.js';
-import { EventLogProjectionService } from '../../sync/event-log-projection.service.js';
-import { EventLogRebuildService } from './event-log-rebuild.service.js';
-import { EventLogSquashService } from './event-log-squash.service.js';
+} from "./admin-event-log.dto.js";
+import { EventLogBackupService } from "./event-log-backup.service.js";
+import { EventLogProjectionService } from "../../sync/event-log-projection.service.js";
+import { EventLogRebuildService } from "./event-log-rebuild.service.js";
+import { EventLogCompactionService } from "../../sync/compaction/event-log-compaction.service.js";
 
 const EVENT_LOG_TABLE = getTableName(syncEvent);
 
@@ -23,7 +20,7 @@ export class AdminEventLogService {
     private readonly backups: EventLogBackupService,
     private readonly projection: EventLogProjectionService,
     private readonly rebuild: EventLogRebuildService,
-    private readonly squash: EventLogSquashService,
+    private readonly squash: EventLogCompactionService,
     private readonly audit: AdminAuditService,
   ) {}
 
@@ -33,7 +30,7 @@ export class AdminEventLogService {
 
   createBackup({ actor }: { actor: AdminActor }) {
     return this.audit.run({
-      action: 'create-event-log-backup',
+      action: "create-event-log-backup",
       actor,
       input: {},
       execute: () => this.backups.create(),
@@ -42,7 +39,7 @@ export class AdminEventLogService {
 
   restoreBackup({ actor, table }: { actor: AdminActor; table: string }) {
     return this.audit.run({
-      action: 'restore-event-log-backup',
+      action: "restore-event-log-backup",
       actor,
       input: { table },
       execute: () => this.backups.restore({ table }),
@@ -51,12 +48,12 @@ export class AdminEventLogService {
 
   dropBackup({ actor, body }: { actor: AdminActor; body: DropEventLogBackupDto }) {
     return this.audit.run({
-      action: 'drop-event-log-backup',
+      action: "drop-event-log-backup",
       actor,
       input: { table: body.table },
       execute: () => {
         if (body.confirm !== body.table)
-          throw new BadRequestException('Type the backup name to confirm');
+          throw new BadRequestException("Type the backup name to confirm");
         return this.backups.drop({ table: body.table });
       },
     });
@@ -64,25 +61,39 @@ export class AdminEventLogService {
 
   empty({ actor, body }: { actor: AdminActor; body: EmptyEventLogDto }) {
     return this.audit.run({
-      action: 'backup-and-empty-event-log',
+      action: "backup-and-empty-event-log",
       actor,
       input: { rebuild: body.rebuild },
       execute: () => this.emptyLog({ body }),
     });
   }
 
+  requeueFailed({ actor, body }: { actor: AdminActor; body: { userId?: string } }) {
+    return this.audit.run({
+      action: "requeue-failed-events",
+      actor,
+      input: { userId: body.userId ?? null },
+      execute: async () => ({
+        requeued: await this.projection.requeueFailed({ userId: body.userId }),
+      }),
+    });
+  }
+
   project({ actor }: { actor: AdminActor }) {
     return this.audit.run({
-      action: 'project-pending-events',
+      action: "project-pending-events",
       actor,
       input: {},
-      execute: async () => ({ projected: await this.projection.catchUp() }),
+      execute: async () => {
+        const result = await this.projection.catchUp();
+        return { projected: result.processed, pending: result.pending, drained: result.drained };
+      },
     });
   }
 
   rebuildUser({ actor, userId }: { actor: AdminActor; userId: string }) {
     return this.audit.run({
-      action: 'rebuild-event-log',
+      action: "rebuild-event-log",
       actor,
       input: { userId },
       execute: () => this.rebuild.user({ userId }),
@@ -91,7 +102,7 @@ export class AdminEventLogService {
 
   rebuildAll({ actor }: { actor: AdminActor }) {
     return this.audit.run({
-      action: 'rebuild-all-event-logs',
+      action: "rebuild-all-event-logs",
       actor,
       input: {},
       execute: () => this.rebuild.all(),
@@ -100,7 +111,7 @@ export class AdminEventLogService {
 
   squashLog({ actor, body }: { actor: AdminActor; body: SquashEventLogDto }) {
     return this.audit.run({
-      action: 'squash-event-log',
+      action: "squash-event-log",
       actor,
       input: { userId: body.userId, retentionMs: body.retentionMs, dryRun: body.dryRun },
       execute: () =>

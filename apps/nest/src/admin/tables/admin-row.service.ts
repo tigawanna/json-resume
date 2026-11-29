@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { sql, type SQL } from "drizzle-orm";
 import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import { EventLogProjectionService } from "../../sync/event-log-projection.service.js";
 import { AdminAuditService, type AdminActor } from "../audit/admin-audit.service.js";
 import type { AdminColumn } from "./admin-tables.dto.js";
 import { quoteIdent, AdminTableMetadataService } from "./admin-table-metadata.service.js";
@@ -37,6 +38,7 @@ export class AdminRowService {
     @Inject(DRIZZLE) private readonly db: DrizzleDB,
     private readonly metadata: AdminTableMetadataService,
     private readonly audit: AdminAuditService,
+    private readonly projection: EventLogProjectionService,
   ) {}
 
   update({
@@ -95,17 +97,19 @@ export class AdminRowService {
       const ident = sql.raw(quoteIdent({ name: "updated_at" }));
       assignments.push(sql`${ident} = current_timestamp`);
     }
-    const target =
-      mode === "synced"
-        ? await resolveSyncedTarget({
-            db: this.db,
-            metadata: this.metadata,
-            table: name,
-            rowKey,
-          })
-        : null;
     const where = await this.metadata.rowKeyWhere({ table: name, rowKey });
     await this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ajr:event-log'))`);
+      await this.projection.catchUp({ db: tx, requireDrained: true });
+      const target =
+        mode === "synced"
+          ? await resolveSyncedTarget({
+              db: tx,
+              metadata: this.metadata,
+              table: name,
+              rowKey,
+            })
+          : null;
       const result = await tx.execute(
         sql`update ${sql.raw(quoteIdent({ name }))} set ${sql.join(assignments, sql`, `)} where ${where}`,
       );

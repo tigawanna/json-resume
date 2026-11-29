@@ -1,0 +1,51 @@
+name: backend
+
+on:
+  push:
+    branches: [main, standalone-api-migration]
+  pull_request:
+    branches: [main, standalone-api-migration]
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.27.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter nest lint
+      - run: pnpm --filter @repo/db check-types
+      - run: pnpm --filter @repo/isomorphic check-types
+      - run: pnpm --filter @repo/isomorphic test
+      - run: pnpm --filter @repo/event-log check-types
+      - run: pnpm --filter @repo/event-log test
+      - run: pnpm --filter @repo/event-log build
+      - run: pnpm --filter nest build
+      - run: pnpm --filter nest test
+      - run: pnpm --filter nest test:e2e
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/nest/Dockerfile
+          push: false
+          tags: ajr-nest:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

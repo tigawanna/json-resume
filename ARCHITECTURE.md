@@ -40,6 +40,17 @@ owns persisted server data. Hosted AI is stateless on the server: the OpenRouter
 key and model arrive in each request, tools execute in the browser, and Nest
 does not read the database for those routes.
 
+The server event log is authoritative. Launch defaults to `SYNC_PROJECTION_ENABLED=false`:
+Nest appends and pulls `sync_event` without materializing résumé/library tables.
+The tables, SQL functions, and migrations stay in place for compatibility and
+future premium, on-demand read models. Credits, legacy import, external agentic
+reads, and projected-table maintenance are unavailable in this mode.
+
+`@repo/event-log` owns bounded event-log compaction. A Cloud Run Job invokes it
+weekly; Nest uses the same service for the admin dry-run/manual action. See
+`docs/event-log-compaction.md`. Setting `SYNC_PROJECTION_ENABLED=true` restores
+the legacy projected read models and their workers.
+
 ## Web app
 
 - File-based TanStack Router routes under `apps/web/src/routes`;
@@ -106,4 +117,7 @@ docker build -f apps/web/Dockerfile \
 ```
 
 Web `VITE_*` values are baked at build time. Nest reads origins at runtime.
-Apply Drizzle migrations before deploying Nest. See `docs/cloud-run-staging.md`.
+Apply Drizzle migrations before deploying Nest. Build web with
+`VITE_SYNC_PROJECTION_ENABLED=false` and deploy Nest with the same server flag.
+See `docs/cloud-run-staging.md`, `docs/event-log-only-deployment.md`, and the
+separate future design in `docs/cloudflare-premium-runtime.md`.

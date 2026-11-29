@@ -1,15 +1,12 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { compactionRequestEvent } from '@repo/isomorphic/sync/compaction-protocol';
-import { user } from '@repo/db/postgres/schema/auth-schema';
-import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
-import { eq } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import {
-  AdminAuditService,
-  type AdminActor,
-} from '../audit/admin-audit.service.js';
-import { EventLogBackupService } from '../event-log/event-log-backup.service.js';
-import type { AdminLibraryActionDto } from './admin-library.dto.js';
+import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { compactionRequestEvent } from "@repo/isomorphic/sync/compaction-protocol";
+import { user } from "@repo/db/postgres/schema/auth-schema";
+import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
+import { eq, sql } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import { AdminAuditService, type AdminActor } from "../audit/admin-audit.service.js";
+import { EventLogBackupService } from "../event-log/event-log-backup.service.js";
+import type { AdminLibraryActionDto } from "./admin-library.dto.js";
 
 @Injectable()
 export class AdminLibraryService {
@@ -21,7 +18,7 @@ export class AdminLibraryService {
 
   compact({ actor, body }: { actor: AdminActor; body: AdminLibraryActionDto }) {
     return this.audit.run({
-      action: 'compact-library',
+      action: "compact-library",
       actor,
       input: { userId: body.userId },
       execute: async () => ({
@@ -32,7 +29,7 @@ export class AdminLibraryService {
 
   prune({ actor, body }: { actor: AdminActor; body: AdminLibraryActionDto }) {
     return this.audit.run({
-      action: 'prune-library',
+      action: "prune-library",
       actor,
       input: { userId: body.userId },
       execute: async () => {
@@ -46,20 +43,12 @@ export class AdminLibraryService {
     });
   }
 
-  private async appendRequests({
-    userId,
-    prune,
-  }: {
-    userId?: string;
-    prune: boolean;
-  }) {
+  private async appendRequests({ userId, prune }: { userId?: string; prune: boolean }) {
     const userIds = userId
       ? [userId]
-      : (
-          await this.db
-            .selectDistinct({ userId: syncEvent.userId })
-            .from(syncEvent)
-        ).map((row) => row.userId);
+      : (await this.db.selectDistinct({ userId: syncEvent.userId }).from(syncEvent)).map(
+          (row) => row.userId,
+        );
     if (userIds.length === 0) return 0;
     if (userId) {
       const [owner] = await this.db
@@ -67,7 +56,7 @@ export class AdminLibraryService {
         .from(user)
         .where(eq(user.id, userId))
         .limit(1);
-      if (!owner) throw new NotFoundException('User not found');
+      if (!owner) throw new NotFoundException("User not found");
     }
 
     const txId = crypto.randomUUID();
@@ -83,12 +72,15 @@ export class AdminLibraryService {
         payload: event.payload,
         previous: JSON.stringify(event.previous),
         txId,
-        clientId: 'admin',
+        clientId: "admin",
         schemaVersion: 1,
         clientTimestamp: timestamp,
       };
     });
-    await this.db.insert(syncEvent).values(rows);
+    await this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock_shared(hashtext('ajr:event-log'))`);
+      await tx.insert(syncEvent).values(rows);
+    });
     return userIds.length;
   }
 }

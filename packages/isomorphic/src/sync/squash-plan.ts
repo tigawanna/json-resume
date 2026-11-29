@@ -13,6 +13,8 @@ export type SquashableEvent = {
   at: number;
   /** Counts as the row's latest event but is never removed. */
   pinned?: boolean;
+  /** A validated full after-state that can replay on a fresh device by itself. */
+  snapshot?: boolean;
 };
 
 export type SquashReason = "superseded" | "deleted";
@@ -26,27 +28,44 @@ export type SquashPlan<T extends SquashableEvent> = {
 const rowKey = (event: SquashableEvent) => `${event.collectionId}\u0000${event.key}`;
 
 /**
- * Every row's latest event is its truth: a full row for insert/update, a
- * tombstone for delete. Earlier events for the row are dead weight once they
- * are older than `before`.
+ * Inserts are full snapshots and deletes are tombstones. A validated full update
+ * snapshot can also replace its row history. Otherwise keep the newest
+ * insert/delete and every later partial update so replay always has a complete
+ * base row. Only events older than the retention cutoff can be removed.
  */
 export function planSquash<T extends SquashableEvent>(
   events: readonly T[],
   options: { before: number },
 ): SquashPlan<T> {
   const latest = new Map<string, T>();
+  const anchor = new Map<string, T>();
   for (const event of events) {
-    const current = latest.get(rowKey(event));
-    if (!current || event.order > current.order) latest.set(rowKey(event), event);
+    const key = rowKey(event);
+    const current = latest.get(key);
+    if (!current || event.order > current.order) latest.set(key, event);
+    const currentAnchor = anchor.get(key);
+    if (
+      (event.type !== "update" || event.snapshot) &&
+      (!currentAnchor || event.order > currentAnchor.order)
+    )
+      anchor.set(key, event);
   }
 
   const remove: T[] = [];
   const reasons: Record<SquashReason, number> = { superseded: 0, deleted: 0 };
   for (const event of events) {
     const last = latest.get(rowKey(event));
-    if (!last || last === event || event.pinned || event.at >= options.before) continue;
+    if (!last || last.pinned || event.pinned || event.at >= options.before) continue;
+    if (last.type !== "update" || last.snapshot) {
+      if (event.order === last.order) continue;
+      remove.push(event);
+      reasons[last.type === "delete" ? "deleted" : "superseded"] += 1;
+      continue;
+    }
+    const base = anchor.get(rowKey(event));
+    if (!base || event.order >= base.order) continue;
     remove.push(event);
-    reasons[last.type === "delete" ? "deleted" : "superseded"] += 1;
+    reasons.superseded += 1;
   }
   return { remove, kept: events.length - remove.length, reasons };
 }

@@ -54,7 +54,19 @@ export class EmptyEventLogResultDto extends createZodDto(
 ) {}
 
 export class ProjectionResultDto extends createZodDto(
-  z.object({ projected: z.number().int().nonnegative() }),
+  z.object({
+    projected: z.number().int().nonnegative(),
+    pending: z.number().int().nonnegative(),
+    drained: z.boolean(),
+  }),
+) {}
+
+export class RequeueFailedDto extends createZodDto(
+  z.object({ userId: z.string().min(1).max(64).optional() }),
+) {}
+
+export class RequeueFailedResultDto extends createZodDto(
+  z.object({ requeued: z.number().int().nonnegative() }),
 ) {}
 
 export class RebuildEventLogParamDto extends createZodDto(

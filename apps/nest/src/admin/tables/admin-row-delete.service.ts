@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import { EventLogProjectionService } from "../../sync/event-log-projection.service.js";
 import { AdminAuditService, type AdminActor } from "../audit/admin-audit.service.js";
 import { AdminTableMetadataService } from "./admin-table-metadata.service.js";
 import { appendAdminEvent } from "./admin-row-events.js";
@@ -21,6 +22,7 @@ export class AdminRowDeleteService {
     @Inject(DRIZZLE) private readonly db: DrizzleDB,
     private readonly metadata: AdminTableMetadataService,
     private readonly audit: AdminAuditService,
+    private readonly projection: EventLogProjectionService,
   ) {}
 
   remove({ actor, table, rowKey }: { actor: AdminActor; table: string; rowKey: string }) {
@@ -36,29 +38,33 @@ export class AdminRowDeleteService {
     const name = await this.metadata.requireTable({ table });
     const mode = rowModeFor({ table: name });
     if (mode === "readonly") throw new BadRequestException(`${name} is read-only`);
-    const target =
-      mode === "synced"
-        ? await resolveSyncedTarget({
-            db: this.db,
-            metadata: this.metadata,
-            table: name,
-            rowKey,
-          })
-        : null;
-    const dependents = target
-      ? await this.dependentsOf({
-          collectionId: target.collectionId,
-          parentId: target.id,
-        })
-      : [];
-    if (target)
-      await this.assertNoChildren({
-        table: name,
-        rowKey,
-        handled: dependentTables({ collectionId: target.collectionId }),
-      });
-
+    let deletedReferences = 0;
     await this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ajr:event-log'))`);
+      await this.projection.catchUp({ db: tx, requireDrained: true });
+      const target =
+        mode === "synced"
+          ? await resolveSyncedTarget({
+              db: tx,
+              metadata: this.metadata,
+              table: name,
+              rowKey,
+            })
+          : null;
+      const dependents = target
+        ? await this.dependentsOf({
+            db: tx,
+            collectionId: target.collectionId,
+            parentId: target.id,
+          })
+        : [];
+      if (target)
+        await this.assertNoChildren({
+          table: name,
+          rowKey,
+          handled: dependentTables({ collectionId: target.collectionId }),
+        });
+      deletedReferences = dependents.length;
       if (target) {
         for (const dependent of dependents) {
           const columns = getTableColumns(
@@ -89,18 +95,20 @@ export class AdminRowDeleteService {
           row: target.row,
         });
     });
-    return { mode, deletedReferences: dependents.length };
+    return { mode, deletedReferences };
   }
 
   private async dependentsOf({
+    db,
     collectionId,
     parentId,
   }: {
+    db: Pick<DrizzleDB, "select">;
     collectionId: CollectionId;
     parentId: string;
   }): Promise<Dependent[]> {
     const references = await rowsToDeleteWithFromDb({
-      db: this.db,
+      db,
       collectionId,
       parentId,
     });
@@ -115,7 +123,7 @@ export class AdminRowDeleteService {
       const table = tableForCollection({ collectionId: childId });
       const idColumn = getTableColumns(table).id;
       if (!idColumn) continue;
-      loaded.set(childId, await this.db.select().from(table).where(inArray(idColumn, ids)));
+      loaded.set(childId, await db.select().from(table).where(inArray(idColumn, ids)));
     }
     return references.flatMap((reference) => {
       const row = loaded

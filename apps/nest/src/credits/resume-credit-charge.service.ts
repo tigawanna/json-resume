@@ -43,14 +43,8 @@ export class ResumeCreditChargeService {
         );
         return;
       }
-      // Leave the idempotency key absent so a later rebuild can retry.
-      this.logger.warn(
-        `credits.projection_error ${JSON.stringify({
-          userId,
-          resumeId,
-          error: error instanceof Error ? error.message : String(error),
-        })}`,
-      );
+      // The durable projection outbox owns retries and backoff.
+      throw error;
     }
   }
 }

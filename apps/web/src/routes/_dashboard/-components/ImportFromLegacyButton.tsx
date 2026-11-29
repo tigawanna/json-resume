@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useViewer } from "@/data-access-layer/auth/viewer";
 import { useEventSourcedDb } from "@/data-access-layer/event-sourced/provider";
 import { unwrapUnknownError } from "@/utils/errors";
+import { clientEnv } from "@/lib/env/client-env";
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -17,6 +18,8 @@ export function ImportFromLegacyButton({ importer }: ImportFromLegacyButtonProps
   const { viewer } = useViewer();
   const [pending, setPending] = useState(false);
   const spec = legacyImporters[importer];
+
+  if (clientEnv.VITE_SYNC_PROJECTION_ENABLED !== "true") return null;
 
   async function handleImport() {
     const userId = viewer.user?.id;

@@ -13,12 +13,21 @@ export class CreditWalletService {
     return wallet;
   }
 
-  async read({ db, userId }: { db: WalletExecutor; userId: string }) {
-    const [wallet] = await db
+  async read({
+    db,
+    userId,
+    lock = false,
+  }: {
+    db: WalletExecutor;
+    userId: string;
+    lock?: boolean;
+  }) {
+    const query = db
       .select()
       .from(creditWallet)
       .where(eq(creditWallet.userId, userId))
       .limit(1);
+    const [wallet] = lock ? await query.for('update') : await query;
     return wallet;
   }
 }

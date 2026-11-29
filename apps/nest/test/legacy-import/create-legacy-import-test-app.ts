@@ -1,23 +1,18 @@
-import type { INestApplication } from '@nestjs/common';
-import type { NestNodeApplication } from '@nestjs/platform-node';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
-import type { App } from 'supertest/types.js';
-import { AuthenticationModule } from '../../src/auth/authentication.module.js';
-import {
-  ADMIN_BYPASS_SECRET,
-  MOCK_AUTH,
-} from '../../src/auth/helpers/auth.constants.js';
-import { configureApp } from '../../src/bootstrap/configure-app.js';
-import {
-  createHttpAdapter,
-  nestHttpOptions,
-} from '../../src/bootstrap/http-adapter.js';
-import { AppConfigModule } from '../../src/config/app-config.module.js';
-import { DRIZZLE, type DrizzleDB } from '../../src/database/database.module.js';
-import { LegacyImportModule } from '../../src/legacy-import/legacy-import.module.js';
-import { createTestDatabase } from '../support/create-test-app.js';
-import { seedPersonas } from '../support/personas.js';
+import { ConfigService } from "@nestjs/config";
+import type { INestApplication } from "@nestjs/common";
+import type { NestNodeApplication } from "@nestjs/platform-node";
+import { Test } from "@nestjs/testing";
+import request from "supertest";
+import type { App } from "supertest/types.js";
+import { AuthenticationModule } from "../../src/auth/authentication.module.js";
+import { ADMIN_BYPASS_SECRET, MOCK_AUTH } from "../../src/auth/helpers/auth.constants.js";
+import { configureApp } from "../../src/bootstrap/configure-app.js";
+import { createHttpAdapter, nestHttpOptions } from "../../src/bootstrap/http-adapter.js";
+import { AppConfigModule } from "../../src/config/app-config.module.js";
+import { DRIZZLE, type DrizzleDB } from "../../src/database/database.module.js";
+import { LegacyImportModule } from "../../src/legacy-import/legacy-import.module.js";
+import { createTestConfig, createTestDatabase } from "../support/create-test-app.js";
+import { seedPersonas } from "../support/personas.js";
 
 export async function createLegacyImportTestApp(): Promise<{
   app: INestApplication<App>;
@@ -29,6 +24,8 @@ export async function createLegacyImportTestApp(): Promise<{
   const moduleRef = await Test.createTestingModule({
     imports: [AppConfigModule, AuthenticationModule, LegacyImportModule],
   })
+    .overrideProvider(ConfigService)
+    .useValue(createTestConfig())
     .overrideProvider(DRIZZLE)
     .useValue(database.db)
     .overrideProvider(MOCK_AUTH)
@@ -52,5 +49,4 @@ export async function createLegacyImportTestApp(): Promise<{
   };
 }
 
-export const legacyImportRequest = (app: INestApplication<App>) =>
-  request(app.getHttpServer());
+export const legacyImportRequest = (app: INestApplication<App>) => request(app.getHttpServer());

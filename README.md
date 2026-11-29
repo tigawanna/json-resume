@@ -173,6 +173,9 @@ See `apps/web/src/features/agentic-tools/README.md` for the full AI layer refere
 - `ARCHITECTURE.md` — how the repo is organized.
 - `CLAUDE.md` — agent guide: stack rules, code conventions, tooling.
 - `docs/cloud-run-staging.md` — final-stage image build and deployment runbook.
+- `docs/event-log-only-deployment.md` — launch plan, feature matrix, and cost guardrails.
+- `docs/event-log-compaction.md` — weekly Cloud Run compaction job and safety model.
+- `docs/cloudflare-premium-runtime.md` — future edge auth and premium Durable Object design.
 - `.agents/skills/pgboxdb/SKILL.md` — disposable Postgres skill and hard rules.
 - `apps/web/docs/testing-strategy.md` — unit and e2e testing approach.
 - `apps/web/src/features/agentic-tools/README.md` — AI tool layer (oRPC, MCP, tool schemas).

@@ -30,6 +30,8 @@
     "db:migrate": "drizzle-kit migrate --config drizzle.sqlite.config.ts",
     "db:generate:postgres": "drizzle-kit generate --config drizzle.postgres.config.ts",
     "db:migrate:postgres": "drizzle-kit migrate --config drizzle.postgres.config.ts",
+    "db:seed:postgres": "tsx scripts/seed-postgres/run.ts",
+    "db:seed:postgres:events": "tsx scripts/seed-postgres/events.ts",
     "db:push": "drizzle-kit push --config drizzle.sqlite.config.ts",
     "db:studio": "drizzle-kit studio --config drizzle.sqlite.config.ts"
   },
@@ -41,8 +43,13 @@
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
+    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^26.6.6",
+    "@types/pg": "^8.16.0",
+    "better-sqlite3": "^13.0.3",
     "drizzle-kit": "catalog:",
+    "pg": "^8.23.1",
+    "tsx": "^4.23.13",
     "typescript": "catalog:",
     "vite": "catalog:"
   }

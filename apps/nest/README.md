@@ -38,7 +38,7 @@ POSTGRES_URL="$(grep '^POSTGRES_URL=' apps/nest/.env | cut -d= -f2-)" \
 pnpm --dir apps/nest dev
 ```
 
-Dev scripts load `apps/nest/.env`. Missing keys can fall back to `apps/web/.env` in development. Schema changes are generated and applied from `packages/db` — Nest does not run Drizzle Kit or migrate at boot.
+Dev scripts load `apps/nest/.env`. Schema changes are generated and applied from `packages/db` — Nest does not run Drizzle Kit or migrate at boot.
 
 | Script                                     | Purpose                        |
 | ------------------------------------------ | ------------------------------ |
@@ -87,15 +87,15 @@ E2e specs use an empty migrated Postgres database plus `personas` fixtures. `tes
 
 ## Deployment
 
-Build once, run `node dist/main` (`pnpm start:prod`). Set `NODE_ENV=production`, `POSTGRES_URL`, `POSTGRES_POOL_MAX`; listen on `PORT` and bind `0.0.0.0` in a container. Migrate **before** starting the new version:
+Build once, run `node dist/main` (`pnpm start:prod`). Set `NODE_ENV=production`, `POSTGRES_URL`, `POSTGRES_POOL_MAX`, and HTTPS non-loopback `SERVER_URL`, `BETTER_AUTH_URL`, `FRONTEND_URL`, and `GITHUB_API_BASE_URL` values. `BETTER_AUTH_SECRET` must be at least 32 characters; trusted origins must be explicit HTTPS origins without wildcards. GitHub OAuth and Observe credentials are optional key pairs. Listen on `PORT` and bind `0.0.0.0` in a container. Migrate **before** starting the new version:
 
 ```bash
 pnpm --dir apps/nest db:migrate:postgres
 ```
 
-`main.ts` handles `SIGTERM`/`SIGINT`, closes the Nest app and Postgres pool, and force-exits before an 8s deadline. Idle sockets stay open 65s so a load balancer with a longer idle timeout does not see resets. Point liveness at `/health` and readiness at `/ready` (503 during shutdown).
+`main.ts` handles `SIGTERM`/`SIGINT`, marks readiness down immediately, waits 500 ms for the load balancer to observe 503s, then closes the Nest app and Postgres pool; it force-exits before an 8s deadline. Idle sockets stay open 65s so a load balancer with a longer idle timeout does not see resets. Point liveness at `/health` and readiness at `/ready`. Readiness uses a 1.5 s query timeout and verifies the event-log tables (plus projection functions in compatibility mode), not just database connectivity. Logs are JSON with credential fields redacted.
 
-Throttler counters share `rate_limit_counter`, so multiple instances share one budget. Set `CREDITS_ENABLED=true` for résumé charges; otherwise production logs a warning at boot and every résumé is free. Keep web’s `VITE_CREDITS_ENABLED` aligned.
+Throttler counters share `rate_limit_counter`, so multiple instances share one budget. Launch uses `SYNC_PROJECTION_ENABLED=false` and leaves credits unset. Compatibility projection plus `CREDITS_ENABLED=true` is required for résumé charges; keep web’s `VITE_SYNC_PROJECTION_ENABLED` and `VITE_CREDITS_ENABLED` aligned. The standalone compaction job is `dist/jobs/event-log-compaction/main.js`.
 
 ## Observability
 

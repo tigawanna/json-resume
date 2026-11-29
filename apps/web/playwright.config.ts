@@ -81,6 +81,7 @@ export default defineConfig({
         E2E_POSTGRES_URL: postgresUrl,
         POSTGRES_URL: postgresUrl,
         POSTGRES_POOL_MAX: "2",
+        SYNC_PROJECTION_ENABLED: "true",
         BETTER_AUTH_SECRET: "playwright-test-secret-at-least-32-characters",
         BETTER_AUTH_URL: nestOrigin,
         FRONTEND_URL: baseURL,
@@ -100,6 +101,7 @@ export default defineConfig({
       env: {
         VITE_API_URL: baseURL,
         VITE_API_ORIGIN: nestOrigin,
+        VITE_SYNC_PROJECTION_ENABLED: "true",
         VITE_E2E: "true",
       },
     },

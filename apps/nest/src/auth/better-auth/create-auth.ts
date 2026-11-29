@@ -15,8 +15,8 @@ type AuthEnv = {
   secret: string;
   baseURL: string;
   trustedOrigins: string[];
-  githubClientId: string;
-  githubClientSecret: string;
+  githubClientId?: string;
+  githubClientSecret?: string;
   secureCookies: boolean;
 };
 
@@ -43,12 +43,16 @@ export function createAuth({ db, env }: { db: DrizzleDB; env: AuthEnv }) {
     user: {
       deleteUser: { enabled: true },
     },
-    socialProviders: {
-      github: {
-        clientId: env.githubClientId,
-        clientSecret: env.githubClientSecret,
-      },
-    },
+    ...(env.githubClientId && env.githubClientSecret
+      ? {
+          socialProviders: {
+            github: {
+              clientId: env.githubClientId,
+              clientSecret: env.githubClientSecret,
+            },
+          },
+        }
+      : {}),
     plugins: [
       admin(),
       organization({
