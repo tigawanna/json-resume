@@ -45,7 +45,7 @@ export type OAuthInput = {
   returnTo: string;
 };
 
-export interface AuthPort {
+export interface AuthService {
   readonly provider: AuthProvider;
   getSnapshot(): AuthSnapshot;
   getServerSnapshot(): AuthSnapshot;
@@ -57,7 +57,23 @@ export interface AuthPort {
   getIdToken(input?: { forceRefresh?: boolean }): Promise<string | null>;
   refreshClaims(): Promise<void>;
   deleteAccount(): Promise<void>;
+  /** Resolves once auth has left the loading state. Null when signed out. */
+  readViewer(): Promise<AuthViewerUser | null>;
 }
+
+export type AuthViewerUser = {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  image: string | null;
+  role: string | null;
+  banned: null;
+  banReason: null;
+  banExpires: null;
+  createdAt: string;
+  updatedAt: string;
+};
 
 export class AuthError extends Error {
   readonly code: string;

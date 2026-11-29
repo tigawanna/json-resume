@@ -49,9 +49,7 @@ export function DashboardSidebarUser() {
   const { data: sessions = [] } = useQuery(deviceSessionsQueryOptions);
   const setActiveMutation = useMutation(setActiveSessionMutationOptions);
 
-  const otherSessions = viewer?.session
-    ? sessions.filter((s) => s.session.id !== viewer.session?.id)
-    : [];
+  const otherSessions = sessions;
 
   const handleSelectSession = (sessionToken: string) => {
     setActiveMutation.mutate(sessionToken, {
@@ -84,8 +82,7 @@ export function DashboardSidebarUser() {
               <SidebarMenuButton
                 size="lg"
                 asChild
-                className="group-data-[collapsible=icon]:justify-center"
-              >
+                className="group-data-[collapsible=icon]:justify-center">
                 <Link to="/auth" search={{ returnTo }} data-test="dashboard-sidebar-signin">
                   <RefreshCwOff className="size-4 shrink-0" aria-hidden />
                   {isExpanded ? (
@@ -101,8 +98,7 @@ export function DashboardSidebarUser() {
               align="end"
               sideOffset={8}
               className="w-72"
-              data-test="dashboard-sidebar-signin-hover"
-            >
+              data-test="dashboard-sidebar-signin-hover">
               <div className="flex gap-3">
                 <RefreshCwOff
                   className="text-muted-foreground mt-0.5 size-4 shrink-0"
@@ -117,15 +113,13 @@ export function DashboardSidebarUser() {
                     <Link
                       to="/auth"
                       search={{ returnTo }}
-                      className="text-primary font-medium underline-offset-4 hover:underline"
-                    >
+                      className="text-primary font-medium underline-offset-4 hover:underline">
                       Sign in to sync
                     </Link>
                     <Link
                       to="/auth/signup"
                       search={{ returnTo }}
-                      className="text-muted-foreground font-medium underline-offset-4 hover:underline hover:text-foreground"
-                    >
+                      className="text-muted-foreground font-medium underline-offset-4 hover:underline hover:text-foreground">
                       Create an account to sync
                     </Link>
                   </div>
@@ -147,8 +141,7 @@ export function DashboardSidebarUser() {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-            >
+              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
               <Avatar className="size-6 shrink-0 rounded-lg">
                 <AvatarImage src={avatarUrl} alt={viewer.user?.name} />
                 <AvatarFallback className="rounded-lg">
@@ -170,8 +163,7 @@ export function DashboardSidebarUser() {
             className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
             side={isMobile ? "bottom" : "right"}
             align="end"
-            sideOffset={4}
-          >
+            sideOffset={4}>
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                 <Avatar className="h-8 w-8 rounded-lg">
@@ -198,8 +190,7 @@ export function DashboardSidebarUser() {
                   key={session.id}
                   disabled={setActiveMutation.isPending}
                   onClick={() => handleSelectSession(session.token)}
-                  className="gap-3 py-2"
-                >
+                  className="gap-3 py-2">
                   <Avatar className="size-7 rounded-md">
                     {user.image && <AvatarImage src={user.image} alt={user.name} />}
                     <AvatarFallback className="rounded-md text-xs">
@@ -224,8 +215,7 @@ export function DashboardSidebarUser() {
                       useAnotherAccount: true,
                     },
                   })
-                }
-              >
+                }>
                 <UserPlus className="size-4" />
                 Use another account
               </DropdownMenuItem>
@@ -251,8 +241,7 @@ export function DashboardSidebarUser() {
               onClick={() => {
                 logoutMutation.mutate();
                 void tsrNavigate({ to: "/dashboard" });
-              }}
-            >
+              }}>
               <LogOut />
               Log out
             </DropdownMenuItem>

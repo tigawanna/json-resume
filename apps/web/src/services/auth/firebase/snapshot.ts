@@ -5,7 +5,7 @@ import {
   readAppRole,
   readEntitlements,
   signedOutSnapshot,
-} from "../port";
+} from "../types";
 
 export function firebaseLoadingSnapshot(): AuthSnapshot {
   return {

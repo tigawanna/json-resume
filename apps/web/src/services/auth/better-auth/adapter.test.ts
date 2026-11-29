@@ -33,7 +33,7 @@ function createGateway() {
 }
 
 describe("Better Auth adapter", () => {
-  it("loads a normalized session through the port", async () => {
+  it("loads a normalized session", async () => {
     const adapter = createBetterAuthAdapter({ gateway: createGateway() });
     const onChange = vi.fn();
     const unsubscribe = adapter.observe({ onChange });

@@ -1,14 +1,15 @@
+import { readAuthViewer } from "../read-viewer";
 import {
-  type AuthPort,
   type AuthResult,
+  type AuthService,
   type AuthSnapshot,
   normalizeAuthError,
   readAppRole,
   signedOutSnapshot,
-} from "../port";
+} from "../types";
 import type { BetterAuthGateway, BetterAuthSessionIdentity } from "./gateway";
 
-export function createBetterAuthAdapter({ gateway }: { gateway: BetterAuthGateway }): AuthPort {
+export function createBetterAuthAdapter({ gateway }: { gateway: BetterAuthGateway }): AuthService {
   const listeners = new Set<(snapshot: AuthSnapshot) => void>();
   const serverSnapshot = loadingSnapshot();
   let snapshot = serverSnapshot;
@@ -34,7 +35,7 @@ export function createBetterAuthAdapter({ gateway }: { gateway: BetterAuthGatewa
     emit(sessionSnapshot({ session: data }));
   };
 
-  return {
+  const auth: AuthService = {
     provider: "better-auth",
     getSnapshot: () => snapshot,
     getServerSnapshot: () => serverSnapshot,
@@ -93,7 +94,11 @@ export function createBetterAuthAdapter({ gateway }: { gateway: BetterAuthGatewa
         throw normalizeAuthError({ error, fallback: "Could not delete your account" });
       }
     },
+    readViewer() {
+      return readAuthViewer({ observe: (input) => auth.observe(input) });
+    },
   };
+  return auth;
 }
 
 function loadingSnapshot(): AuthSnapshot {

@@ -1,8 +1,14 @@
 import type { FirebaseAuthEvent, FirebaseAuthGateway } from "@/lib/firebase/auth";
-import { type AuthPort, type AuthSnapshot, normalizeAuthError, signedOutSnapshot } from "../port";
+import { readAuthViewer } from "../read-viewer";
+import {
+  type AuthService,
+  type AuthSnapshot,
+  normalizeAuthError,
+  signedOutSnapshot,
+} from "../types";
 import { firebaseLoadingSnapshot, firebaseResult, firebaseSessionSnapshot } from "./snapshot";
 
-export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGateway }): AuthPort {
+export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGateway }): AuthService {
   const listeners = new Set<(snapshot: AuthSnapshot) => void>();
   const serverSnapshot = firebaseLoadingSnapshot();
   let snapshot = serverSnapshot;
@@ -35,7 +41,7 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
     }
   };
 
-  return {
+  const auth: AuthService = {
     provider: "firebase",
     getSnapshot: () => snapshot,
     getServerSnapshot: () => serverSnapshot,
@@ -111,5 +117,9 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
         throw normalizeAuthError({ error, fallback: "Could not delete your account" });
       }
     },
+    readViewer() {
+      return readAuthViewer({ observe: (input) => auth.observe(input) });
+    },
   };
+  return auth;
 }

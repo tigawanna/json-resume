@@ -12,10 +12,8 @@ COPY packages/typescript-config/package.json ./packages/typescript-config/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter web... --frozen-lockfile --ignore-scripts
 
 FROM deps AS build
-ARG VITE_AUTH_PROVIDER=better-auth
 ARG VITE_NEST_API_URL
 ARG VITE_SYNC_PROJECTION_ENABLED=false
-ENV VITE_AUTH_PROVIDER=$VITE_AUTH_PROVIDER
 ENV VITE_NEST_API_URL=$VITE_NEST_API_URL
 ENV VITE_SYNC_PROJECTION_ENABLED=$VITE_SYNC_PROJECTION_ENABLED
 COPY . .

@@ -39,9 +39,9 @@ Nest reads the client token from `X-Forwarded-Authorization` (or `Authorization`
 locally). Never trust client-supplied identity headers. Generate gateway routes
 from Nest OpenAPI instead of maintaining a second hand-written API surface.
 
-## Client authentication port
+## Client authentication service
 
-Create `apps/web/src/services/auth/` with `AuthPort`, `AuthSnapshot`, and
+Create `apps/web/src/services/auth/` with `AuthService`, `AuthSnapshot`, and
 `AuthUser`; wrap the SDK in `apps/web/src/lib/firebase/`. Adapters live in
 `services/auth/better-auth/` and `services/auth/firebase/`. Select one at startup
 with `VITE_AUTH_PROVIDER`; never silently fall back to a weaker provider.
@@ -105,10 +105,10 @@ Parity requirements:
 - [x] Quarantine stale Markdown with non-authoritative headers; fix active links.
 - [ ] Inventory auth calls, Better Auth features, public/SSR/SSE routes, and IDs.
 
-### 1. Provider-neutral client port
+### 1. Provider-neutral client auth service
 
-- [x] Add port, Better Auth adapter, selection factory, and contract tests.
-- [ ] Move remaining device-session/GitHub/settings calls behind the port;
+- [x] Add `AuthService`, Better Auth adapter, selection factory, and contract tests.
+- [ ] Move remaining device-session/GitHub/settings calls behind `AuthService`;
       sign-in/up/logout/sync/waitlist and auth-route gating are done.
 - [x] Add Firebase adapter/config tests using fakes or the Auth Emulator.
       Register `VITE_AUTH_PROVIDER` and public Firebase config in Turbo build env
