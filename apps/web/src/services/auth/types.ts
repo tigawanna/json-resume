@@ -1,3 +1,5 @@
+import { authErrorMessage } from "./errors/firebase-message";
+
 export const authProviders = ["firebase"] as const;
 
 export type AuthProvider = (typeof authProviders)[number];
@@ -100,9 +102,13 @@ export function normalizeAuthError({
   if (error instanceof AuthError) return error;
   if (typeof error === "object" && error !== null) {
     const code = "code" in error && typeof error.code === "string" ? error.code : "AUTH_ERROR";
-    const message =
-      "message" in error && typeof error.message === "string" ? error.message : fallback;
-    return new AuthError({ code, message, cause: error });
+    const rawMessage =
+      "message" in error && typeof error.message === "string" ? error.message : undefined;
+    return new AuthError({
+      code,
+      message: authErrorMessage({ code, message: rawMessage, fallback }),
+      cause: error,
+    });
   }
   return new AuthError({ code: "AUTH_ERROR", message: fallback, cause: error });
 }

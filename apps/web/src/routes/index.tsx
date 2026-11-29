@@ -10,6 +10,8 @@ const description =
   "A free résumé builder for developers. Keep your history as structured JSON, tailor it to a posting, and export an ATS-friendly PDF.";
 
 export const Route = createFileRoute("/")({
+  // Prerendered at build time for SEO; the rest of the app is client-only.
+  ssr: true,
   component: LandingPage,
   head: () => ({
     meta: [

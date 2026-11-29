@@ -25,11 +25,14 @@ const searchparams = z.object({
 });
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
+  // Needed so the prerenderer can render a shell for the opted-in static pages.
+  // All other routes inherit `defaultSsr: false` and stay client-only.
+  ssr: true,
   server: {
     middleware: [createMiddleware().server(evlogErrorHandler)],
   },
   beforeLoad: async ({ context }) => {
-    const viewer = await context.queryClient.ensureQueryData(viewerqueryOptions);
+    const viewer = await context.queryClient.query(viewerqueryOptions);
     return { viewer: viewer.data };
   },
   head: () => ({

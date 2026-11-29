@@ -19,6 +19,7 @@ import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-pas
 import { Route as AuthGithubRouteImport } from './routes/auth/github'
 import { Route as AuthSignupRouteImport } from './routes/auth/signup'
 import { Route as PrivacyIndexRouteImport } from './routes/privacy/index'
+import { Route as SpaShellIndexRouteImport } from './routes/spa-shell/index'
 import { Route as TermsIndexRouteImport } from './routes/terms/index'
 import { Route as TestIndexRouteImport } from './routes/test/index'
 import { Route as WaitlistIndexRouteImport } from './routes/waitlist/index'
@@ -115,6 +116,11 @@ const AuthSignupRoute = AuthSignupRouteImport.update({
 const PrivacyIndexRoute = PrivacyIndexRouteImport.update({
   id: '/privacy/',
   path: '/privacy/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpaShellIndexRoute = SpaShellIndexRouteImport.update({
+  id: '/spa-shell/',
+  path: '/spa-shell/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsIndexRoute = TermsIndexRouteImport.update({
@@ -391,6 +397,7 @@ export interface FileRoutesByFullPath {
   '/auth/signup': typeof AuthSignupRoute
   '/auth/': typeof AuthIndexRoute
   '/privacy/': typeof PrivacyIndexRoute
+  '/spa-shell/': typeof SpaShellIndexRoute
   '/terms/': typeof TermsIndexRoute
   '/test/': typeof TestIndexRoute
   '/waitlist/': typeof WaitlistIndexRoute
@@ -449,6 +456,7 @@ export interface FileRoutesByTo {
   '/auth/signup': typeof AuthSignupRoute
   '/auth': typeof AuthIndexRoute
   '/privacy': typeof PrivacyIndexRoute
+  '/spa-shell': typeof SpaShellIndexRoute
   '/terms': typeof TermsIndexRoute
   '/test': typeof TestIndexRoute
   '/waitlist': typeof WaitlistIndexRoute
@@ -510,6 +518,7 @@ export interface FileRoutesById {
   '/auth/signup': typeof AuthSignupRoute
   '/auth/': typeof AuthIndexRoute
   '/privacy/': typeof PrivacyIndexRoute
+  '/spa-shell/': typeof SpaShellIndexRoute
   '/terms/': typeof TermsIndexRoute
   '/test/': typeof TestIndexRoute
   '/waitlist/': typeof WaitlistIndexRoute
@@ -571,6 +580,7 @@ export interface FileRouteTypes {
     | '/auth/signup'
     | '/auth/'
     | '/privacy/'
+    | '/spa-shell/'
     | '/terms/'
     | '/test/'
     | '/waitlist/'
@@ -629,6 +639,7 @@ export interface FileRouteTypes {
     | '/auth/signup'
     | '/auth'
     | '/privacy'
+    | '/spa-shell'
     | '/terms'
     | '/test'
     | '/waitlist'
@@ -689,6 +700,7 @@ export interface FileRouteTypes {
     | '/auth/signup'
     | '/auth/'
     | '/privacy/'
+    | '/spa-shell/'
     | '/terms/'
     | '/test/'
     | '/waitlist/'
@@ -744,6 +756,7 @@ export interface RootRouteChildren {
   DashboardLayoutRoute: typeof DashboardLayoutRouteWithChildren
   AuthLayoutRoute: typeof AuthLayoutRouteWithChildren
   PrivacyIndexRoute: typeof PrivacyIndexRoute
+  SpaShellIndexRoute: typeof SpaShellIndexRoute
   TermsIndexRoute: typeof TermsIndexRoute
   TestIndexRoute: typeof TestIndexRoute
   WaitlistIndexRoute: typeof WaitlistIndexRoute
@@ -821,6 +834,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy/'
       preLoaderRoute: typeof PrivacyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/spa-shell/': {
+      id: '/spa-shell/'
+      path: '/spa-shell'
+      fullPath: '/spa-shell/'
+      preLoaderRoute: typeof SpaShellIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms/': {
@@ -1289,6 +1309,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardLayoutRoute: DashboardLayoutRouteWithChildren,
   AuthLayoutRoute: AuthLayoutRouteWithChildren,
   PrivacyIndexRoute: PrivacyIndexRoute,
+  SpaShellIndexRoute: SpaShellIndexRoute,
   TermsIndexRoute: TermsIndexRoute,
   TestIndexRoute: TestIndexRoute,
   WaitlistIndexRoute: WaitlistIndexRoute,

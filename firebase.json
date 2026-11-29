@@ -4,14 +4,23 @@
     "providers": {
       "emailPassword": true,
       "googleSignIn": {
-        "oAuthBrandDisplayName": "Agentic JSON Resume"
+        "oAuthBrandDisplayName": "Cravfted"
       }
     }
+  },
+  "hosting": {
+    "public": "apps/web/.output/public",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [{ "source": "**", "destination": "/spa-shell/index.html" }]
   },
   "emulators": {
     "auth": {
       "host": "127.0.0.1",
       "port": 9099
+    },
+    "hosting": {
+      "host": "127.0.0.1",
+      "port": 5000
     },
     "ui": {
       "enabled": true,

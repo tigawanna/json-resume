@@ -38,7 +38,6 @@ export function SignupComponent() {
   return (
     <div>
       <AuthFormHeader
-        eyebrow="Get started"
         title="Create an account"
         description="Free to start. Your résumé stays here until you're ready to sync."
       />
@@ -49,7 +48,7 @@ export function SignupComponent() {
         onGithub={() => githubMutation.mutate()}
       />
 
-      <div className="text-muted-foreground my-6 flex items-center gap-3 text-xs">
+      <div className="text-muted-foreground my-8 flex items-center gap-3 text-xs">
         <span className="bg-border h-px flex-1" />
         or
         <span className="bg-border h-px flex-1" />
@@ -62,9 +61,9 @@ export function SignupComponent() {
           e.stopPropagation();
           void form.handleSubmit();
         }}
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-6"
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <form.AppField
             name="firstName"
             validators={{ onChange: z.string().min(1, "First name is required") }}
@@ -165,7 +164,7 @@ export function SignupComponent() {
         </Link>
         .
       </p>
-      <p className="mt-6 text-center text-sm">
+      <p className="mt-8 text-center text-sm">
         <span className="text-muted-foreground">Already have an account? </span>
         <Link
           to="/auth"

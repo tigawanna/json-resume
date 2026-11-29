@@ -20,9 +20,10 @@ function asTemplateId(value: string): TemplateId {
 }
 
 export const Route = createFileRoute("/r/$publicId/")({
+  ssr: false,
   component: PublicResumePage,
   loader: async ({ context, params }) => {
-    return context.queryClient.ensureQueryData(publicResumeQueryOptions(params.publicId));
+    return context.queryClient.query(publicResumeQueryOptions(params.publicId));
   },
   head: ({ loaderData }) => ({
     meta: [

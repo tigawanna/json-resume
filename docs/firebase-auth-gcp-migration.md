@@ -79,7 +79,10 @@ Console toggles, emulator commands, environment values and verified emulator
 behavior live in [Firebase Auth setup (web)](web/firebase-auth-setup.md). Keep
 that runbook authoritative for configuration; this document owns migration
 sequencing only. A `firebase deploy --only auth` attempt fails with "Failed to
-authenticate" until the CLI is logged in.
+authenticate" until the CLI is logged in, and that command cannot target the
+emulator at all. Static web hosting (required rewrite rules and emulator deploy
+behavior) is in [Firebase Hosting (web)](web/firebase-hosting.md); it is separate
+from this auth migration.
 
 Nest on `localhost:5040` remains required for `/api/credits`; it is unrelated to
 Firebase session switching and is untouched by this configuration pass.

@@ -1,4 +1,4 @@
-import { clientEnv } from "@/lib/env/client-env";
+// import { clientEnv } from "@/lib/env/client-env";
 import { createFirebaseAuthGateway } from "@/lib/firebase/auth";
 import { firebaseConfig } from "@/lib/firebase/config";
 import { createFirebaseAdapter } from "./firebase/adapter";
@@ -6,7 +6,7 @@ import { createFirebaseAdapter } from "./firebase/adapter";
 export const authService = createFirebaseAdapter({
   gateway: createFirebaseAuthGateway({
     config: firebaseConfig,
-    emulatorHost: clientEnv.VITE_FIREBASE_AUTH_EMULATOR_HOST,
+    // emulatorHost: clientEnv.VITE_FIREBASE_AUTH_EMULATOR_HOST,
   }),
 });
 
