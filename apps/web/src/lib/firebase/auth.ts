@@ -3,6 +3,8 @@ import {
   type Auth,
   GithubAuthProvider,
   GoogleAuthProvider,
+  applyActionCode,
+  confirmPasswordReset,
   connectAuthEmulator,
   createUserWithEmailAndPassword,
   deleteUser,
@@ -10,12 +12,14 @@ import {
   getIdToken,
   getIdTokenResult,
   onIdTokenChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
   updateProfile,
 } from "@firebase/auth";
-import type { FirebaseConfig } from "./config";
+import { type FirebaseConfig, authActionUrl } from "./config";
 
 export type FirebaseIdentity = {
   uid: string;
@@ -45,6 +49,11 @@ export interface FirebaseAuthGateway {
     name: string;
   }): Promise<FirebaseSession>;
   signInWithOAuth(input: { provider: "github" | "google" }): Promise<FirebaseSession>;
+  requestPasswordReset(input: { email: string; continueUrl?: string }): Promise<void>;
+  confirmPasswordReset(input: { oobCode: string; newPassword: string }): Promise<void>;
+  sendEmailVerification(input?: { continueUrl?: string }): Promise<void>;
+  applyEmailVerification(input: { oobCode: string }): Promise<void>;
+  reloadUser(): Promise<FirebaseSession | null>;
   getIdToken(input: { forceRefresh: boolean }): Promise<string | null>;
   refreshClaims(): Promise<FirebaseSession | null>;
   signOut(): Promise<void>;
@@ -118,6 +127,33 @@ export function createFirebaseAuthGateway({
         provider === "github" ? new GithubAuthProvider() : new GoogleAuthProvider();
       const credential = await signInWithPopup(auth(), authProvider);
       return readSession({ user: credential.user });
+    },
+    async requestPasswordReset(input) {
+      await sendPasswordResetEmail(auth(), input.email, {
+        url: input.continueUrl ?? authActionUrl(),
+        handleCodeInApp: false,
+      });
+    },
+    async confirmPasswordReset(input) {
+      await confirmPasswordReset(auth(), input.oobCode, input.newPassword);
+    },
+    async sendEmailVerification(input = {}) {
+      const user = auth().currentUser;
+      if (!user) throw new Error("No authenticated user");
+      await sendEmailVerification(user, {
+        url: input.continueUrl ?? authActionUrl(),
+        handleCodeInApp: false,
+      });
+    },
+    async applyEmailVerification(input) {
+      await applyActionCode(auth(), input.oobCode);
+    },
+    async reloadUser() {
+      const user = auth().currentUser;
+      if (!user) return null;
+      await user.reload();
+      await getIdToken(user, true);
+      return readSession({ user });
     },
     async getIdToken({ forceRefresh }) {
       const user = auth().currentUser;

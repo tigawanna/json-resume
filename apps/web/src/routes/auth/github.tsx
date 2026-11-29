@@ -1,15 +1,15 @@
 import { ResponsiveGenericToolbar } from "@/components/navigation/ResponsiveGenericToolbar";
 import { githubAuthMutationOptions } from "@/data-access-layer/github/auth";
 import { queryKeyPrefixes } from "@/data-access-layer/query-keys";
+import { sanitizeReturnTo } from "@/services/auth/return-to";
 import { AppConfig } from "@/utils/system";
 import { useMutation } from "@tanstack/react-query";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { GithubIcon } from "lucide-react";
 import { z } from "zod";
 
 const searchparams = z.object({
   returnTo: z.string().default("/"),
-  useAnotherAccount: z.boolean().default(false).optional(),
 });
 
 export const Route = createFileRoute("/auth/github")({
@@ -19,11 +19,10 @@ export const Route = createFileRoute("/auth/github")({
   async beforeLoad(ctx) {
     const viewer = ctx.context?.viewer;
     const returnTo = ctx.search?.returnTo ?? "/";
-    const useAnotherAccount = ctx.search?.useAnotherAccount ?? false;
     const hasGithubToken = !!ctx.context?.queryClient.getQueryData<string>([
       queryKeyPrefixes.githubAccessToken,
     ]);
-    if (viewer?.user && hasGithubToken && !useAnotherAccount) {
+    if (viewer?.user && hasGithubToken) {
       throw redirect({ to: returnTo });
     }
   },
@@ -38,13 +37,20 @@ export const Route = createFileRoute("/auth/github")({
 });
 
 function RouteComponent() {
-  const mutation = useMutation(githubAuthMutationOptions);
   const { returnTo } = Route.useSearch();
+  const destination = sanitizeReturnTo({ value: returnTo });
+  const router = useRouter();
+  const navigate = useNavigate({ from: "/auth/github" });
+  const mutation = useMutation({
+    ...githubAuthMutationOptions,
+    async onSuccess() {
+      await router.invalidate();
+      void navigate({ to: destination, search: { returnTo: destination } });
+    },
+  });
 
   const handleGitHubSignin = () => {
-    mutation.mutate({
-      callbackURL: new URL(returnTo, window.location.origin).toString(),
-    });
+    mutation.mutate({ callbackURL: returnTo });
   };
 
   return (

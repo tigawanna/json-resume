@@ -73,6 +73,17 @@ Parity requirements:
 - Clear both web QueryClient instances and all identity-scoped caches/local sync
   state on account changes. Add `Authorization` to AI SSE CORS.
 
+## Firebase Auth setup
+
+Console toggles, emulator commands, environment values and verified emulator
+behavior live in [Firebase Auth setup (web)](web/firebase-auth-setup.md). Keep
+that runbook authoritative for configuration; this document owns migration
+sequencing only. A `firebase deploy --only auth` attempt fails with "Failed to
+authenticate" until the CLI is logged in.
+
+Nest on `localhost:5040` remains required for `/api/credits`; it is unrelated to
+Firebase session switching and is untouched by this configuration pass.
+
 ## Server identity and claims
 
 - Verify the original ID token with `verifyIdToken`. Use `checkRevoked` only on
@@ -169,7 +180,8 @@ Admin listing/detail, entitlements, bans, and credit grants are planned in
 
 ## Inputs required before staging
 
-- Firebase project ID/web config, providers, and GitHub OAuth callback.
+- Firebase project ID/web config, provider toggles and OAuth callbacks (see
+  [Firebase Auth setup (web)](web/firebase-auth-setup.md)).
 - GCP project, region, domain, and deployment service account/ADC setup.
 - Secret Manager names and least-privilege runtime/gateway/scheduler accounts.
 - Existing-user migration choice and entitlement/revocation freshness policy.

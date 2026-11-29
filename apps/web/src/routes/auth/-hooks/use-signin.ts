@@ -49,5 +49,16 @@ export function useSignin() {
     },
   });
 
-  return { mutation, githubMutation, search: { returnTo, callbackURL } };
+  const googleMutation = useMutation({
+    mutationFn: () => authService.signInWithOAuth({ provider: "google", returnTo: destination }),
+    onSuccess: (result) => finishLogin({ result }),
+    onError: (error: unknown) => {
+      toast.error("Google sign-in failed", {
+        description: error instanceof Error ? error.message : "Unknown error",
+        duration: 10_000,
+      });
+    },
+  });
+
+  return { mutation, googleMutation, githubMutation, search: { returnTo, callbackURL } };
 }

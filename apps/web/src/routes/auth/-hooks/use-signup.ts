@@ -30,6 +30,14 @@ export function useSignup() {
       }),
     async onSuccess(result: AuthResult) {
       toast.success("Signed up", { description: `Welcome ${result.user?.name ?? "there"}` });
+      try {
+        await authService.sendEmailVerification();
+        toast.info("Check your inbox to verify your email");
+      } catch (error: unknown) {
+        toast.error("Could not send the verification email", {
+          description: error instanceof Error ? error.message : "Unknown error",
+        });
+      }
       await router.invalidate();
       await qc.fetchQuery(viewerqueryOptions);
       void navigate({ to: destination });
@@ -61,5 +69,24 @@ export function useSignup() {
     },
   });
 
-  return { mutation, githubMutation, destination };
+  const googleMutation = useMutation({
+    mutationFn: () => authService.signInWithOAuth({ provider: "google", returnTo: destination }),
+    async onSuccess(result: AuthResult) {
+      if (result.redirectUrl) {
+        window.location.href = result.redirectUrl;
+        return;
+      }
+      await router.invalidate();
+      await qc.fetchQuery(viewerqueryOptions);
+      void navigate({ to: destination });
+    },
+    onError(error: unknown) {
+      toast.error("Google sign-up failed", {
+        description: error instanceof Error ? error.message : "Unknown error",
+        duration: 10_000,
+      });
+    },
+  });
+
+  return { mutation, googleMutation, githubMutation, destination };
 }

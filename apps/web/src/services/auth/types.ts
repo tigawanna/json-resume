@@ -1,4 +1,4 @@
-export const authProviders = ["better-auth", "firebase"] as const;
+export const authProviders = ["firebase"] as const;
 
 export type AuthProvider = (typeof authProviders)[number];
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
@@ -53,6 +53,11 @@ export interface AuthService {
   signInWithPassword(input: PasswordInput): Promise<AuthResult>;
   signUpWithPassword(input: SignupInput): Promise<AuthResult>;
   signInWithOAuth(input: OAuthInput): Promise<AuthResult>;
+  requestPasswordReset(input: { email: string }): Promise<void>;
+  confirmPasswordReset(input: { oobCode: string; newPassword: string }): Promise<void>;
+  sendEmailVerification(): Promise<void>;
+  applyEmailVerification(input: { oobCode: string }): Promise<void>;
+  reloadUser(): Promise<void>;
   signOut(): Promise<void>;
   getIdToken(input?: { forceRefresh?: boolean }): Promise<string | null>;
   refreshClaims(): Promise<void>;

@@ -22,6 +22,8 @@ for implementation work. Files under `do-not-reference/` are historical only.
 
 - [Firebase Auth + GCP migration](firebase-auth-gcp-migration.md) — cross-repo
   auth, entitlement, gateway, and deployment plan.
+- [Firebase Auth setup (web)](web/firebase-auth-setup.md) — dev emulator and
+  production Console/env configuration for Email/Password, Google and GitHub.
 - [Cloud Run staging](nestjs/cloud-run-staging.md) — target runbook; Pulumi sections
   remain pending `apps/gcp`.
 

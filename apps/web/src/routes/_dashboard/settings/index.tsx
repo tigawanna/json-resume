@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useViewer } from "@/data-access-layer/auth/viewer";
-import { authClient } from "@/lib/better-auth/client";
+import { authService } from "@/services/auth";
 import { unwrapUnknownError } from "@/utils/errors";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -36,10 +36,7 @@ function SettingsPage() {
   const deleteAccountMutation = useMutation({
     mutationFn: async () => {
       if (!viewer.user?.id) throw new Error("User ID not found");
-      const result = await authClient.deleteUser({
-        callbackURL: new URL("/", window.location.origin).toString(),
-      });
-      if (result.error) throw new Error("Failed to delete account");
+      await authService.deleteAccount();
     },
     onSuccess() {
       toast.success("Account deleted successfully");
