@@ -1,35 +1,37 @@
-import { apiOrigin } from "@/lib/env/client-env";
+import { authService } from "@/services/auth";
 
-const TOKEN_URL = `${apiOrigin}/api/auth/token`;
-
-let cached: { token: string; expiresAtMs: number } | null = null;
+let cached: { userId: string; token: string; expiresAtMs: number } | null = null;
 
 function payloadExpMs({ token }: { token: string }): number | null {
-  const segment = token.split(".")[1];
-  if (!segment) return null;
-  const padded = segment.replace(/-/g, "+").replace(/_/g, "/");
-  const payload: unknown = JSON.parse(atob(padded));
-  if (payload === null || typeof payload !== "object" || !("exp" in payload)) return null;
-  if (typeof payload.exp !== "number") return null;
-  return payload.exp * 1000;
+  try {
+    const segment = token.split(".")[1];
+    if (!segment) return null;
+    const padded = segment.replace(/-/g, "+").replace(/_/g, "/");
+    const payload: unknown = JSON.parse(atob(padded));
+    if (payload === null || typeof payload !== "object" || !("exp" in payload)) return null;
+    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
 }
 
-/**
- * Short-lived access token from Better Auth (`GET /api/auth/token`). Cached
- * until a minute before `exp` so sync bursts reuse one JWT.
- */
+/** Provider-neutral sync token, cached only for the current authenticated user. */
 export async function getSyncAccessToken(): Promise<string | null> {
-  if (cached && cached.expiresAtMs - 60_000 > Date.now()) return cached.token;
+  const userId = authService.getSnapshot().user?.id;
+  if (!userId) {
+    cached = null;
+    return null;
+  }
+  if (cached?.userId === userId && cached.expiresAtMs - 60_000 > Date.now()) return cached.token;
 
-  const response = await fetch(TOKEN_URL, { credentials: "include" });
-  if (!response.ok) return null;
-  const body: unknown = await response.json();
-  if (body === null || typeof body !== "object" || !("token" in body)) return null;
-  if (typeof body.token !== "string") return null;
-
-  const expiresAtMs = payloadExpMs({ token: body.token }) ?? Date.now() + 14 * 60_000;
-  cached = { token: body.token, expiresAtMs };
-  return body.token;
+  const token = await authService.getIdToken();
+  if (!token) {
+    cached = null;
+    return null;
+  }
+  const expiresAtMs = payloadExpMs({ token }) ?? Date.now() + 60_000;
+  cached = { userId, token, expiresAtMs };
+  return token;
 }
 
 export async function syncAuthHeaders({ extra }: { extra?: HeadersInit } = {}): Promise<Headers> {

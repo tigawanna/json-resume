@@ -1,0 +1,115 @@
+import type { FirebaseAuthEvent, FirebaseAuthGateway } from "@/lib/firebase/auth";
+import { type AuthPort, type AuthSnapshot, normalizeAuthError, signedOutSnapshot } from "../port";
+import { firebaseLoadingSnapshot, firebaseResult, firebaseSessionSnapshot } from "./snapshot";
+
+export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGateway }): AuthPort {
+  const listeners = new Set<(snapshot: AuthSnapshot) => void>();
+  const serverSnapshot = firebaseLoadingSnapshot();
+  let snapshot = serverSnapshot;
+  let listening = false;
+  let eventVersion = 0;
+
+  const emit = (next: AuthSnapshot) => {
+    snapshot = next;
+    for (const listener of listeners) listener(next);
+  };
+
+  const applyEvent = ({ session, error }: FirebaseAuthEvent) => {
+    if (error) {
+      emit({
+        ...snapshot,
+        error: normalizeAuthError({ error, fallback: "Could not load your Firebase session" }),
+      });
+      return;
+    }
+    emit(firebaseSessionSnapshot({ session }));
+  };
+
+  const hydrate = async () => {
+    const version = ++eventVersion;
+    try {
+      const session = await gateway.getCurrentSession();
+      if (version === eventVersion) applyEvent({ session, error: null });
+    } catch (error: unknown) {
+      if (version === eventVersion) applyEvent({ session: null, error });
+    }
+  };
+
+  return {
+    provider: "firebase",
+    getSnapshot: () => snapshot,
+    getServerSnapshot: () => serverSnapshot,
+    observe({ onChange }) {
+      listeners.add(onChange);
+      if (!listening) {
+        listening = true;
+        gateway.observe({
+          onChange: (event) => {
+            eventVersion += 1;
+            applyEvent(event);
+          },
+        });
+      }
+      void hydrate();
+      return () => listeners.delete(onChange);
+    },
+    async signInWithPassword(input) {
+      try {
+        const session = await gateway.signInWithPassword(input);
+        emit(firebaseSessionSnapshot({ session }));
+        return firebaseResult({ snapshot });
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not sign in" });
+      }
+    },
+    async signUpWithPassword(input) {
+      try {
+        const session = await gateway.signUpWithPassword(input);
+        emit(firebaseSessionSnapshot({ session }));
+        return firebaseResult({ snapshot });
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not sign up" });
+      }
+    },
+    async signInWithOAuth(input) {
+      try {
+        const session = await gateway.signInWithOAuth({ provider: input.provider });
+        emit(firebaseSessionSnapshot({ session }));
+        return firebaseResult({ snapshot });
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not sign in with OAuth" });
+      }
+    },
+    async signOut() {
+      try {
+        await gateway.signOut();
+        emit(signedOutSnapshot({ provider: "firebase" }));
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not sign out" });
+      }
+    },
+    async getIdToken({ forceRefresh = false } = {}) {
+      try {
+        return await gateway.getIdToken({ forceRefresh });
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not retrieve an ID token" });
+      }
+    },
+    async refreshClaims() {
+      try {
+        const session = await gateway.refreshClaims();
+        emit(firebaseSessionSnapshot({ session }));
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not refresh claims" });
+      }
+    },
+    async deleteAccount() {
+      try {
+        await gateway.deleteAccount();
+        emit(signedOutSnapshot({ provider: "firebase" }));
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not delete your account" });
+      }
+    },
+  };
+}

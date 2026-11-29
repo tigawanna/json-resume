@@ -1,5 +1,9 @@
 # Agentic Resume Tooling Handoff
 
+> **Partially historical:** the server-only files and oRPC routes listed below
+> have moved to `apps/nest`. Use current code and
+> `docs/firebase-auth-gcp-migration.md`; do not recreate deleted web server files.
+
 This folder is the shared server-only tool layer for agentic resume workflows.
 
 The current implementation exposes these read-only, Drizzle-backed tools through oRPC and OpenAPI-compatible HTTP routes:
@@ -11,7 +15,7 @@ The current implementation exposes these read-only, Drizzle-backed tools through
 - `list_jobs` (search/paging, with the résumés targeting each job)
 - `get_job` (full posting text; by `jobId`, or by `resumeId` remotely)
 
-Résumé documents are assembled from each résumé's `layout` column (see `todos/resume-editor.md`). There are no server write tools: résumé edits happen in the browser's local collections and sync to the server as events, so a server-side write would bypass the event log.
+Résumé documents are assembled in the browser's local collections and sync to the server as events. There are no server write tools: a server-side write would bypass the event log.
 
 Do not duplicate the query logic for future work. Add thin adapters that validate input, authenticate the caller, and call the functions in `resume-tools.server.ts`, or go through the typed server-side oRPC client when you already have a trusted user id.
 

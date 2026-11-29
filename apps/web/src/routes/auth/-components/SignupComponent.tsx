@@ -1,22 +1,12 @@
-import { viewerqueryOptions } from "@/data-access-layer/auth/viewer";
-import { authClient, frontendCallbackUrl } from "@/lib/better-auth/client";
 import { useAppForm } from "@/lib/tanstack/form";
 import { formOptions } from "@tanstack/react-form";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Github } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { useSignup, type SignupUserPayload } from "../-hooks/use-signup";
 import { AuthBrandPanel, AuthLocalKicker } from "./AuthBrandPanel";
-
-type SignupUserPayload = {
-  name: string;
-  email: string;
-  password: string;
-  passwordConfirm: string;
-  image: string | undefined;
-};
 
 const formOpts = formOptions({
   defaultValues: {
@@ -29,63 +19,17 @@ const formOpts = formOptions({
 });
 
 export function SignupComponent() {
-  const { returnTo } = useSearch({ from: "/auth/signup" });
   const [showPassword, setShowPassword] = useState(false);
-  const qc = useQueryClient();
-  const router = useRouter();
-  const navigate = useNavigate();
-
-  const mutation = useMutation({
-    mutationFn: async (data: SignupUserPayload) => {
-      const result = await authClient.signUp.email({
-        email: data.email,
-        password: data.password,
-        name: data.name,
-        image: data.image,
-      });
-      if (result.error) throw result.error;
-      return result.data;
-    },
-    async onSuccess(data) {
-      toast.success("Signed up", {
-        description: `Welcome ${data?.user?.name}`,
-      });
-      await router.invalidate();
-      await qc.fetchQuery(viewerqueryOptions);
-      void navigate({ to: returnTo ?? "/dashboard" });
-    },
-    onError(error) {
-      toast.error("Something went wrong", {
-        description: error instanceof Error ? error.message : "Unknown error",
-        duration: 10_000,
-      });
-    },
-  });
-
-  const githubMutation = useMutation({
-    mutationFn: async () => {
-      await authClient.signIn.social({
-        provider: "github",
-        callbackURL: frontendCallbackUrl({ callbackURL: returnTo ?? "/dashboard" }),
-      });
-    },
-    onError: async (error: unknown) => {
-      toast.error("GitHub sign-up failed", {
-        description: error instanceof Error ? error.message : "Unknown error",
-        duration: 10_000,
-      });
-    },
-  });
+  const { mutation, githubMutation, destination } = useSignup();
 
   const form = useAppForm({
     ...formOpts,
     onSubmit: async ({ value }) => {
-      const formData = value as SignupUserPayload;
-      if (formData.password !== formData.passwordConfirm) {
+      if (value.password !== value.passwordConfirm) {
         throw new Error("Passwords don't match");
       }
       try {
-        await mutation.mutateAsync(formData);
+        await mutation.mutateAsync(value);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         toast.error("Something went wrong", { description: message, position: "top-center" });
@@ -206,7 +150,7 @@ export function SignupComponent() {
           <span className="text-muted-foreground">Already have an account?</span>
           <Link
             to="/auth"
-            search={{ returnTo: returnTo ?? "/" }}
+            search={{ returnTo: destination }}
             className="link link-primary font-semibold"
           >
             Sign in to sync

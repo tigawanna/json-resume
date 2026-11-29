@@ -35,30 +35,35 @@ export const Route = createFileRoute("/dashboard")({
 Define `queryOptions` and call `useSuspenseQuery` in the component. Mutations stay inline. Auth and viewer are the only queries that get custom hooks. Invalidate with `meta.invalidates`, not a manual `invalidateQueries` inside `onSuccess`.
 
 ```ts
-export const itemsQueryOptions = queryOptions({
-  queryKey: ["items"],
-  queryFn: async () => {
-    const res = await honoClient.api.items.$get();
-    if (!res.ok) throw new Error((await res.json()).error.message);
-    return res.json();
-  },
+import { creditsControllerRead, waitlistControllerJoin } from "@/services/nest/client";
+
+export const walletQueryOptions = queryOptions({
+  queryKey: ["wallet"],
+  queryFn: () => creditsControllerRead<true>(),
 });
 
 const mutation = useMutation({
-  mutationFn: async (data: { name: string }) => {
-    const res = await honoClient.api.items.$post({ json: data });
-    if (!res.ok) throw new Error((await res.json()).error.message);
-    return res.json();
-  },
+  mutationFn: (input: {
+    email: string;
+    name?: string;
+    source: "landing" | "waitlist-page" | "dashboard";
+    website?: string;
+  }) =>
+    waitlistControllerJoin({
+      body: { ...input, website: input.website ?? "", consent: true },
+    }),
   onSuccess() {
     toast.success("Saved");
   },
   onError(err: unknown) {
     toast.error("Failed to save", { description: unwrapUnknownError(err).message });
   },
-  meta: { invalidates: [["items"]] },
+  meta: { invalidates: [["waitlist"]] },
 });
 ```
+
+The generated Nest client throws `ResponseError`; do not use the legacy Hono
+`res.ok` / `res.json()` shape or add a second product API client.
 
 `catch` bindings and mutation `onError` take `unknown`. Do not use `any`.
 
@@ -87,4 +92,4 @@ A single ternary is fine. For more than three outcomes, or any nested ternary, u
 
 ## Legacy server code
 
-Do not add `createServerFn`, `src/routes/api/*`, or `*.server.ts` data access. Load the `hono-api` skill and migrate the piece you touch. TanStack Start import protection still applies to leftover server functions: `*.server.*` stays off the client, helpers used outside `createServerFn().handler` belong in `createServerOnlyFn` / `createIsomorphicFn`, and `getRequest` / `setResponseHeaders` run only on the server.
+Do not add `createServerFn`, `src/routes/api/*`, or `*.server.ts` data access. Product API work belongs in `apps/nest`; load `nest-app`. Use `hono-api` only for an explicitly requested legacy `apps/api` migration. TanStack Start import protection still applies to leftover server functions: `*.server.*` stays off the client, helpers used outside `createServerFn().handler` belong in `createServerOnlyFn` / `createIsomorphicFn`, and `getRequest` / `setResponseHeaders` run only on the server.

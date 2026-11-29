@@ -2,7 +2,7 @@ import {
   joinWaitlistMutationOptions,
   type WaitlistSource,
 } from "@/data-access-layer/waitlist/waitlist-query-options";
-import { authClient } from "@/lib/better-auth/client";
+import { useAuth } from "@/services/auth/use-auth";
 import { useAppForm } from "@/lib/tanstack/form";
 import { formOptions } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
@@ -32,7 +32,7 @@ const formOpts = formOptions({ defaultValues });
 export function WaitlistJoinForm({ source }: { source: WaitlistSource }) {
   const [joined, setJoined] = useState(false);
   const websiteRef = useRef<HTMLInputElement>(null);
-  const session = authClient.useSession();
+  const auth = useAuth();
 
   const joinMutation = useMutation({
     ...joinWaitlistMutationOptions,
@@ -59,7 +59,7 @@ export function WaitlistJoinForm({ source }: { source: WaitlistSource }) {
   });
 
   // Prefill the email for a signed-in visitor.
-  const sessionEmail = session.data?.user?.email;
+  const sessionEmail = auth.user?.email;
   useEffect(() => {
     if (!sessionEmail) return;
     const current = form.getFieldValue("email");
