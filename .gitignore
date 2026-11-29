@@ -34,6 +34,10 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Firebase emulator
+firebase-debug.log*
+.firebase/
+
 # Misc
 .DS_Store
 *.pem

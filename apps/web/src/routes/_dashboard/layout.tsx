@@ -17,6 +17,7 @@ import {
   dashboard_admin_routes,
   getDashboardPrimaryRoutes,
 } from "./-components/dashboard_routes";
+import { UnverifiedEmailBanner } from "./-components/UnverifiedEmailBanner";
 
 export const Route = createFileRoute("/_dashboard")({
   ssr: false,
@@ -53,6 +54,7 @@ function DashboardShell() {
 
   return (
     <EventSourcedDbProvider fallback={<RouterPendingComponent height="h-dvh" />}>
+      <UnverifiedEmailBanner />
       <DashboardLayout
         sidebarRoutes={primaryRoutes}
         sidebarLabel="Menu"

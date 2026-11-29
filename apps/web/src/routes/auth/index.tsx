@@ -1,14 +1,12 @@
-import { Footer } from "@/components/navigation/Footer";
-import { ResponsiveGenericToolbar } from "@/components/navigation/ResponsiveGenericToolbar";
 import { AppConfig } from "@/utils/system";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
+import { AuthSplitShell } from "./-components/AuthSplitShell";
 import { SigninComponent } from "./-components/SigninComponent";
 
 const searchparams = z.object({
   returnTo: z.string().default("/"),
   callbackURL: z.string().optional(),
-  useAnotherAccount: z.boolean().default(false).optional(),
 });
 export const Route = createFileRoute("/auth/")({
   ssr: false,
@@ -17,8 +15,7 @@ export const Route = createFileRoute("/auth/")({
   async beforeLoad(ctx) {
     const viewer = ctx.context?.viewer;
     const returnTo = ctx.search?.returnTo ?? "/";
-    const useAnotherAccount = ctx.search?.useAnotherAccount ?? false;
-    if (viewer?.user && !useAnotherAccount) {
+    if (viewer?.user) {
       throw redirect({ to: returnTo });
     }
   },
@@ -34,13 +31,8 @@ export const Route = createFileRoute("/auth/")({
 
 function SigninPage() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center">
-      <ResponsiveGenericToolbar>
-        <div className="flex min-h-screen flex-col">
-          <SigninComponent />
-        </div>
-        <Footer />
-      </ResponsiveGenericToolbar>
-    </div>
+    <AuthSplitShell>
+      <SigninComponent />
+    </AuthSplitShell>
   );
 }

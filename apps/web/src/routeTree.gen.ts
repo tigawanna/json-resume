@@ -14,6 +14,8 @@ import { Route as DashboardLayoutRouteImport } from './routes/_dashboard/layout'
 import { Route as AuthLayoutRouteImport } from './routes/auth/layout'
 import { Route as DashboardDashboardRouteImport } from './routes/_dashboard/dashboard'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
+import { Route as AuthActionRouteImport } from './routes/auth/action'
+import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as AuthGithubRouteImport } from './routes/auth/github'
 import { Route as AuthSignupRouteImport } from './routes/auth/signup'
 import { Route as PrivacyIndexRouteImport } from './routes/privacy/index'
@@ -88,6 +90,16 @@ const DashboardDashboardRoute = DashboardDashboardRouteImport.update({
 const AuthIndexRoute = AuthIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthLayoutRoute,
+} as any)
+const AuthActionRoute = AuthActionRouteImport.update({
+  id: '/action',
+  path: '/action',
+  getParentRoute: () => AuthLayoutRoute,
+} as any)
+const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => AuthLayoutRoute,
 } as any)
 const AuthGithubRoute = AuthGithubRouteImport.update({
@@ -373,6 +385,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthLayoutRouteWithChildren
   '/dashboard': typeof DashboardDashboardRoute
+  '/auth/action': typeof AuthActionRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/github': typeof AuthGithubRoute
   '/auth/signup': typeof AuthSignupRoute
   '/auth/': typeof AuthIndexRoute
@@ -429,6 +443,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardDashboardRoute
+  '/auth/action': typeof AuthActionRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/github': typeof AuthGithubRoute
   '/auth/signup': typeof AuthSignupRoute
   '/auth': typeof AuthIndexRoute
@@ -488,6 +504,8 @@ export interface FileRoutesById {
   '/_dashboard': typeof DashboardLayoutRouteWithChildren
   '/auth': typeof AuthLayoutRouteWithChildren
   '/_dashboard/dashboard': typeof DashboardDashboardRoute
+  '/auth/action': typeof AuthActionRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/github': typeof AuthGithubRoute
   '/auth/signup': typeof AuthSignupRoute
   '/auth/': typeof AuthIndexRoute
@@ -547,6 +565,8 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/dashboard'
+    | '/auth/action'
+    | '/auth/forgot-password'
     | '/auth/github'
     | '/auth/signup'
     | '/auth/'
@@ -603,6 +623,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/dashboard'
+    | '/auth/action'
+    | '/auth/forgot-password'
     | '/auth/github'
     | '/auth/signup'
     | '/auth'
@@ -661,6 +683,8 @@ export interface FileRouteTypes {
     | '/_dashboard'
     | '/auth'
     | '/_dashboard/dashboard'
+    | '/auth/action'
+    | '/auth/forgot-password'
     | '/auth/github'
     | '/auth/signup'
     | '/auth/'
@@ -762,6 +786,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/auth/'
       preLoaderRoute: typeof AuthIndexRouteImport
+      parentRoute: typeof AuthLayoutRoute
+    }
+    '/auth/action': {
+      id: '/auth/action'
+      path: '/action'
+      fullPath: '/auth/action'
+      preLoaderRoute: typeof AuthActionRouteImport
+      parentRoute: typeof AuthLayoutRoute
+    }
+    '/auth/forgot-password': {
+      id: '/auth/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/auth/forgot-password'
+      preLoaderRoute: typeof AuthForgotPasswordRouteImport
       parentRoute: typeof AuthLayoutRoute
     }
     '/auth/github': {
@@ -1227,12 +1265,16 @@ const DashboardLayoutRouteWithChildren = DashboardLayoutRoute._addFileChildren(
 )
 
 interface AuthLayoutRouteChildren {
+  AuthActionRoute: typeof AuthActionRoute
+  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthGithubRoute: typeof AuthGithubRoute
   AuthSignupRoute: typeof AuthSignupRoute
   AuthIndexRoute: typeof AuthIndexRoute
 }
 
 const AuthLayoutRouteChildren: AuthLayoutRouteChildren = {
+  AuthActionRoute: AuthActionRoute,
+  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthGithubRoute: AuthGithubRoute,
   AuthSignupRoute: AuthSignupRoute,
   AuthIndexRoute: AuthIndexRoute,

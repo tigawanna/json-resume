@@ -15,7 +15,6 @@ export const queryKeyPrefixes = {
   links: "links",
   summaries: "summaries",
   resumeAiChat: "resume-ai-chat",
-  deviceSessions: "deviceSessions",
   ghAccessToken: "ghAccessToken",
   github: "github",
   pinnedProjects: "pinned-projects",

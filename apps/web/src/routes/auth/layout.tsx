@@ -7,7 +7,7 @@ export const Route = createFileRoute("/auth")({
 
 function AuthLayout() {
   return (
-    <div className="from-primary/20 via-accent/10 to-primary/50 min-h-screen w-full bg-linear-to-br">
+    <div className="bg-base-100 min-h-screen w-full">
       <Outlet />
     </div>
   );

@@ -41,6 +41,11 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
     }
   };
 
+  const reload = async () => {
+    const session = await gateway.reloadUser();
+    emit(firebaseSessionSnapshot({ session }));
+  };
+
   const auth: AuthService = {
     provider: "firebase",
     getSnapshot: () => snapshot,
@@ -84,6 +89,42 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
         return firebaseResult({ snapshot });
       } catch (error: unknown) {
         throw normalizeAuthError({ error, fallback: "Could not sign in with OAuth" });
+      }
+    },
+    async requestPasswordReset(input) {
+      try {
+        await gateway.requestPasswordReset(input);
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not send the reset email" });
+      }
+    },
+    async confirmPasswordReset(input) {
+      try {
+        await gateway.confirmPasswordReset(input);
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not reset your password" });
+      }
+    },
+    async sendEmailVerification() {
+      try {
+        await gateway.sendEmailVerification();
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not send the verification email" });
+      }
+    },
+    async applyEmailVerification(input) {
+      try {
+        await gateway.applyEmailVerification(input);
+        await reload();
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not verify your email" });
+      }
+    },
+    async reloadUser() {
+      try {
+        await reload();
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not refresh your session" });
       }
     },
     async signOut() {

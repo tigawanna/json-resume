@@ -22,7 +22,7 @@ import {
 import { RouterPendingComponent } from "@/lib/tanstack/router/RouterPendingComponent";
 import { useViewer } from "@/data-access-layer/auth/viewer";
 import { useEventSourcedDb } from "@/data-access-layer/event-sourced/provider";
-import { authClient } from "@/lib/better-auth/client";
+import { authService } from "@/services/auth";
 import { unwrapUnknownError } from "@/utils/errors";
 import { eq, useLiveQuery } from "@tanstack/react-db";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -296,15 +296,16 @@ function GitHubConnectButton() {
   const handleConnect = async () => {
     setIsPending(true);
     try {
-      await authClient.signIn.social({
+      await authService.signInWithOAuth({
         provider: "github",
-        callbackURL: window.location.href,
+        returnTo: window.location.pathname,
       });
-    } catch (error) {
-      console.error("GitHub login error:", error);
+      toast.success("GitHub connected");
+    } catch (error: unknown) {
       toast.error("Failed to connect GitHub", {
         description: unwrapUnknownError(error).message,
       });
+    } finally {
       setIsPending(false);
     }
   };

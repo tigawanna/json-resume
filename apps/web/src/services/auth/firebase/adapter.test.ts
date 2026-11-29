@@ -26,6 +26,11 @@ function createGateway() {
     signInWithPassword: vi.fn(async () => session),
     signUpWithPassword: vi.fn(async () => session),
     signInWithOAuth: vi.fn(async () => session),
+    requestPasswordReset: vi.fn(async () => undefined),
+    confirmPasswordReset: vi.fn(async () => undefined),
+    sendEmailVerification: vi.fn(async () => undefined),
+    applyEmailVerification: vi.fn(async () => undefined),
+    reloadUser: vi.fn(async () => session),
     getIdToken: vi.fn(async () => "firebase-id-token"),
     refreshClaims: vi.fn(async () => session),
     signOut: vi.fn(async () => undefined),
@@ -66,6 +71,44 @@ describe("Firebase adapter", () => {
     expect(adapter.getSnapshot().status).toBe("unauthenticated");
     expect(onChange).toHaveBeenCalled();
     unsubscribe();
+  });
+
+  it("forwards Google sign-in to the gateway", async () => {
+    const { gateway } = createGateway();
+    const adapter = createFirebaseAdapter({ gateway });
+    await adapter.signInWithOAuth({ provider: "google", returnTo: "/dashboard" });
+
+    expect(gateway.signInWithOAuth).toHaveBeenCalledWith({ provider: "google" });
+    expect(adapter.getSnapshot().status).toBe("authenticated");
+  });
+
+  it("forwards password reset and email verification", async () => {
+    const { gateway } = createGateway();
+    const adapter = createFirebaseAdapter({ gateway });
+    await adapter.requestPasswordReset({ email: "person@example.com" });
+    await adapter.confirmPasswordReset({ oobCode: "code", newPassword: "new-secret" });
+    await adapter.sendEmailVerification();
+
+    expect(gateway.requestPasswordReset).toHaveBeenCalledWith({ email: "person@example.com" });
+    expect(gateway.confirmPasswordReset).toHaveBeenCalledWith({
+      oobCode: "code",
+      newPassword: "new-secret",
+    });
+    expect(gateway.sendEmailVerification).toHaveBeenCalledWith();
+  });
+
+  it("refreshes the snapshot after applying a verification code", async () => {
+    const { gateway } = createGateway();
+    gateway.reloadUser.mockResolvedValueOnce({
+      ...session,
+      user: { ...session.user, emailVerified: true },
+    });
+    const adapter = createFirebaseAdapter({ gateway });
+    await adapter.applyEmailVerification({ oobCode: "verify-code" });
+
+    expect(gateway.applyEmailVerification).toHaveBeenCalledWith({ oobCode: "verify-code" });
+    expect(gateway.reloadUser).toHaveBeenCalled();
+    expect(adapter.getSnapshot().user?.emailVerified).toBe(true);
   });
 
   it("normalizes Firebase errors", async () => {

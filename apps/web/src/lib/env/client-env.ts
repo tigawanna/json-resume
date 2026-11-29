@@ -16,6 +16,8 @@ const envSchema = z.object({
   VITE_CREDITS_ENABLED: z.enum(["true"]).optional(),
   /** Desktop builds keep local, un-metered use. */
   VITE_DESKTOP: z.enum(["true"]).optional(),
+  /** `host:port` of a local Firebase Auth emulator. Unset uses the live service. */
+  VITE_FIREBASE_AUTH_EMULATOR_HOST: z.string().trim().min(1).optional(),
 });
 
 // Each key must be a direct `import.meta.env.VITE_*` read. Vite only inlines
@@ -27,6 +29,7 @@ const raw = {
   VITE_SYNC_PROJECTION_ENABLED: import.meta.env.VITE_SYNC_PROJECTION_ENABLED,
   VITE_CREDITS_ENABLED: import.meta.env.VITE_CREDITS_ENABLED,
   VITE_DESKTOP: import.meta.env.VITE_DESKTOP,
+  VITE_FIREBASE_AUTH_EMULATOR_HOST: import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_HOST,
 };
 
 const { success, error, data } = envSchema.safeParse(raw);

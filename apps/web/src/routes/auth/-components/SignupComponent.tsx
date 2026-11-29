@@ -1,162 +1,180 @@
 import { useAppForm } from "@/lib/tanstack/form";
 import { formOptions } from "@tanstack/react-form";
 import { Link } from "@tanstack/react-router";
-import { Github } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { z } from "zod";
-import { useSignup, type SignupUserPayload } from "../-hooks/use-signup";
-import { AuthBrandPanel, AuthLocalKicker } from "./AuthBrandPanel";
+import { useSignup } from "../-hooks/use-signup";
+import { AuthFormHeader } from "./AuthFormHeader";
+import { OAuthButtons } from "./OAuthButtons";
 
 const formOpts = formOptions({
   defaultValues: {
-    name: "",
+    firstName: "",
+    lastName: "",
     email: "",
     password: "",
     passwordConfirm: "",
-    image: undefined,
-  } satisfies SignupUserPayload,
+  },
 });
 
 export function SignupComponent() {
   const [showPassword, setShowPassword] = useState(false);
-  const { mutation, githubMutation, destination } = useSignup();
+  const { mutation, googleMutation, githubMutation, destination } = useSignup();
 
   const form = useAppForm({
     ...formOpts,
-    onSubmit: async ({ value }) => {
-      if (value.password !== value.passwordConfirm) {
-        throw new Error("Passwords don't match");
-      }
-      try {
-        await mutation.mutateAsync(value);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        toast.error("Something went wrong", { description: message, position: "top-center" });
-      }
+    onSubmit: ({ value }) => {
+      mutation.mutate({
+        name: `${value.firstName} ${value.lastName}`.trim(),
+        email: value.email,
+        password: value.password,
+        passwordConfirm: value.passwordConfirm,
+        image: undefined,
+      });
     },
   });
 
   return (
-    <div className="flex h-full w-full items-center justify-evenly gap-2 p-5">
-      <AuthBrandPanel
-        kicker="This computer"
-        caption="Create an account when you want the same library on other devices."
+    <div>
+      <AuthFormHeader
+        eyebrow="Get started"
+        title="Create an account"
+        description="Free to start. Your résumé stays here until you're ready to sync."
       />
+
+      <OAuthButtons
+        pending={mutation.isPending || googleMutation.isPending || githubMutation.isPending}
+        onGoogle={() => googleMutation.mutate()}
+        onGithub={() => githubMutation.mutate()}
+      />
+
+      <div className="text-muted-foreground my-6 flex items-center gap-3 text-xs">
+        <span className="bg-border h-px flex-1" />
+        or
+        <span className="bg-border h-px flex-1" />
+      </div>
+
       <form
         autoComplete="on"
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
-
           void form.handleSubmit();
         }}
-        className="bg-card/40 border-border/50 flex h-full w-[90%] flex-col items-center justify-center gap-6 rounded-lg border p-[2%] shadow-sm md:w-[70%] lg:w-[40%]"
+        className="flex flex-col gap-5"
       >
-        <div className="flex h-full w-full flex-col items-center justify-center gap-4">
-          <AuthLocalKicker label="This computer · local until sync" />
-          <h1 className="text-foreground text-4xl font-bold">Sign up</h1>
-
+        <div className="grid gap-4 sm:grid-cols-2">
           <form.AppField
-            name="name"
-            validators={{
-              onChange: z.string().min(1, "Name is required"),
-            }}
+            name="firstName"
+            validators={{ onChange: z.string().min(1, "First name is required") }}
           >
             {(field) => (
-              <field.TextField label="Username" name="username" autoComplete="username" />
+              <field.TextField label="First name" autoComplete="given-name" placeholder="Ada" />
             )}
           </form.AppField>
-
           <form.AppField
-            name="email"
-            validators={{
-              onChange: z.email("Invalid email address"),
-            }}
-          >
-            {(field) => <field.EmailField autoComplete="section-signup email" inputMode="email" />}
-          </form.AppField>
-
-          <form.AppField
-            name="password"
-            validators={{
-              onChange: z.string().min(8, "Password must be at least 8 characters"),
-            }}
+            name="lastName"
+            validators={{ onChange: z.string().min(1, "Last name is required") }}
           >
             {(field) => (
-              <field.PasswordField
-                label="Password"
-                showPassword={showPassword}
-                autoComplete="section-signup new-password"
+              <field.TextField
+                label="Last name"
+                autoComplete="family-name"
+                placeholder="Lovelace"
               />
             )}
           </form.AppField>
-
-          <form.AppField
-            name="passwordConfirm"
-            validators={{
-              onChange: z.string().min(8, "Password must be at least 8 characters"),
-              onChangeListenTo: ["password"],
-            }}
-          >
-            {(field) => (
-              <field.PasswordField
-                label="Confirm password"
-                showPassword={showPassword}
-                autoComplete="section-signup new-password"
-              />
-            )}
-          </form.AppField>
-
-          <div className="w-full">
-            <div className="flex w-full items-center justify-center gap-3">
-              <label htmlFor="showPassword" className="text-sm">
-                Show password
-              </label>
-              <input
-                type="checkbox"
-                id="showPassword"
-                name="showPassword"
-                autoComplete="off"
-                className="checkbox-primary checkbox ring-primary ring-1"
-                checked={showPassword}
-                onChange={() => setShowPassword(!showPassword)}
-              />
-            </div>
-          </div>
         </div>
+
+        <form.AppField name="email" validators={{ onChange: z.email("Invalid email address") }}>
+          {(field) => (
+            <field.EmailField
+              autoComplete="email"
+              inputMode="email"
+              placeholder="you@example.com"
+            />
+          )}
+        </form.AppField>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            data-test="toggle-signup-password-visibility"
+            aria-pressed={showPassword}
+            onClick={() => setShowPassword((value) => !value)}
+            className="text-muted-foreground hover:text-primary inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+          >
+            {showPassword ? (
+              <EyeOff className="size-3.5" aria-hidden />
+            ) : (
+              <Eye className="size-3.5" aria-hidden />
+            )}
+            {showPassword ? "Hide passwords" : "Show passwords"}
+          </button>
+        </div>
+
+        <form.AppField
+          name="password"
+          validators={{ onChange: z.string().min(8, "Password must be at least 8 characters") }}
+        >
+          {(field) => (
+            <field.PasswordField
+              label="Password"
+              showPassword={showPassword}
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+            />
+          )}
+        </form.AppField>
+
+        <form.AppField
+          name="passwordConfirm"
+          validators={{
+            onChange: ({ value, fieldApi }) => {
+              if (value.length < 8) return "Password must be at least 8 characters";
+              if (value !== fieldApi.form.state.values.password) return "Passwords don't match";
+              return undefined;
+            },
+            onChangeListenTo: ["password"],
+          }}
+        >
+          {(field) => (
+            <field.PasswordField
+              label="Confirm password"
+              showPassword={showPassword}
+              autoComplete="new-password"
+              placeholder="Repeat your password"
+            />
+          )}
+        </form.AppField>
 
         <form.AppForm>
-          <form.SubmitButton label="Create an account to sync" className="w-full" />
+          <form.SubmitButton label="Create an account" className="w-full" size="lg" />
         </form.AppForm>
-
-        <div className="flex w-full items-center gap-3">
-          <div className="via-border h-px flex-1 bg-linear-to-r from-transparent to-transparent" />
-          <span className="text-muted-foreground text-xs font-medium">OR</span>
-          <div className="via-border h-px flex-1 bg-linear-to-r from-transparent to-transparent" />
-        </div>
-
-        <button
-          type="button"
-          disabled={githubMutation.isPending || mutation.isPending}
-          onClick={() => githubMutation.mutate()}
-          className="btn bg-primary/20 text-foreground w-full gap-2"
-        >
-          <Github className="size-5" />
-          <span className="font-semibold">Continue with GitHub</span>
-        </button>
-
-        <div className="flex items-center justify-center gap-1 text-sm">
-          <span className="text-muted-foreground">Already have an account?</span>
-          <Link
-            to="/auth"
-            search={{ returnTo: destination }}
-            className="link link-primary font-semibold"
-          >
-            Sign in to sync
-          </Link>
-        </div>
       </form>
+
+      <p className="text-muted-foreground mt-4 text-center text-xs leading-relaxed">
+        By signing up, you agree to our{" "}
+        <Link to="/privacy" className="link link-primary">
+          Privacy policy
+        </Link>{" "}
+        and{" "}
+        <Link to="/terms" className="link link-primary">
+          Terms of service
+        </Link>
+        .
+      </p>
+      <p className="mt-6 text-center text-sm">
+        <span className="text-muted-foreground">Already have an account? </span>
+        <Link
+          to="/auth"
+          search={{ returnTo: destination }}
+          className="link link-primary font-semibold"
+        >
+          Log in
+        </Link>
+      </p>
     </div>
   );
 }
