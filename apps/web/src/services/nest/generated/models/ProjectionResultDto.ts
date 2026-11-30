@@ -10,4 +10,11 @@ export type ProjectionResultDto = {
    * @type integer
    */
   projected: number;
+  /**
+   * @minimum 0
+   * @maximum 9007199254740991
+   * @type integer
+   */
+  pending: number;
+  drained: boolean;
 };

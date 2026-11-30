@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
   getAuth: vi.fn(),
@@ -69,5 +69,9 @@ describe("Firebase claim refresh", () => {
     await expect(gateway.refreshClaims()).resolves.toBeNull();
     expect(mocks.getIdToken).not.toHaveBeenCalled();
     expect(mocks.getIdTokenResult).not.toHaveBeenCalled();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 });

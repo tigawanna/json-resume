@@ -25,6 +25,14 @@ export type AdminEventListResponseDto = {
     clientId: string;
     serverTimestamp: number;
     projectedAt: number | null;
+    /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     * @type integer
+     */
+    projectionAttempts: number;
+    projectionFailedAt: number | null;
+    projectionError: string | null;
     userId: string;
     userEmail: string;
   }[];

@@ -79,10 +79,10 @@ Store `POSTGRES_URL`, transitional `BETTER_AUTH_SECRET`, GitHub OAuth pair, and
 Observe pair in Secret Manager via files/stdin; grant only required secret access.
 
 Cloud Run uses ADC for Firebase Admin; do not mount a service-account JSON key.
-The env schema accepts `AUTH_PROVIDER` and `FIREBASE_PROJECT_ID`, but Nest still
-mounts Better Auth until the bearer adapter lands. Keep `AUTH_PROVIDER` and
-`VITE_AUTH_PROVIDER` aligned during canary, never silently fall back, and do not
-cut over while the server adapter is missing.
+`AUTH_PROVIDER=firebase` selects the Nest bearer verifier and identity mapping;
+Better Auth stays mounted for rollback. Keep client/server provider selection
+aligned during canary and never silently fall back. Do not cut over until
+Gateway-forwarded identity verification and staging proof are complete.
 
 | Runtime                  | Values                                                                                                                                                                           |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -6,9 +6,11 @@ import {
   waitlistControllerClaim,
   waitlistControllerJoin,
 } from "@/services/nest/client";
-import type {
-  AdminWaitlistControllerFindAllResponses,
-  AdminWaitlistControllerStatsResponses,
+import {
+  ClaimResponseDto,
+  JoinedResponseDto,
+  type AdminWaitlistControllerFindAllResponses,
+  type AdminWaitlistControllerStatsResponses,
 } from "@/services/nest/generated/models";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
@@ -25,7 +27,11 @@ export type JoinWaitlistInput = {
 export const ADMIN_WAITLIST_EXPORT_URL = `${NEST_API_ORIGIN}/api/admin/waitlist/export`;
 
 /** Public join. The API returns the same body for new and existing emails. */
-export const joinWaitlistMutationOptions = mutationOptions({
+export const joinWaitlistMutationOptions = mutationOptions<
+  JoinedResponseDto,
+  unknown,
+  JoinWaitlistInput
+>({
   mutationKey: ["waitlist", "join"],
   mutationFn: (input: JoinWaitlistInput) =>
     waitlistControllerJoin({
@@ -46,7 +52,7 @@ export const joinWaitlistMutationOptions = mutationOptions({
  * Idempotent claim: links the signed-in account to an existing waitlist entry
  * with the same email. Failures are non-fatal; callers should stay silent.
  */
-export const claimWaitlistMutationOptions = mutationOptions({
+export const claimWaitlistMutationOptions = mutationOptions<ClaimResponseDto, unknown, void>({
   mutationKey: ["waitlist", "claim"],
   mutationFn: () => waitlistControllerClaim(),
   meta: {

@@ -26,13 +26,7 @@ export class EntitlementsService {
   }
 
   /** Idempotently grant the waitlist promotion. Call inside the waitlist transaction. */
-  async grantWaitlistPremium({
-    tx,
-    userId,
-  }: {
-    tx: EntitlementExecutor;
-    userId: string;
-  }) {
+  async grantWaitlistPremium({ tx, userId }: { tx: EntitlementExecutor; userId: string }) {
     const active = await tx
       .select({ id: userEntitlement.id })
       .from(userEntitlement)

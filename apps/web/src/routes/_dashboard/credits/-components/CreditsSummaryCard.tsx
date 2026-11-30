@@ -9,7 +9,13 @@ import { Link } from "@tanstack/react-router";
 import { CalendarClock, Coins, Gift, LockKeyhole } from "lucide-react";
 
 /** Live wallet for Premium; explicit locked states never mount its query. */
-export function CreditsSummaryCard({ access, userId }: { access: CreditsAccess; userId: string | null }) {
+export function CreditsSummaryCard({
+  access,
+  userId,
+}: {
+  access: CreditsAccess;
+  userId: string | null;
+}) {
   const auth = useAuth();
 
   return (
@@ -69,9 +75,15 @@ function LockedSummary({ access, waitlisted }: { access: CreditsAccess; waitlist
     <div className="flex flex-col items-start gap-2" data-test="credits-summary-locked">
       <LockKeyhole className="size-5 text-muted-foreground" />
       <p className="text-sm font-medium">Premium only</p>
-      <p className="max-w-lg text-sm text-muted-foreground">{lockedMessage({ access, waitlisted })}</p>
+      <p className="max-w-lg text-sm text-muted-foreground">
+        {lockedMessage({ access, waitlisted })}
+      </p>
       {access === "anonymous" ? (
-        <Link className="text-sm text-primary underline" to="/auth" search={{ returnTo: "/credits" }}>
+        <Link
+          className="text-sm text-primary underline"
+          to="/auth"
+          search={{ returnTo: "/credits" }}
+        >
           Sign in
         </Link>
       ) : null}
@@ -79,9 +91,16 @@ function LockedSummary({ access, waitlisted }: { access: CreditsAccess; waitlist
   );
 }
 
-function lockedMessage({ access, waitlisted }: { access: CreditsAccess; waitlisted: boolean }): string {
+function lockedMessage({
+  access,
+  waitlisted,
+}: {
+  access: CreditsAccess;
+  waitlisted: boolean;
+}): string {
   if (access === "loading") return "Checking your premium access…";
   if (access === "anonymous") return "Sign in to view your authoritative wallet and reset date.";
-  if (waitlisted) return "Your waitlist activation is pending. Wallet details appear when Pro is active.";
+  if (waitlisted)
+    return "Your waitlist activation is pending. Wallet details appear when Pro is active.";
   return "Join the waitlist below to activate promotional Pro access and your credit wallet.";
 }

@@ -74,7 +74,7 @@ describe("ensureResumeCredit", () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
-  it.each(["loading", "anonymous"] as const)(
+  it.each(["loading", "unauthenticated"] as const)(
     "allows local-only writes without an RPC for %s sessions",
     async (status) => {
       mocks.enabled = true;

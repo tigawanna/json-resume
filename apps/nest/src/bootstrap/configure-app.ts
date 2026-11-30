@@ -7,11 +7,7 @@ import { AuthService } from "@thallesp/nestjs-better-auth";
 import { cleanupOpenApiDoc, ZodSerializerInterceptor, ZodValidationPipe } from "nestjs-zod";
 import { AUTH_BASE_PATH, type Auth } from "../auth/better-auth/create-auth.js";
 import type { AppEnv } from "../config/env.schema.js";
-import {
-  API_GLOBAL_PREFIX,
-  joinOriginPath,
-  pathAfterGlobalPrefix,
-} from "./api-prefix.js";
+import { API_GLOBAL_PREFIX, joinOriginPath, pathAfterGlobalPrefix } from "./api-prefix.js";
 import { mergeAuthOpenApi } from "./merge-auth-openapi.js";
 
 export async function configureApp({ app }: { app: NestNodeApplication }) {

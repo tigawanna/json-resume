@@ -55,7 +55,12 @@ export function creditLedgerQueryOptions(
   input: CreditLedgerFilters & { userId: string | null; enabled: boolean },
 ) {
   return queryOptions({
-    queryKey: ["credits", "viewer", input] satisfies [CreditsKey, "viewer", ...unknown[]],
+    queryKey: [
+      "credits",
+      "viewer",
+      input.userId,
+      { page: input.page, perPage: input.perPage },
+    ] satisfies [CreditsKey, "viewer", string | null, ...unknown[]],
     enabled: input.enabled && input.userId !== null,
     queryFn: () =>
       creditsControllerLedger<true>({

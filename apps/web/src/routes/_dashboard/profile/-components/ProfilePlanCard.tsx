@@ -37,13 +37,13 @@ export function ProfilePlanCard({ auth, plan }: { auth: AuthSnapshot; plan: stri
         <ProfileRow
           icon={KeyRound}
           label="Premium source"
-          value={formatPremiumSource(auth.claims.premium?.source ?? null)}
+          value={formatPremiumSource({ source: auth.claims.premium?.source ?? null })}
         />
         <ProfileRow icon={Layers3} label="Premium tier" value={auth.claims.premium?.tier ?? "—"} />
         <ProfileRow
           icon={Mailbox}
           label="Waitlist"
-          value={auth.claims.waitlist ? (premium ? "Joined · Pro active" : "Joined · pending") : "Not joined"}
+          value={waitlistLabel({ waitlisted: auth.claims.waitlist, premium })}
         />
         <ProfileRow
           icon={Coins}
@@ -86,7 +86,17 @@ function readCreditsState({ auth }: { auth: AuthSnapshot }): string {
   return "Premium required";
 }
 
-function formatPremiumSource(source: "waitlist" | "purchase" | "admin" | null): string {
+function waitlistLabel({ waitlisted, premium }: { waitlisted: boolean; premium: boolean }): string {
+  if (!waitlisted) return "Not joined";
+  if (premium) return "Joined · Pro active";
+  return "Joined · pending";
+}
+
+function formatPremiumSource({
+  source,
+}: {
+  source: "waitlist" | "purchase" | "admin" | null;
+}): string {
   if (source === "waitlist") return "Waitlist";
   if (source === "purchase") return "Purchase";
   if (source === "admin") return "Admin";

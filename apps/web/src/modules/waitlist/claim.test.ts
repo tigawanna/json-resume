@@ -2,7 +2,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { AuthSnapshot, defaultAuthClaims, signedOutSnapshot } from "@/services/auth/types";
 import { shouldClaimWaitlist } from "./claim";
 
-function snapshot({ waitlist = false, premium = false }: { waitlist?: boolean; premium?: boolean } = {}): AuthSnapshot {
+function snapshot({
+  waitlist = false,
+  premium = false,
+}: { waitlist?: boolean; premium?: boolean } = {}): AuthSnapshot {
   return {
     ...signedOutSnapshot({ provider: "firebase" }),
     status: "authenticated",
@@ -27,8 +30,12 @@ describe("automatic waitlist claim", () => {
   });
 
   it("skips accounts already projected as waitlisted or premium", () => {
-    expect(shouldClaimWaitlist({ snapshot: snapshot({ waitlist: true }), userId: "user-1" })).toBe(false);
-    expect(shouldClaimWaitlist({ snapshot: snapshot({ premium: true }), userId: "user-1" })).toBe(false);
+    expect(shouldClaimWaitlist({ snapshot: snapshot({ waitlist: true }), userId: "user-1" })).toBe(
+      false,
+    );
+    expect(shouldClaimWaitlist({ snapshot: snapshot({ premium: true }), userId: "user-1" })).toBe(
+      false,
+    );
   });
 
   it("skips loading, anonymous, and missing-user states", () => {
@@ -40,7 +47,10 @@ describe("automatic waitlist claim", () => {
       }),
     ).toBe(false);
     expect(
-      shouldClaimWaitlist({ snapshot: signedOutSnapshot({ provider: "firebase" }), userId: "user-1" }),
+      shouldClaimWaitlist({
+        snapshot: signedOutSnapshot({ provider: "firebase" }),
+        userId: "user-1",
+      }),
     ).toBe(false);
   });
 });

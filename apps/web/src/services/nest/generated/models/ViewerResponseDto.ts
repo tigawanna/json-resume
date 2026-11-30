@@ -57,5 +57,5 @@ export type ViewerResponseDto = {
     userAgent: string | null;
     impersonatedBy: string | null;
     activeOrganizationId: string | null;
-  };
+  } | null;
 };

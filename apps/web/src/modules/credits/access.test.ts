@@ -26,13 +26,21 @@ function authenticatedSnapshot({ premium = false }: { premium?: boolean } = {}):
 
 describe("credits access", () => {
   it("classifies loading and anonymous snapshots without granting access", () => {
-    expect(classifyCreditsAccess({ snapshot: { ...signedOutSnapshot({ provider: "firebase" }), status: "loading" } })).toBe("loading");
-    expect(classifyCreditsAccess({ snapshot: signedOutSnapshot({ provider: "firebase" }) })).toBe("anonymous");
+    expect(
+      classifyCreditsAccess({
+        snapshot: { ...signedOutSnapshot({ provider: "firebase" }), status: "loading" },
+      }),
+    ).toBe("loading");
+    expect(classifyCreditsAccess({ snapshot: signedOutSnapshot({ provider: "firebase" }) })).toBe(
+      "anonymous",
+    );
   });
 
   it("classifies signed-in free and premium snapshots", () => {
     expect(classifyCreditsAccess({ snapshot: authenticatedSnapshot() })).toBe("free");
-    expect(classifyCreditsAccess({ snapshot: authenticatedSnapshot({ premium: true }) })).toBe("premium");
+    expect(classifyCreditsAccess({ snapshot: authenticatedSnapshot({ premium: true }) })).toBe(
+      "premium",
+    );
   });
 
   it("requires verified premium entitlement, not premium metadata alone", () => {

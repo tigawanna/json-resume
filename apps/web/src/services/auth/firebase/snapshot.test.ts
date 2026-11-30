@@ -57,7 +57,10 @@ describe("Firebase auth snapshots", () => {
   });
 
   it.each([
-    [{ source: "purchase", tier: null }, { source: "purchase", tier: null }],
+    [
+      { source: "purchase", tier: null },
+      { source: "purchase", tier: null },
+    ],
     [{ source: "admin" }, { source: "admin", tier: null }],
     [null, null],
   ])("normalizes premium metadata %j", (premium, expected) => {

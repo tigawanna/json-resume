@@ -59,7 +59,11 @@ export class CurrentUserResolver {
     return this.resolveBetterAuth({ request });
   }
 
-  private async resolveBetterAuth({ request }: { request: RequestWithUser }): Promise<ResolvedAuth> {
+  private async resolveBetterAuth({
+    request,
+  }: {
+    request: RequestWithUser;
+  }): Promise<ResolvedAuth> {
     try {
       const session = await this.auth.api.getSession({
         headers: requestToFetchHeaders({ request }),

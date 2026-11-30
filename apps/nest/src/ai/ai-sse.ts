@@ -57,14 +57,16 @@ export function sendAiJsonError({
   frontendOrigin,
   message,
   status,
+  code,
 }: {
   response: ServerResponse;
   frontendOrigin: string;
   message: string;
   status: number;
+  code?: string;
 }) {
   setAiCors({ response, frontendOrigin });
   response.statusCode = status;
   response.setHeader("Content-Type", "application/json");
-  response.end(JSON.stringify({ error: message }));
+  response.end(JSON.stringify(code ? { error: message, code } : { error: message }));
 }

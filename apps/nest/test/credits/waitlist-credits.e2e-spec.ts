@@ -1,6 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import { CREDIT_POLICY } from "@repo/isomorphic/credits-policy";
-import { waitlistEntry } from "@repo/db/postgres/schema/credits-schema";
+import { creditWallet, waitlistEntry } from "@repo/db/postgres/schema/credits-schema";
 import { eq } from "drizzle-orm";
 import request from "supertest";
 import type { App } from "supertest/types.js";
@@ -61,6 +61,37 @@ describe("waitlist, credits, and sync", () => {
     expect(wallet?.monthlyBalance).toBe(CREDIT_POLICY.monthlyCredits);
   });
 
+  it("rejects non-premium users before reading or allocating a wallet", async () => {
+    const response = await request(app.getHttpServer())
+      .get("/api/credits")
+      .set("x-mock-user", personas.noRole.id)
+      .expect(403);
+    expect(response.body.code).toBe("PREMIUM_REQUIRED");
+    expect(await walletOf({ db, userId: personas.noRole.id })).toBeUndefined();
+  });
+
+  it("grants the current period once after an earlier zero-allocation wallet", async () => {
+    const periodKey = new Date().toISOString().slice(0, 7);
+    await db.insert(creditWallet).values({
+      userId: personas.noRole.id,
+      monthlyBalance: 0,
+      bonusBalance: 0,
+      monthlyPeriodKey: periodKey,
+    });
+    await request(app.getHttpServer())
+      .post("/api/waitlist")
+      .set("x-mock-user", personas.noRole.id)
+      .send({
+        email: personas.noRole.email,
+        consent: true,
+        source: "dashboard",
+      })
+      .expect(200);
+    expect((await walletOf({ db, userId: personas.noRole.id }))?.monthlyBalance).toBe(
+      CREDIT_POLICY.monthlyCredits,
+    );
+  });
+
   it("answers the same way when the email is already on the list", async () => {
     await request(app.getHttpServer())
       .post("/api/waitlist")
@@ -83,15 +114,6 @@ describe("waitlist, credits, and sync", () => {
       .expect({ claimed: true });
     const wallet = await walletOf({ db, userId: personas.admin.id });
     expect(wallet?.monthlyBalance).toBe(CREDIT_POLICY.monthlyCredits);
-  });
-
-  it("rejects non-premium users before reading or allocating a wallet", async () => {
-    const response = await request(app.getHttpServer())
-      .get("/api/credits")
-      .set("x-mock-user", personas.noRole.id)
-      .expect(403);
-    expect(response.body.code).toBe("PREMIUM_REQUIRED");
-    expect(await walletOf({ db, userId: personas.noRole.id })).toBeUndefined();
   });
 
   it("reports the grant, reset time, and policy from GET /credits", async () => {

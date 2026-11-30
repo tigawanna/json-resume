@@ -1,8 +1,4 @@
-import {
-  authClaimOutbox,
-  authIdentity,
-  userEntitlement,
-} from "../schema/auth-access-schema.ts";
+import { authClaimOutbox, authIdentity, userEntitlement } from "../schema/auth-access-schema.ts";
 import {
   account,
   apikey,

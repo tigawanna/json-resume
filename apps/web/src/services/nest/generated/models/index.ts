@@ -121,6 +121,16 @@ export type {
   AdminEventLogControllerRebuildUserStatus403,
 } from "./AdminEventLogControllerRebuildUser";
 export type {
+  AdminEventLogControllerRequeueFailedBody,
+  AdminEventLogControllerRequeueFailedOptions,
+  AdminEventLogControllerRequeueFailedResponse,
+  AdminEventLogControllerRequeueFailedResponses,
+  AdminEventLogControllerRequeueFailedStatus200,
+  AdminEventLogControllerRequeueFailedStatus400,
+  AdminEventLogControllerRequeueFailedStatus401,
+  AdminEventLogControllerRequeueFailedStatus403,
+} from "./AdminEventLogControllerRequeueFailed";
+export type {
   AdminEventLogControllerRestoreBackupOptions,
   AdminEventLogControllerRestoreBackupPath,
   AdminEventLogControllerRestoreBackupResponse,
@@ -415,6 +425,7 @@ export type {
   CompactionProposalDtoOpsTypeEnumKey,
 } from "./CompactionProposalDto";
 export type { ContactPageDto } from "./ContactPageDto";
+export type { CreateTestUserDto, CreateTestUserDtoRoleEnumKey } from "./CreateTestUserDto";
 export type { CreditLedgerPageDto } from "./CreditLedgerPageDto";
 export type {
   CreditsControllerCheckBody,
@@ -709,6 +720,8 @@ export type { PushResponseDto } from "./PushResponseDto";
 export type { RebuildAllEventLogsResultDto } from "./RebuildAllEventLogsResultDto";
 export type { RebuildEventLogResultDto } from "./RebuildEventLogResultDto";
 export type { RenamePublicResumeDto } from "./RenamePublicResumeDto";
+export type { RequeueFailedDto } from "./RequeueFailedDto";
+export type { RequeueFailedResultDto } from "./RequeueFailedResultDto";
 export type { RestoreEventLogBackupDto } from "./RestoreEventLogBackupDto";
 export type {
   ResumeDetailDto,
@@ -751,6 +764,16 @@ export type {
   SyncControllerPushEventsStatus403,
 } from "./SyncControllerPushEvents";
 export type { TalkPageDto } from "./TalkPageDto";
+export type { TestUserCredentialsDto } from "./TestUserCredentialsDto";
+export type {
+  TestUsersControllerCreateBody,
+  TestUsersControllerCreateOptions,
+  TestUsersControllerCreateResponse,
+  TestUsersControllerCreateResponses,
+  TestUsersControllerCreateStatus200,
+  TestUsersControllerCreateStatus400,
+  TestUsersControllerCreateStatus403,
+} from "./TestUsersControllerCreate";
 export type { TruncateAdminTableDto } from "./TruncateAdminTableDto";
 export type { UnpublishPublicResumeDto } from "./UnpublishPublicResumeDto";
 export type { UpdateAdminRowDto } from "./UpdateAdminRowDto";
@@ -811,6 +834,7 @@ export {
 } from "./AdminWaitlistControllerFindAll";
 export { compactionOutcomeDtoStatusEnum } from "./CompactionOutcomeDto";
 export { compactionProposalDtoOpsTypeEnum } from "./CompactionProposalDto";
+export { createTestUserDtoRoleEnum } from "./CreateTestUserDto";
 export {
   githubControllerSearchRepositoriesArchivedEnum,
   githubControllerSearchRepositoriesForkEnum,

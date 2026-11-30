@@ -35,7 +35,13 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 /** Append-only Premium ledger. Loading, anonymous, and free views never query it. */
-export function CreditsLedgerList({ access, userId }: { access: CreditsAccess; userId: string | null }) {
+export function CreditsLedgerList({
+  access,
+  userId,
+}: {
+  access: CreditsAccess;
+  userId: string | null;
+}) {
   const page = routeApi.useSearch().page ?? 1;
 
   return (
@@ -130,7 +136,9 @@ function LedgerBody({ ledger }: { ledger: CreditLedgerResponse }) {
                   <span className="block text-xs text-muted-foreground">{row.reason}</span>
                 ) : null}
               </TableCell>
-              <TableCell className="font-mono text-sm">{amountLabel(row.amount)}</TableCell>
+              <TableCell className="font-mono text-sm">
+                {amountLabel({ amount: row.amount })}
+              </TableCell>
               <TableCell>
                 <Badge variant={row.bucket === "bonus" ? "secondary" : "outline"}>
                   {row.bucket}
@@ -147,7 +155,7 @@ function LedgerBody({ ledger }: { ledger: CreditLedgerResponse }) {
   );
 }
 
-function amountLabel(amount: number): string {
+function amountLabel({ amount }: { amount: number }): string {
   if (amount === 0) return "0";
   return amount > 0 ? `+${amount}` : `${amount}`;
 }

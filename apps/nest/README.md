@@ -74,7 +74,7 @@ That regenerates `apps/web/src/services/nest/generated/` from the live document 
 
 ## Auth model (short)
 
-Routes are **authenticated by default** (`AppAuthGuard`). Use `@Public()` for anonymous access and `@Roles({ roles: ['admin'] })` for admin. Banned users get 403. Feature gates (`WaitlistGuard`, `CreditsGuard`) run after the session guard.
+Routes are **authenticated by default** (`AppAuthGuard`). Use `@Public()` for anonymous access and `@Roles({ roles: ['admin'] })` for admin. Banned users get 403. `AUTH_PROVIDER=firebase` selects bearer verification and stable identity mapping; Better Auth remains the default for rollback. `PremiumGuard` protects viewer credit routes, and hosted AI checks premium plus the SQL wallet before orchestration.
 
 E2e overrides `MOCK_AUTH` and sends `x-mock-user: <user id>` (role comes from the DB row). Dev-only: `ADMIN_BYPASS_SECRET` + `x-admin` header for a synthetic admin — refused in production.
 

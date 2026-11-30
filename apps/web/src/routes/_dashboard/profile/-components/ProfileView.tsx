@@ -4,8 +4,8 @@ import { useViewer } from "@/data-access-layer/auth/viewer";
 import { useAuth } from "@/services/auth/use-auth";
 import { Link } from "@tanstack/react-router";
 import { BadgeCheck, Calendar, LogOut, Mail, Settings, Sparkles } from "lucide-react";
-import { ProfilePlanCard, profilePlan } from "./ProfilePlanCard";
 import { ProfileGroup, ProfileRow, formatWhen } from "./ProfileFields";
+import { ProfilePlanCard, profilePlan } from "./ProfilePlanCard";
 import { SignedOutProfile } from "./SignedOutProfile";
 
 export function ProfileView() {
@@ -82,7 +82,11 @@ export function ProfileView() {
             label="Email"
             value={user.emailVerified ? "Verified" : "Not verified"}
           />
-          <ProfileRow icon={Calendar} label="Joined" value={formatWhen(user.createdAt)} />
+          <ProfileRow
+            icon={Calendar}
+            label="Joined"
+            value={formatWhen({ value: user.createdAt })}
+          />
         </ProfileGroup>
         <ProfilePlanCard auth={auth} plan={plan} />
       </div>

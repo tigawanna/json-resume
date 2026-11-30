@@ -108,6 +108,7 @@ describe("Firebase adapter", () => {
   it("clears an authenticated session when a token read emits an error", async () => {
     const { gateway, emitEvent } = createGateway();
     const adapter = createFirebaseAdapter({ gateway });
+    const unsubscribe = adapter.observe({ onChange: vi.fn() });
     await adapter.signInWithPassword({ email: "person@example.com", password: "secret" });
 
     emitEvent({ session: null, error: new Error("Token read failed") });
@@ -115,8 +116,9 @@ describe("Firebase adapter", () => {
     expect(adapter.getSnapshot()).toMatchObject({
       status: "unauthenticated",
       user: null,
-      error: { name: "AuthError", message: "Could not load your Firebase session" },
+      error: { name: "AuthError", message: "Token read failed" },
     });
+    unsubscribe();
   });
 
   it("forwards Google sign-in to the gateway", async () => {

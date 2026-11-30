@@ -26,7 +26,7 @@ export class FirebaseAdminService {
   async setCustomClaims({ uid, claims }: { uid: string; claims: AppClaims }) {
     const auth = getAuth(this.app());
     const record = await auth.getUser(uid);
-    const merged = { ...(record.customClaims ?? {}), ...claims };
+    const merged = { ...record.customClaims, ...claims };
     const bytes = Buffer.byteLength(JSON.stringify(merged), "utf8");
     if (bytes > 1_000) {
       throw new Error(`Merged Firebase custom claims exceed 1000 bytes (${bytes})`);

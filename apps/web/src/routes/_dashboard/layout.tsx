@@ -1,19 +1,19 @@
+import { OutOfCreditsDialog } from "@/components/credits/OutOfCreditsDialog";
+import { DashboardLayout } from "@/components/dashoboard-sidebar/DashboardLayout";
+import { FpsCounter } from "@/components/fps-counter/FpsCounter";
+import { useViewer } from "@/data-access-layer/auth/viewer";
+import { EventSourcedDbProvider } from "@/data-access-layer/event-sourced/provider";
+import { claimWaitlistMutationOptions } from "@/data-access-layer/waitlist/waitlist-query-options";
+import { SentryRouterErrorComponent } from "@/lib/sentry/error-boundary";
 import { RouterNotFoundComponent } from "@/lib/tanstack/router/RouterNotFoundComponent";
 import { RouterPendingComponent } from "@/lib/tanstack/router/RouterPendingComponent";
-import { SentryRouterErrorComponent } from "@/lib/sentry/error-boundary";
-import { AppConfig } from "@/utils/system";
-import { createFileRoute } from "@tanstack/react-router";
-import { DashboardLayout } from "@/components/dashoboard-sidebar/DashboardLayout";
-import { EventSourcedDbProvider } from "@/data-access-layer/event-sourced/provider";
-import { useViewer } from "@/data-access-layer/auth/viewer";
-import { claimWaitlistMutationOptions } from "@/data-access-layer/waitlist/waitlist-query-options";
-import { useMutation } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { shouldClaimWaitlist } from "@/modules/waitlist/claim";
 import { authService } from "@/services/auth";
 import { useAuth } from "@/services/auth/use-auth";
-import { shouldClaimWaitlist } from "@/modules/waitlist/claim";
-import { FpsCounter } from "@/components/fps-counter/FpsCounter";
-import { OutOfCreditsDialog } from "@/components/credits/OutOfCreditsDialog";
+import { AppConfig } from "@/utils/system";
+import { useMutation } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { DashboardAssistant } from "./-ai/-components/dashboard-assistant/DashboardAssistant";
 import {
   dashboard_account_routes,
@@ -50,7 +50,12 @@ function DashboardShell() {
   const { mutate: claimWaitlist } = useMutation({
     ...claimWaitlistMutationOptions,
     async onSuccess(result) {
-      if (result.claimed) await authService.refreshClaims();
+      if (!result.claimed) return;
+      try {
+        await authService.refreshClaims();
+      } catch {
+        // Query-meta invalidation still runs; the next dashboard visit can retry.
+      }
     },
     onError(_error: unknown) {
       // Best-effort by design.

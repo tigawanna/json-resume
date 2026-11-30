@@ -9,6 +9,7 @@ export { adminEventLogControllerListBackups } from "./adminEventLogControllerLis
 export { adminEventLogControllerProject } from "./adminEventLogControllerProject";
 export { adminEventLogControllerRebuildAll } from "./adminEventLogControllerRebuildAll";
 export { adminEventLogControllerRebuildUser } from "./adminEventLogControllerRebuildUser";
+export { adminEventLogControllerRequeueFailed } from "./adminEventLogControllerRequeueFailed";
 export { adminEventLogControllerRestoreBackup } from "./adminEventLogControllerRestoreBackup";
 export { adminEventLogControllerSquash } from "./adminEventLogControllerSquash";
 export { adminEventsControllerByCollection } from "./adminEventsControllerByCollection";

@@ -12,7 +12,7 @@ import { client, unwrapResult, resolveThrowOnError, securitySchemes } from "../.
 
 /**
  * `GET /viewer`
- * @summary Read the caller's full Better Auth session
+ * @summary Read the caller's provider-neutral identity
  */
 export function viewerControllerViewer<ThrowOnError extends boolean = true>(
   options: Options<ViewerControllerViewerOptions, ThrowOnError> = {},
@@ -23,7 +23,7 @@ export function viewerControllerViewer<ThrowOnError extends boolean = true>(
     apiClient<ViewerControllerViewerResponses, ThrowOnError>({
       method: "GET",
       url: "/viewer",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer, securitySchemes.cookie],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

@@ -38,9 +38,11 @@ function CreditBalanceCardContent() {
 }
 
 function PremiumCreditBalance({ userId }: { userId: string }) {
-  const { data: wallet, isPending, error } = useQuery(
-    creditWalletQueryOptions({ userId, enabled: true }),
-  );
+  const {
+    data: wallet,
+    isPending,
+    error,
+  } = useQuery(creditWalletQueryOptions({ userId, enabled: true }));
 
   return (
     <Link

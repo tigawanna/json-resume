@@ -22,7 +22,7 @@ export function waitlistControllerClaim<ThrowOnError extends boolean = true>(
     apiClient<WaitlistControllerClaimResponses, ThrowOnError>({
       method: "POST",
       url: "/waitlist/claim",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer, securitySchemes.cookie],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

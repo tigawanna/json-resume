@@ -1,6 +1,10 @@
 import type { INestApplication } from "@nestjs/common";
 import { user } from "@repo/db/postgres/schema/auth-schema";
-import { authClaimOutbox, authIdentity, userEntitlement } from "@repo/db/postgres/schema/auth-access-schema";
+import {
+  authClaimOutbox,
+  authIdentity,
+  userEntitlement,
+} from "@repo/db/postgres/schema/auth-access-schema";
 import { creditWallet } from "@repo/db/postgres/schema/credits-schema";
 import { desc, eq } from "drizzle-orm";
 import request from "supertest";
@@ -87,10 +91,7 @@ describe("Firebase bearer auth and promotional premium", () => {
       .expect(200)
       .expect({ joined: true });
 
-    const [account] = await db
-      .select()
-      .from(user)
-      .where(eq(user.email, identities.waitlist.email));
+    const [account] = await db.select().from(user).where(eq(user.email, identities.waitlist.email));
     expect(account).toBeDefined();
     if (!account) throw new Error("Missing Firebase application user");
     const [entitlement] = await db
@@ -103,7 +104,10 @@ describe("Firebase bearer auth and promotional premium", () => {
       tier: "pro",
       status: "active",
     });
-    const [wallet] = await db.select().from(creditWallet).where(eq(creditWallet.userId, account.id));
+    const [wallet] = await db
+      .select()
+      .from(creditWallet)
+      .where(eq(creditWallet.userId, account.id));
     expect(wallet?.monthlyBalance).toBeGreaterThan(0);
     const [delivery] = await db
       .select()
