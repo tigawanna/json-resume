@@ -10,8 +10,17 @@
   },
   "hosting": {
     "public": "apps/web/.output/public",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-    "rewrites": [{ "source": "**", "destination": "/spa-shell/index.html" }]
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/spa-shell/index.html"
+      }
+    ]
   },
   "emulators": {
     "auth": {
