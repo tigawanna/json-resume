@@ -1,4 +1,3 @@
-import { getApps, initializeApp } from "@firebase/app";
 import {
   type Auth,
   GithubAuthProvider,
@@ -19,6 +18,7 @@ import {
   signOut,
   updateProfile,
 } from "@firebase/auth";
+import { getFirebaseApp } from "./app";
 import { type FirebaseConfig, authActionUrl } from "./config";
 
 export type FirebaseIdentity = {
@@ -74,10 +74,7 @@ export function createFirebaseAuthGateway({
     if (typeof window === "undefined")
       throw new Error("Firebase Auth is only available in the browser");
     if (!authInstance) {
-      const app =
-        getApps().find((candidate) => candidate.name === config.projectId) ??
-        initializeApp(config, config.projectId);
-      authInstance = getAuth(app);
+      authInstance = getAuth(getFirebaseApp({ config }));
     }
     if (emulatorHost && !emulatorConnected) {
       connectAuthEmulator(authInstance, `http://${emulatorHost}`, { disableWarnings: true });

@@ -41,7 +41,8 @@ web app already exist in the Console.
    with the Google account that owns the GCP billing project.
 2. **Add project** (or open the existing one). Use ID `mkulima-mdogo-92c1b` if
    you are matching this repo; otherwise change `.firebaserc` and `config.ts`
-   together. Google Analytics is optional (`measurementId` in `config.ts`).
+   together. Google Analytics is optional (`measurementId` in `config.ts`); see
+   [Firebase Analytics](firebase-analytics.md) for the web wiring.
 3. In the project, **Add app** → **Web** (`</>`). Nickname it (for example
    `cravfted-web`). You do **not** need to tick Hosting in this step; Hosting
    is configured from root `firebase.json` later.

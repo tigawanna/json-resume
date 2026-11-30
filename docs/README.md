@@ -24,6 +24,8 @@ for implementation work. Files under `do-not-reference/` are historical only.
   auth, entitlement, gateway, and deployment plan.
 - [Firebase Auth setup (web)](web/firebase-auth-setup.md) — dev emulator and
   production Console/env configuration for Email/Password, Google and GitHub.
+- [Firebase Analytics (web)](web/firebase-analytics.md) — GA4 page views, user
+  identity, and the production-only enable flag.
 - **[Firebase Hosting (web)](web/firebase-hosting.md) — required production
   rewrite rules, SPA shell, and verified emulator deploy behavior.** Read this
   before any web deploy; pointing the fallback at `/index.html` breaks all SPA

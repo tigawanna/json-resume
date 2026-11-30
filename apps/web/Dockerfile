@@ -14,8 +14,10 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filte
 FROM deps AS build
 ARG VITE_NEST_API_URL
 ARG VITE_SYNC_PROJECTION_ENABLED=false
+ARG VITE_FIREBASE_ANALYTICS_ENABLED=true
 ENV VITE_NEST_API_URL=$VITE_NEST_API_URL
 ENV VITE_SYNC_PROJECTION_ENABLED=$VITE_SYNC_PROJECTION_ENABLED
+ENV VITE_FIREBASE_ANALYTICS_ENABLED=$VITE_FIREBASE_ANALYTICS_ENABLED
 COPY . .
 RUN pnpm --filter @repo/isomorphic build \
   && pnpm --filter web build
