@@ -85,21 +85,140 @@ Verified on the running emulator with the current build:
 | `/waitlist`          | `200` SPA shell, correct page after hydration, no errors      |
 | `/assets/*.js`       | `200` from the public directory                               |
 
-## Production deploy reality
+## Production Hosting deploy
 
-- `firebase deploy --only hosting` requires `firebase login` (or CI ADC).
-  Without it the command stops at `Failed to authenticate` before reading the
-  config. No production deploy was attempted in this workspace.
-- `firebase deploy --only auth` has **no emulator target**: firebase-tools calls
-  Google's provisioning API with the project ID. It cannot be used to configure
-  the Auth emulator and must not be run against a live project without explicit
-  authorization.
-- Build with the production `VITE_NEST_API_URL` and leave
-  `VITE_FIREBASE_AUTH_EMULATOR_HOST` unset; `VITE_*` values are inlined into the
-  static bundle. A bundle carrying `127.0.0.1:9099` will point real users at a
-  local emulator.
-- Static Hosting serves only the client build. Product APIs still come from
-  Nest; a full SSR deploy would need a server target, which is not in use here.
+Run from the **repository root** (`firebase.json` and `.firebaserc` live there).
+This publishes only the static web build. It does not start Nest, migrate the
+database, or configure Auth providers.
+
+1. Sign in once on this machine (or use CI ADC). Without credentials the CLI
+   stops at `Failed to authenticate` before reading the config.
+
+   ```bash
+   firebase login
+   firebase use mkulima-mdogo-92c1b
+   ```
+
+2. Build the client with **production** `VITE_*` values. Leave
+   `VITE_FIREBASE_AUTH_EMULATOR_HOST` unset; Vite inlines env into the bundle,
+   and a `127.0.0.1:9099` host sends real users at a local emulator. Set
+   `VITE_NEST_API_URL` to the live Nest origin.
+
+   ```bash
+   pnpm --dir apps/web build
+   ```
+
+   Confirm `apps/web/.output/public` contains `index.html`, `privacy/index.html`,
+   `terms/index.html`, and `spa-shell/index.html`.
+
+3. Preview locally against that build if you want a last check (optional):
+
+   ```bash
+   firebase emulators:start --only hosting --project mkulima-mdogo-92c1b
+   ```
+
+4. Deploy Hosting only:
+
+   ```bash
+   firebase deploy --only hosting --project mkulima-mdogo-92c1b
+   ```
+
+   Same as `firebase deploy --only hosting` after `firebase use`. The default
+   Hosting URL is `https://mkulima-mdogo-92c1b.web.app` (and the matching
+   `firebaseapp.com` domain). Add that origin under Auth → Authorized domains
+   and point email-action templates at `<web-origin>/auth/action`.
+
+Do **not** combine this with `firebase deploy --only auth` unless you intend to
+push Auth provider config. `firebase deploy --only auth` has **no emulator
+target**: firebase-tools calls Google's provisioning API. Do not add either
+deploy command to Turbo, ordinary builds, or tests.
+
+Static Hosting serves only the client. Product APIs still come from Nest; a
+full SSR deploy would need a server target, which is not in use here.
+
+## Git push deploy (GitHub → Hosting)
+
+Firebase Hosting’s GitHub App deploys on **push to the live branch** and can
+publish a **preview channel** per pull request. There is no GitHub Action in
+this repo yet; the Console wizard creates
+`.github/workflows/firebase-hosting-merge.yml` and
+`firebase-hosting-pull-request.yml`. Do not commit those files until the build
+step matches this monorepo.
+
+### 1. Console connection
+
+1. Open [Firebase Console](https://console.firebase.google.com/) → project
+   `mkulima-mdogo-92c1b` → **Hosting**.
+2. **Add a GitHub connection** (or **Set up GitHub**). Authorize the Firebase
+   Hosting GitHub App on the repository that should deploy.
+3. Pick the **live branch** (usually `main`). Enable **preview channels for
+   PRs** if you want `https://<channel>--mkulima-mdogo-92c1b.web.app`.
+4. Finish the wizard. It creates a Google Cloud service account, stores
+   `FIREBASE_SERVICE_ACCOUNT_MKULIMA_MDOGO_92C1B` as a GitHub secret, and opens
+   a PR (or commits) with the workflow files.
+
+Alternatively, from a machine already `firebase login`’d:
+
+```bash
+firebase init hosting:github --project mkulima-mdogo-92c1b
+```
+
+### 2. Fix the generated workflow
+
+The default `npm ci && npm run build` will not produce
+`apps/web/.output/public`. Replace the build with pnpm from the **repo root**,
+and pass production `VITE_*` as GitHub Actions secrets/variables. **Do not** set
+`VITE_FIREBASE_AUTH_EMULATOR_HOST`.
+
+Example live-channel job (keep the wizard’s `FirebaseExtended/action-hosting-deploy`
+step and its `firebaseServiceAccount` / `channelId: live`):
+
+```yaml
+- uses: pnpm/action-setup@v4
+  with:
+    version: 10.27.0
+- uses: actions/setup-node@v4
+  with:
+    node-version: 22
+    cache: pnpm
+- run: pnpm install --frozen-lockfile --ignore-scripts
+- run: pnpm --dir apps/web build
+  env:
+    VITE_NEST_API_URL: ${{ secrets.VITE_NEST_API_URL }}
+    VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+    VITE_SYNC_PROJECTION_ENABLED: "false"
+- uses: FirebaseExtended/action-hosting-deploy@v0
+  with:
+    repoToken: ${{ secrets.GITHUB_TOKEN }}
+    firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MKULIMA_MDOGO_92C1B }}
+    channelId: live
+    projectId: mkulima-mdogo-92c1b
+```
+
+Add repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret                        | Value                                      |
+| ----------------------------- | ------------------------------------------ |
+| `VITE_NEST_API_URL`           | Public Nest origin (`https://…`, no slash) |
+| `VITE_SENTRY_DSN`             | Optional; omit if unused                   |
+| Service-account JSON (wizard) | Created by Firebase; do not commit it      |
+
+`firebase.json` already points Hosting at `apps/web/.output/public` and rewrites
+to `/spa-shell/index.html`. Do not let the wizard overwrite that `public` path
+or the rewrite destination.
+
+### 3. After the first successful deploy
+
+- Auth → **Authorized domains**: add `mkulima-mdogo-92c1b.web.app`,
+  `mkulima-mdogo-92c1b.firebaseapp.com`, any custom domain, and each **preview**
+  Hosting hostname you use (`<channel>--mkulima-mdogo-92c1b.web.app`).
+- Auth → Templates: action URL `<live-origin>/auth/action`.
+- This pipeline does **not** deploy Nest, Auth providers, or run
+  `firebase deploy --only auth`.
+
+Restrict the live workflow to `push` on the live branch. Preview workflow on
+`pull_request` is enough for SPA checks; product APIs still need a reachable
+Nest origin in `VITE_NEST_API_URL`.
 
 ## Auth runtime lessons learned locally
 
@@ -121,3 +240,5 @@ Verified on the running emulator with the current build:
 | Host/hub port already in use                        | Stop the running emulator or move `hub`/`logging` ports in a temp config |
 | `CORS ... localhost:5040/api/credits`               | Nest is not running; unrelated to Hosting                                |
 | `Failed to authenticate` on deploy                  | Run `firebase login` or provide CI ADC; nothing was deployed             |
+| GitHub Action builds then Hosting 404 / empty       | Build must be `pnpm --dir apps/web build`; `public` is `.output/public`  |
+| Preview channel Google/GitHub sign-in fails         | Add `*.web.app` preview host to Auth authorized domains                  |
