@@ -29,6 +29,51 @@ exposed through `VITE_*` (Vite inlines those into the browser bundle).
 Nest on `http://localhost:5040` is a separate process and is still required for
 `/api/credits`; it is unrelated to Firebase session switching.
 
+## Create the Firebase project and web app
+
+This repo already targets project **`mkulima-mdogo-92c1b`**. `.firebaserc`
+`default` and `firebaseConfig.projectId` in
+`apps/web/src/lib/firebase/config.ts` must stay the same ID. Skip to
+[Local development](#local-development-with-the-emulator) if that project and
+web app already exist in the Console.
+
+1. Open [Firebase Console](https://console.firebase.google.com/) and sign in
+   with the Google account that owns the GCP billing project.
+2. **Add project** (or open the existing one). Use ID `mkulima-mdogo-92c1b` if
+   you are matching this repo; otherwise change `.firebaserc` and `config.ts`
+   together. Google Analytics is optional (`measurementId` in `config.ts`).
+3. In the project, **Add app** → **Web** (`</>`). Nickname it (for example
+   `cravfted-web`). You do **not** need to tick Hosting in this step; Hosting
+   is configured from root `firebase.json` later.
+4. Copy the `firebaseConfig` object Firebase shows (`apiKey`, `authDomain`,
+   `projectId`, `storageBucket`, `messagingSenderId`, `appId`, `measurementId`)
+   into `apps/web/src/lib/firebase/config.ts`. That object is public. Never paste
+   Admin SDK JSON, a service-account key, or OAuth **client secrets** there.
+5. Confirm `.firebaserc` is:
+
+   ```json
+   { "projects": { "default": "mkulima-mdogo-92c1b" } }
+   ```
+
+6. Install the CLI and log in once:
+
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+   firebase use mkulima-mdogo-92c1b
+   firebase projects:list
+   ```
+
+7. Turn on **Authentication** in the Console (Get started). Then enable
+   providers under [Production → Console configuration](#1-console-configuration).
+8. Turn on **Hosting** if you will ship the static web app. Required rewrite
+   rules and git-push deploy are in
+   [Firebase Hosting (web)](firebase-hosting.md).
+
+Re-copy config only if you create a **new** web app in the Console. Creating a
+second web app issues a new `appId`; the old one keeps working until you delete
+it. GitHub Hosting deploy uses a **service account**, not this web `appId`.
+
 ## Local development with the emulator
 
 1. Install the Firebase CLI (`firebase --version`) and use Node >= 22. No
