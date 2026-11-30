@@ -1,7 +1,8 @@
+import type { user } from '@repo/db/postgres/schema/auth-schema';
 import type { Auth } from '../better-auth/create-auth.js';
 
-/** Signed-in caller attached to the request by AppAuthGuard. */
-export type UserWithRole = Awaited<ReturnType<Auth['api']['getUser']>>;
+/** Provider-neutral signed-in caller attached to the request by AppAuthGuard. */
+export type UserWithRole = typeof user.$inferSelect;
 
 /** Full Better Auth session payload attached by AppAuthGuard. */
 export type AuthSession = NonNullable<Awaited<ReturnType<Auth['api']['getSession']>>>;

@@ -1,4 +1,5 @@
 import { user } from "@repo/db/postgres/schema/auth-schema";
+import { userEntitlement } from "@repo/db/postgres/schema/auth-access-schema";
 import { creditWallet, waitlistEntry } from "@repo/db/postgres/schema/credits-schema";
 import { eq } from "drizzle-orm";
 import type { DrizzleDB } from "../../src/database/database.module.js";
@@ -11,17 +12,18 @@ type Persona = {
   role: string | null;
   banned: boolean;
   waitlist: boolean;
+  premium: boolean;
 };
 
 export const personas = {
-  member: persona({ key: "member", role: "user" }),
-  memberWaitlisted: persona({ key: "memberWaitlisted", role: "user", waitlist: true }),
-  admin: persona({ key: "admin", role: "admin" }),
-  adminWaitlisted: persona({ key: "adminWaitlisted", role: "admin", waitlist: true }),
+  member: persona({ key: "member", role: "user", premium: true }),
+  memberWaitlisted: persona({ key: "memberWaitlisted", role: "user", waitlist: true, premium: true }),
+  admin: persona({ key: "admin", role: "admin", premium: true }),
+  adminWaitlisted: persona({ key: "adminWaitlisted", role: "admin", waitlist: true, premium: true }),
   banned: persona({ key: "banned", role: "user", banned: true }),
   bannedAdmin: persona({ key: "bannedAdmin", role: "admin", banned: true }),
   noRole: persona({ key: "noRole", role: null }),
-  multiRole: persona({ key: "multiRole", role: "admin,user" }),
+  multiRole: persona({ key: "multiRole", role: "admin,user", premium: true }),
 } as const;
 
 export async function seedPersonas({ db }: { db: DrizzleDB }) {
@@ -37,6 +39,15 @@ export async function seedPersonas({ db }: { db: DrizzleDB }) {
       createdAt: now,
       updatedAt: now,
     });
+    if (row.premium) {
+      await db.insert(userEntitlement).values({
+        userId: row.id,
+        code: "premium",
+        tier: "pro",
+        status: "active",
+        source: row.waitlist ? "waitlist" : "purchase",
+      });
+    }
     if (!row.waitlist) continue;
     await db.insert(waitlistEntry).values({
       email: row.email,
@@ -64,11 +75,13 @@ function persona({
   role,
   banned = false,
   waitlist = false,
+  premium = false,
 }: {
   key: string;
   role: string | null;
   banned?: boolean;
   waitlist?: boolean;
+  premium?: boolean;
 }): Persona {
   return {
     key,
@@ -78,5 +91,6 @@ function persona({
     role,
     banned,
     waitlist,
+    premium,
   };
 }

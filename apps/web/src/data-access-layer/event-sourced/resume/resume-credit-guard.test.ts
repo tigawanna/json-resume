@@ -1,10 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const mocks = vi.hoisted(() => ({
-  enabled: false,
-  desktop: false,
-  post: vi.fn(),
-}));
+type GuardSnapshot = {
+  status: "loading" | "authenticated" | "unauthenticated";
+  user: { id: string } | null;
+  claims: { entitlements: string[] };
+};
+
+const mocks = vi.hoisted(() => {
+  const snapshot: GuardSnapshot = {
+    status: "authenticated",
+    user: { id: "user-1" },
+    claims: { entitlements: ["premium"] },
+  };
+  return { enabled: false, desktop: false, post: vi.fn(), snapshot };
+});
 
 vi.mock("@/lib/env/client-env", () => ({
   get clientEnv() {
@@ -13,6 +22,10 @@ vi.mock("@/lib/env/client-env", () => ({
       VITE_DESKTOP: mocks.desktop ? "true" : undefined,
     };
   },
+}));
+
+vi.mock("@/services/auth", () => ({
+  authService: { getSnapshot: () => mocks.snapshot },
 }));
 
 vi.mock("@/services/nest/client", () => ({
@@ -25,7 +38,10 @@ import {
   ensureResumeCredit,
   requireResumeCredit,
   InsufficientCreditsClientError,
+  isPremiumRequiredDenial,
   OUT_OF_CREDITS_EVENT,
+  PREMIUM_REQUIRED_EVENT,
+  PremiumRequiredCreditsClientError,
 } from "./resume-credit-guard";
 
 function okResponse(available: number) {
@@ -41,6 +57,9 @@ beforeEach(() => {
   mocks.enabled = false;
   mocks.desktop = false;
   mocks.post.mockReset();
+  mocks.snapshot.status = "authenticated";
+  mocks.snapshot.user = { id: "user-1" };
+  mocks.snapshot.claims.entitlements = ["premium"];
   vi.unstubAllGlobals();
 });
 
@@ -53,6 +72,34 @@ describe("ensureResumeCredit", () => {
     mocks.desktop = true;
     expect(await ensureResumeCredit({ action: "create" })).toEqual({ ok: true });
     expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it.each(["loading", "anonymous"] as const)(
+    "allows local-only writes without an RPC for %s sessions",
+    async (status) => {
+      mocks.enabled = true;
+      mocks.snapshot.status = status;
+      mocks.snapshot.user = null;
+      mocks.snapshot.claims.entitlements = [];
+
+      expect(await ensureResumeCredit({ action: "create" })).toEqual({ ok: true });
+      expect(mocks.post).not.toHaveBeenCalled();
+    },
+  );
+
+  it("denies signed-in free users with a distinct premium-required result", async () => {
+    mocks.enabled = true;
+    mocks.snapshot.claims.entitlements = [];
+    const dispatchEvent = vi.fn();
+    vi.stubGlobal("window", { dispatchEvent });
+
+    expect(await ensureResumeCredit({ action: "create" })).toEqual({
+      ok: false,
+      reason: "premium-required",
+      action: "create",
+    });
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(dispatchEvent.mock.calls[0]?.[0]).toMatchObject({ type: PREMIUM_REQUIRED_EVENT });
   });
 
   it("allows the write when credits are available", async () => {
@@ -107,6 +154,19 @@ describe("ensureResumeCredit", () => {
 });
 
 describe("requireResumeCredit", () => {
+  it("throws a distinct premium-required error for signed-in free users", async () => {
+    mocks.enabled = true;
+    mocks.snapshot.claims.entitlements = [];
+
+    const error = await requireResumeCredit({ action: "create", notify: false }).catch(
+      (error: unknown) => error,
+    );
+
+    expect(isPremiumRequiredDenial(error)).toBe(true);
+    expect(error).toBeInstanceOf(PremiumRequiredCreditsClientError);
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
   it("throws a typed denial before any local insert at zero credits", async () => {
     mocks.enabled = true;
     mocks.post.mockResolvedValue(okResponse(0));

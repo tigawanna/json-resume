@@ -36,6 +36,13 @@
       "when": 1795874481636,
       "tag": "0004_orange_expediter",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796030302591,
+      "tag": "0005_salty_scarlet_witch",
+      "breakpoints": true
     }
   ]
 }

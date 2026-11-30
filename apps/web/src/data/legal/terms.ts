@@ -2,9 +2,9 @@ import { AppConfig } from "@/utils/system";
 
 export const termsOfService = {
   title: "Terms of Service",
-  lastUpdated: "November 12, 2026",
+  lastUpdated: "November 30, 2026",
   intro:
-    "These terms cover the CraVfted website and editor. The software is provided so you can keep a résumé library, tailor it, and export a PDF. You are responsible for what you submit to employers and to model providers.",
+    "These terms cover the CraVfted website and editor. The software is provided so you can keep a résumé library, tailor it, and export a PDF. You are responsible for what you submit to employers and to model providers, and for checking any generated text before you use it.",
   sections: [
     {
       heading: "The product",
@@ -17,6 +17,10 @@ export const termsOfService = {
     {
       heading: "Model providers",
       body: "Tailoring uses an API key you supply. Requests go to the provider behind that key, under that provider’s terms. You are responsible for the key, any usage cap you set, and the cost of those requests.",
+    },
+    {
+      heading: "AI output",
+      body: "Language models can invent facts, drop details, overstate results, or change dates, titles and wording. CraVfted does not verify generated résumés, cover letters, application answers or other suggestions. You must review every output against your own records before you copy it, export it, or send it to an employer. You remain responsible for the accuracy of anything you submit.",
     },
     {
       heading: "PDF export",

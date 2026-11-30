@@ -40,7 +40,10 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { cloneResume } from "@/data-access-layer/event-sourced/resume/clone-resume";
-import { isCreditDenial } from "@/data-access-layer/event-sourced/resume/resume-credit-guard";
+import {
+  isCreditDenial,
+  isPremiumRequiredDenial,
+} from "@/data-access-layer/event-sourced/resume/resume-credit-guard";
 import { PublishResumeButton } from "./PublishResumeButton";
 import { ResumeHistory } from "./ResumeHistory";
 import {
@@ -79,7 +82,7 @@ export function ResumeActionsSheet() {
       });
     } catch (err: unknown) {
       // The guard already opened the out-of-credits dialog.
-      if (isCreditDenial(err)) return;
+      if (isCreditDenial(err) || isPremiumRequiredDenial(err)) return;
       toast.error("Failed to clone résumé", { description: unwrapUnknownError(err).message });
     }
   }

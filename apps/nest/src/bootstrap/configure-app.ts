@@ -35,6 +35,7 @@ export async function configureApp({ app }: { app: NestNodeApplication }) {
       }),
     )
     .addCookieAuth("better-auth.session_token")
+    .addBearerAuth()
     .addTag("meta")
     .addTag("auth")
     .addTag("waitlist")

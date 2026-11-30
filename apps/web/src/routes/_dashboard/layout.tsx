@@ -8,7 +8,10 @@ import { EventSourcedDbProvider } from "@/data-access-layer/event-sourced/provid
 import { useViewer } from "@/data-access-layer/auth/viewer";
 import { claimWaitlistMutationOptions } from "@/data-access-layer/waitlist/waitlist-query-options";
 import { useMutation } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { authService } from "@/services/auth";
+import { useAuth } from "@/services/auth/use-auth";
+import { shouldClaimWaitlist } from "@/modules/waitlist/claim";
 import { FpsCounter } from "@/components/fps-counter/FpsCounter";
 import { OutOfCreditsDialog } from "@/components/credits/OutOfCreditsDialog";
 import { DashboardAssistant } from "./-ai/-components/dashboard-assistant/DashboardAssistant";
@@ -38,19 +41,28 @@ export const Route = createFileRoute("/_dashboard")({
 function DashboardShell() {
   const primaryRoutes = getDashboardPrimaryRoutes();
   const { viewer } = useViewer();
+  const auth = useAuth();
+  const userId = viewer.user?.id ?? null;
+  const attemptedUserId = useRef<string | null>(null);
 
-  // Idempotent waitlist claim on dashboard load: links the signed-in account to
-  // a waitlist entry with the same email. Best-effort; failures stay silent.
+  // Link an existing waitlist entry once per account. Claims already projected
+  // by Firebase skip the request; failures remain non-fatal.
   const { mutate: claimWaitlist } = useMutation({
     ...claimWaitlistMutationOptions,
-    onError() {
-      // Non-fatal by design.
+    async onSuccess(result) {
+      if (result.claimed) await authService.refreshClaims();
+    },
+    onError(_error: unknown) {
+      // Best-effort by design.
     },
   });
 
   useEffect(() => {
-    if (viewer.user?.id) claimWaitlist();
-  }, [claimWaitlist, viewer.user?.id]);
+    if (!shouldClaimWaitlist({ snapshot: auth, userId })) return;
+    if (attemptedUserId.current === userId) return;
+    attemptedUserId.current = userId;
+    claimWaitlist();
+  }, [auth, claimWaitlist, userId]);
 
   return (
     <EventSourcedDbProvider fallback={<RouterPendingComponent height="h-dvh" />}>

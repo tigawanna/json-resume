@@ -34,6 +34,8 @@ export function useViewer() {
   const logoutMutation = useMutation({
     mutationFn: async () => {
       await authService.signOut();
+      qc.removeQueries({ queryKey: ["wallet"] });
+      qc.removeQueries({ queryKey: ["credits"] });
       void qc.invalidateQueries(viewerqueryOptions);
       throw redirect({ to: "/dashboard" });
     },

@@ -18,11 +18,11 @@ import { Route as AuthActionRouteImport } from './routes/auth/action'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as AuthGithubRouteImport } from './routes/auth/github'
 import { Route as AuthSignupRouteImport } from './routes/auth/signup'
-import { Route as PrivacyIndexRouteImport } from './routes/privacy/index'
 import { Route as SpaShellIndexRouteImport } from './routes/spa-shell/index'
-import { Route as TermsIndexRouteImport } from './routes/terms/index'
 import { Route as TestIndexRouteImport } from './routes/test/index'
 import { Route as WaitlistIndexRouteImport } from './routes/waitlist/index'
+import { Route as legalPrivacyIndexRouteImport } from './routes/(legal)/privacy/index'
+import { Route as legalTermsIndexRouteImport } from './routes/(legal)/terms/index'
 import { Route as DashboardAdminIndexRouteImport } from './routes/_dashboard/admin/index'
 import { Route as DashboardAdminRouteRouteImport } from './routes/_dashboard/admin/route'
 import { Route as DashboardApplicationAnswersIndexRouteImport } from './routes/_dashboard/application-answers/index'
@@ -113,19 +113,9 @@ const AuthSignupRoute = AuthSignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => AuthLayoutRoute,
 } as any)
-const PrivacyIndexRoute = PrivacyIndexRouteImport.update({
-  id: '/privacy/',
-  path: '/privacy/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SpaShellIndexRoute = SpaShellIndexRouteImport.update({
   id: '/spa-shell/',
   path: '/spa-shell/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TermsIndexRoute = TermsIndexRouteImport.update({
-  id: '/terms/',
-  path: '/terms/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TestIndexRoute = TestIndexRouteImport.update({
@@ -136,6 +126,16 @@ const TestIndexRoute = TestIndexRouteImport.update({
 const WaitlistIndexRoute = WaitlistIndexRouteImport.update({
   id: '/waitlist/',
   path: '/waitlist/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const legalPrivacyIndexRoute = legalPrivacyIndexRouteImport.update({
+  id: '/(legal)/privacy/',
+  path: '/privacy/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const legalTermsIndexRoute = legalTermsIndexRouteImport.update({
+  id: '/(legal)/terms/',
+  path: '/terms/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardAdminIndexRoute = DashboardAdminIndexRouteImport.update({
@@ -396,13 +396,13 @@ export interface FileRoutesByFullPath {
   '/auth/github': typeof AuthGithubRoute
   '/auth/signup': typeof AuthSignupRoute
   '/auth/': typeof AuthIndexRoute
-  '/privacy/': typeof PrivacyIndexRoute
   '/spa-shell/': typeof SpaShellIndexRoute
-  '/terms/': typeof TermsIndexRoute
   '/test/': typeof TestIndexRoute
   '/waitlist/': typeof WaitlistIndexRoute
   '/admin/route': typeof DashboardAdminRouteRoute
   '/api/ai/chat-lab': typeof ApiAiChatLabRoute
+  '/privacy/': typeof legalPrivacyIndexRoute
+  '/terms/': typeof legalTermsIndexRoute
   '/admin/': typeof DashboardAdminIndexRoute
   '/application-answers/': typeof DashboardApplicationAnswersIndexRoute
   '/assistant-skills/': typeof DashboardAssistantSkillsIndexRoute
@@ -455,13 +455,13 @@ export interface FileRoutesByTo {
   '/auth/github': typeof AuthGithubRoute
   '/auth/signup': typeof AuthSignupRoute
   '/auth': typeof AuthIndexRoute
-  '/privacy': typeof PrivacyIndexRoute
   '/spa-shell': typeof SpaShellIndexRoute
-  '/terms': typeof TermsIndexRoute
   '/test': typeof TestIndexRoute
   '/waitlist': typeof WaitlistIndexRoute
   '/admin/route': typeof DashboardAdminRouteRoute
   '/api/ai/chat-lab': typeof ApiAiChatLabRoute
+  '/privacy': typeof legalPrivacyIndexRoute
+  '/terms': typeof legalTermsIndexRoute
   '/admin': typeof DashboardAdminIndexRoute
   '/application-answers': typeof DashboardApplicationAnswersIndexRoute
   '/assistant-skills': typeof DashboardAssistantSkillsIndexRoute
@@ -517,13 +517,13 @@ export interface FileRoutesById {
   '/auth/github': typeof AuthGithubRoute
   '/auth/signup': typeof AuthSignupRoute
   '/auth/': typeof AuthIndexRoute
-  '/privacy/': typeof PrivacyIndexRoute
   '/spa-shell/': typeof SpaShellIndexRoute
-  '/terms/': typeof TermsIndexRoute
   '/test/': typeof TestIndexRoute
   '/waitlist/': typeof WaitlistIndexRoute
   '/_dashboard/admin/route': typeof DashboardAdminRouteRoute
   '/api/ai/chat-lab': typeof ApiAiChatLabRoute
+  '/(legal)/privacy/': typeof legalPrivacyIndexRoute
+  '/(legal)/terms/': typeof legalTermsIndexRoute
   '/_dashboard/admin/': typeof DashboardAdminIndexRoute
   '/_dashboard/application-answers/': typeof DashboardApplicationAnswersIndexRoute
   '/_dashboard/assistant-skills/': typeof DashboardAssistantSkillsIndexRoute
@@ -579,13 +579,13 @@ export interface FileRouteTypes {
     | '/auth/github'
     | '/auth/signup'
     | '/auth/'
-    | '/privacy/'
     | '/spa-shell/'
-    | '/terms/'
     | '/test/'
     | '/waitlist/'
     | '/admin/route'
     | '/api/ai/chat-lab'
+    | '/privacy/'
+    | '/terms/'
     | '/admin/'
     | '/application-answers/'
     | '/assistant-skills/'
@@ -638,13 +638,13 @@ export interface FileRouteTypes {
     | '/auth/github'
     | '/auth/signup'
     | '/auth'
-    | '/privacy'
     | '/spa-shell'
-    | '/terms'
     | '/test'
     | '/waitlist'
     | '/admin/route'
     | '/api/ai/chat-lab'
+    | '/privacy'
+    | '/terms'
     | '/admin'
     | '/application-answers'
     | '/assistant-skills'
@@ -699,13 +699,13 @@ export interface FileRouteTypes {
     | '/auth/github'
     | '/auth/signup'
     | '/auth/'
-    | '/privacy/'
     | '/spa-shell/'
-    | '/terms/'
     | '/test/'
     | '/waitlist/'
     | '/_dashboard/admin/route'
     | '/api/ai/chat-lab'
+    | '/(legal)/privacy/'
+    | '/(legal)/terms/'
     | '/_dashboard/admin/'
     | '/_dashboard/application-answers/'
     | '/_dashboard/assistant-skills/'
@@ -755,12 +755,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardLayoutRoute: typeof DashboardLayoutRouteWithChildren
   AuthLayoutRoute: typeof AuthLayoutRouteWithChildren
-  PrivacyIndexRoute: typeof PrivacyIndexRoute
   SpaShellIndexRoute: typeof SpaShellIndexRoute
-  TermsIndexRoute: typeof TermsIndexRoute
   TestIndexRoute: typeof TestIndexRoute
   WaitlistIndexRoute: typeof WaitlistIndexRoute
   ApiAiChatLabRoute: typeof ApiAiChatLabRoute
+  legalPrivacyIndexRoute: typeof legalPrivacyIndexRoute
+  legalTermsIndexRoute: typeof legalTermsIndexRoute
   RPublicIdIndexRoute: typeof RPublicIdIndexRoute
 }
 
@@ -829,25 +829,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSignupRouteImport
       parentRoute: typeof AuthLayoutRoute
     }
-    '/privacy/': {
-      id: '/privacy/'
-      path: '/privacy'
-      fullPath: '/privacy/'
-      preLoaderRoute: typeof PrivacyIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/spa-shell/': {
       id: '/spa-shell/'
       path: '/spa-shell'
       fullPath: '/spa-shell/'
       preLoaderRoute: typeof SpaShellIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/terms/': {
-      id: '/terms/'
-      path: '/terms'
-      fullPath: '/terms/'
-      preLoaderRoute: typeof TermsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/test/': {
@@ -862,6 +848,20 @@ declare module '@tanstack/react-router' {
       path: '/waitlist'
       fullPath: '/waitlist/'
       preLoaderRoute: typeof WaitlistIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(legal)/privacy/': {
+      id: '/(legal)/privacy/'
+      path: '/privacy'
+      fullPath: '/privacy/'
+      preLoaderRoute: typeof legalPrivacyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(legal)/terms/': {
+      id: '/(legal)/terms/'
+      path: '/terms'
+      fullPath: '/terms/'
+      preLoaderRoute: typeof legalTermsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_dashboard/admin/': {
@@ -1308,12 +1308,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardLayoutRoute: DashboardLayoutRouteWithChildren,
   AuthLayoutRoute: AuthLayoutRouteWithChildren,
-  PrivacyIndexRoute: PrivacyIndexRoute,
   SpaShellIndexRoute: SpaShellIndexRoute,
-  TermsIndexRoute: TermsIndexRoute,
   TestIndexRoute: TestIndexRoute,
   WaitlistIndexRoute: WaitlistIndexRoute,
   ApiAiChatLabRoute: ApiAiChatLabRoute,
+  legalPrivacyIndexRoute: legalPrivacyIndexRoute,
+  legalTermsIndexRoute: legalTermsIndexRoute,
   RPublicIdIndexRoute: RPublicIdIndexRoute,
 }
 export const routeTree = rootRouteImport

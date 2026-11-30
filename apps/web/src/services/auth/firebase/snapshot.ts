@@ -2,8 +2,13 @@ import type { FirebaseSession } from "@/lib/firebase/auth";
 import {
   type AuthResult,
   type AuthSnapshot,
+  defaultAuthClaims,
   readAppRole,
+  readClaimVersion,
+  readCreditsAvailable,
   readEntitlements,
+  readPremium,
+  readWaitlist,
   signedOutSnapshot,
 } from "../types";
 
@@ -12,7 +17,7 @@ export function firebaseLoadingSnapshot(): AuthSnapshot {
     provider: "firebase",
     status: "loading",
     user: null,
-    claims: { entitlements: [], appRole: null },
+    claims: defaultAuthClaims,
     error: null,
   };
 }
@@ -35,6 +40,10 @@ export function firebaseSessionSnapshot({
     },
     claims: {
       entitlements: readEntitlements(session.claims.entitlements),
+      premium: readPremium(session.claims.premium),
+      waitlist: readWaitlist(session.claims.waitlist),
+      creditsAvailable: readCreditsAvailable(session.claims.creditsAvailable),
+      claimVersion: readClaimVersion(session.claims.claimVersion),
       appRole: readAppRole(session.claims.appRole),
     },
     error: null,

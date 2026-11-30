@@ -52,16 +52,17 @@ export class AiController {
       sendAiJsonError({ response, frontendOrigin, message: "Forbidden", status: 403 });
       return;
     }
-    const userId = this.access.resolveUserId({ current });
-    if (!userId) {
+    const access = await this.access.resolveAccess({ current });
+    if (!access.ok) {
       sendAiJsonError({
         response,
         frontendOrigin,
-        message: "Sign in to use AI. These requests run on our servers.",
-        status: 401,
+        message: access.message,
+        status: access.status,
       });
       return;
     }
+    const userId = access.userId;
     try {
       const params = await chatParamsFromRequestBody(await readJsonBody({ request }));
       const data = dashboardAssistantForwardedPropsSchema.parse(params.forwardedProps);
@@ -109,16 +110,17 @@ export class AiController {
       sendAiJsonError({ response, frontendOrigin, message: "Forbidden", status: 403 });
       return;
     }
-    const userId = this.access.resolveUserId({ current });
-    if (!userId) {
+    const access = await this.access.resolveAccess({ current });
+    if (!access.ok) {
       sendAiJsonError({
         response,
         frontendOrigin,
-        message: "Sign in to use AI. These requests run on our servers.",
-        status: 401,
+        message: access.message,
+        status: access.status,
       });
       return;
     }
+    const userId = access.userId;
     try {
       const params = await chatParamsFromRequestBody(await readJsonBody({ request }));
       const data = eventSourcedResumeTailorForwardedPropsSchema.parse(params.forwardedProps);

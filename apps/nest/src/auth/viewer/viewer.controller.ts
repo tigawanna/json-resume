@@ -1,50 +1,56 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get } from "@nestjs/common";
 import {
+  ApiBearerAuth,
   ApiCookieAuth,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
-} from '@nestjs/swagger';
-import { ApiAuthResponses } from '../../shared/openapi/auth-responses.decorator.js';
-import { CurrentSession } from '../helpers/auth.decorators.js';
-import type { AuthSession } from '../helpers/utils.js';
-import { ViewerResponseDto } from './viewer.dto.js';
+} from "@nestjs/swagger";
+import { ApiAuthResponses } from "../../shared/openapi/auth-responses.decorator.js";
+import { CurrentSession, CurrentUser } from "../helpers/auth.decorators.js";
+import type { AuthSession, UserWithRole } from "../helpers/utils.js";
+import { ViewerResponseDto } from "./viewer.dto.js";
 
-@ApiTags('auth')
+@ApiTags("auth")
 @ApiCookieAuth()
-@ApiAuthResponses({ forbiddenDescription: 'Account banned' })
-@Controller('viewer')
+@ApiBearerAuth()
+@ApiAuthResponses({ forbiddenDescription: "Account banned" })
+@Controller("viewer")
 export class ViewerController {
   @Get()
-  @ApiOperation({ summary: "Read the caller's full Better Auth session" })
+  @ApiOperation({ summary: "Read the caller's provider-neutral identity" })
   @ApiOkResponse({ type: ViewerResponseDto })
-  viewer(@CurrentSession() session: AuthSession) {
-    // Explicit mapping: the session token and other private columns never leave.
+  viewer(
+    @CurrentUser() current: UserWithRole,
+    @CurrentSession() session?: AuthSession,
+  ) {
     return {
       user: {
-        id: session.user.id,
-        name: session.user.name,
-        email: session.user.email,
-        emailVerified: session.user.emailVerified,
-        image: session.user.image,
-        role: session.user.role,
-        banned: session.user.banned,
-        banReason: session.user.banReason,
-        banExpires: session.user.banExpires,
-        createdAt: session.user.createdAt,
-        updatedAt: session.user.updatedAt,
+        id: current.id,
+        name: current.name,
+        email: current.email,
+        emailVerified: current.emailVerified,
+        image: current.image,
+        role: current.role,
+        banned: current.banned,
+        banReason: current.banReason,
+        banExpires: current.banExpires,
+        createdAt: current.createdAt,
+        updatedAt: current.updatedAt,
       },
-      session: {
-        id: session.session.id,
-        userId: session.session.userId,
-        expiresAt: session.session.expiresAt,
-        createdAt: session.session.createdAt,
-        updatedAt: session.session.updatedAt,
-        ipAddress: session.session.ipAddress,
-        userAgent: session.session.userAgent,
-        impersonatedBy: session.session.impersonatedBy,
-        activeOrganizationId: session.session.activeOrganizationId,
-      },
+      session: session
+        ? {
+            id: session.session.id,
+            userId: session.session.userId,
+            expiresAt: session.session.expiresAt,
+            createdAt: session.session.createdAt,
+            updatedAt: session.session.updatedAt,
+            ipAddress: session.session.ipAddress,
+            userAgent: session.session.userAgent,
+            impersonatedBy: session.session.impersonatedBy,
+            activeOrganizationId: session.session.activeOrganizationId,
+          }
+        : null,
     };
   }
 }

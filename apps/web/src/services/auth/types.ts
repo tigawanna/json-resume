@@ -14,9 +14,27 @@ export type AuthUser = {
   emailVerified: boolean;
 };
 
+export type PremiumClaims = {
+  source: "waitlist" | "purchase" | "admin";
+  tier: string | null;
+};
+
 export type AuthClaims = {
   entitlements: readonly string[];
+  premium: PremiumClaims | null;
+  waitlist: boolean;
+  creditsAvailable: boolean;
+  claimVersion: number;
   appRole: string | null;
+};
+
+export const defaultAuthClaims: AuthClaims = {
+  entitlements: [],
+  premium: null,
+  waitlist: false,
+  creditsAvailable: false,
+  claimVersion: 0,
+  appRole: null,
 };
 
 export type AuthSnapshot = {
@@ -118,6 +136,27 @@ export function readEntitlements(value: unknown): readonly string[] {
   return value.filter((entry): entry is string => typeof entry === "string");
 }
 
+export function readPremium(value: unknown): PremiumClaims | null {
+  if (typeof value !== "object" || value === null) return null;
+  const source = "source" in value ? value.source : null;
+  if (source !== "waitlist" && source !== "purchase" && source !== "admin") return null;
+  const rawTier = "tier" in value ? value.tier : null;
+  const tier = typeof rawTier === "string" && rawTier.length > 0 ? rawTier : null;
+  return { source, tier };
+}
+
+export function readWaitlist(value: unknown): boolean {
+  return value === true;
+}
+
+export function readCreditsAvailable(value: unknown): boolean {
+  return value === true;
+}
+
+export function readClaimVersion(value: unknown): number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+
 export function readAppRole(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
@@ -133,7 +172,7 @@ export function signedOutSnapshot({
     provider,
     status: "unauthenticated",
     user: null,
-    claims: { entitlements: [], appRole: null },
+    claims: defaultAuthClaims,
     error,
   };
 }

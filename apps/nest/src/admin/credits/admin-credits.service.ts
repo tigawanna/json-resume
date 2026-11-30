@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { user } from '@repo/db/postgres/schema/auth-schema';
+import { ClaimsService } from '../../auth/claims/claims.service.js';
 import { creditLedger, creditWallet } from '@repo/db/postgres/schema/credits-schema';
 import { eq, getTableColumns } from 'drizzle-orm';
 import { CreditLedgerService, type CreditLedgerPage } from '../../credits/credit-ledger.service.js';
@@ -24,6 +25,7 @@ export class AdminCreditsService {
     @Inject(DRIZZLE) private readonly db: DrizzleDB,
     private readonly ledgerReader: CreditLedgerService,
     private readonly audit: AdminAuditService,
+    private readonly claims: ClaimsService,
   ) {}
 
   async read({ userId }: { userId: string }) {
@@ -115,7 +117,7 @@ export class AdminCreditsService {
     type: 'admin_grant' | 'admin_adjustment';
   }): Promise<{ wallet: WalletRow }> {
     const account = await this.assertMutatableUser({ userId });
-    return this.db.transaction(async (tx) => {
+    const result = await this.db.transaction(async (tx) => {
       const wallet = await ensureWallet({ tx, userId });
       const current = bucket === 'monthly' ? wallet.monthlyBalance : wallet.bonusBalance;
       const next = current + body.amount;
@@ -137,6 +139,8 @@ export class AdminCreditsService {
         .returning();
       return { wallet: updated ?? emptyWallet({ userId, ...account }) };
     });
+    await this.claims.enqueueAndDeliver({ userId });
+    return result;
   }
 
   private async assertMutatableUser({ userId }: { userId: string }) {

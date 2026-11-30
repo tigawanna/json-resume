@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { creditLedger, creditWallet } from '@repo/db/postgres/schema/credits-schema';
 import { eq } from 'drizzle-orm';
+import { ClaimsService } from '../auth/claims/claims.service.js';
 import { DRIZZLE, type DrizzleDB } from '../database/database.module.js';
 import { CreditWalletService } from './credit-wallet.service.js';
 import { InsufficientCreditsError } from './credits-errors.js';
@@ -19,6 +20,7 @@ export class ResumeCreditSpendService {
     private readonly wallets: CreditWalletService,
     private readonly credits: CreditsService,
     @Inject(CREDITS_POLICY) private readonly policy: CreditsPolicy,
+    private readonly claims: ClaimsService,
   ) {}
 
   async spend({
@@ -64,7 +66,9 @@ export class ResumeCreditSpendService {
     }
 
     await this.credits.allocation({ userId, now });
-    return this.charge({ userId, resumeId, key });
+    const result = await this.charge({ userId, resumeId, key });
+    if (result.status === "charged") await this.claims.enqueueAndDeliver({ userId });
+    return result;
   }
 
   async recordOverdraft({ userId, resumeId }: { userId: string; resumeId: string }) {
