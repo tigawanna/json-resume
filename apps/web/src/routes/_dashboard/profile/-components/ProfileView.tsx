@@ -1,47 +1,20 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useViewer } from "@/data-access-layer/auth/viewer";
+import { useAuth } from "@/services/auth/use-auth";
 import { Link } from "@tanstack/react-router";
-import { formatDistanceToNow } from "date-fns";
-import type { LucideIcon } from "lucide-react";
 import { BadgeCheck, Calendar, LogOut, Mail, Settings, Sparkles } from "lucide-react";
-import type { ReactNode } from "react";
+import { ProfilePlanCard, profilePlan } from "./ProfilePlanCard";
+import { ProfileGroup, ProfileRow, formatWhen } from "./ProfileFields";
+import { SignedOutProfile } from "./SignedOutProfile";
 
 export function ProfileView() {
   const { viewer, logoutMutation } = useViewer();
+  const auth = useAuth();
   const user = viewer.user;
+  if (!user) return <SignedOutProfile />;
 
-  if (!user) {
-    return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6" data-test="profile-page">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight">Account</h1>
-          <p className="text-muted-foreground text-sm">Your profile, plan, and active session.</p>
-        </header>
-
-        <section className="rounded-xl bg-base-100 px-6 py-12 text-center ring-1 ring-base-content/10">
-          <span
-            aria-hidden
-            className="bg-primary/10 text-primary mx-auto grid size-12 place-items-center rounded-full"
-          >
-            <Mail className="size-5" />
-          </span>
-          <p className="mt-4 text-base font-semibold">Not signed in</p>
-          <p className="text-muted-foreground mx-auto mt-1 max-w-sm text-sm">
-            Sign in to see your account details, manage your plan, and sync across devices.
-          </p>
-          <Button asChild className="mt-5">
-            <Link to="/auth" search={{ returnTo: "/profile" }}>
-              Sign in
-            </Link>
-          </Button>
-        </section>
-      </div>
-    );
-  }
-
-  const plan = user.role === "admin" ? "Admin" : "Free";
-
+  const plan = profilePlan({ auth, role: user.role });
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6" data-test="profile-page">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -81,7 +54,7 @@ export function ProfileView() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="truncate text-lg font-semibold">{user.name || "—"}</h2>
-              <Badge variant={user.role === "admin" ? "default" : "secondary"}>{plan}</Badge>
+              <Badge variant={plan === "Admin" ? "default" : "secondary"}>{plan}</Badge>
               {user.emailVerified ? (
                 <Badge variant="outline" className="gap-1">
                   <BadgeCheck className="size-3" />
@@ -102,9 +75,8 @@ export function ProfileView() {
         </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="flex flex-col gap-4">
         <ProfileGroup icon={Sparkles} title="Account details">
-          <ProfileRow icon={Sparkles} label="Plan" value={plan} />
           <ProfileRow
             icon={user.emailVerified ? BadgeCheck : Mail}
             label="Email"
@@ -112,52 +84,8 @@ export function ProfileView() {
           />
           <ProfileRow icon={Calendar} label="Joined" value={formatWhen(user.createdAt)} />
         </ProfileGroup>
+        <ProfilePlanCard auth={auth} plan={plan} />
       </div>
     </div>
   );
-}
-
-function ProfileGroup({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: LucideIcon;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="overflow-hidden rounded-xl bg-base-100 ring-1 ring-base-content/10">
-      <header className="relative flex items-center gap-2 px-5 py-3.5 before:absolute before:inset-x-0 before:bottom-0 before:h-px before:bg-base-content/10">
-        <Icon className="text-muted-foreground size-4" aria-hidden />
-        <h2 className="text-sm font-semibold">{title}</h2>
-      </header>
-      <div className="flex flex-col">{children}</div>
-    </section>
-  );
-}
-
-function ProfileRow({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="relative flex items-center gap-3 px-5 py-3 before:absolute before:inset-x-5 before:top-0 before:h-px before:bg-base-content/10 first:before:hidden">
-      <Icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-      <span className="text-muted-foreground text-sm">{label}</span>
-      <span className="ml-auto truncate text-sm font-medium">{value}</span>
-    </div>
-  );
-}
-
-function formatWhen(value: Date | string | null | undefined) {
-  if (!value) return "—";
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return formatDistanceToNow(date, { addSuffix: true });
 }

@@ -8,7 +8,7 @@ import { FirebaseAdminService } from "../firebase/firebase-admin.service.js";
 import { appClaims, assertClaimsSize } from "./claims.js";
 import { deriveClaims } from "./derive-claims.js";
 
-type ClaimsExecutor = Pick<DrizzleDB, "select" | "insert">;
+type ClaimsExecutor = Pick<DrizzleDB, "select" | "insert" | "update">;
 type DeliveryRow = {
   id: string;
   userId: string;
@@ -39,6 +39,15 @@ export class ClaimsService {
       .orderBy(desc(authClaimOutbox.version))
       .limit(1);
     const version = (latest?.version ?? 0) + 1;
+    await tx
+      .update(authClaimOutbox)
+      .set({ status: "superseded" })
+      .where(
+        and(
+          eq(authClaimOutbox.userId, userId),
+          inArray(authClaimOutbox.status, ["pending", "failed"]),
+        ),
+      );
     await tx.insert(authClaimOutbox).values({ userId, version, claims });
     return { version, claims };
   }

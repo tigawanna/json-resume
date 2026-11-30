@@ -1,0 +1,140 @@
+import type { INestApplication } from "@nestjs/common";
+import { user } from "@repo/db/postgres/schema/auth-schema";
+import { authClaimOutbox, authIdentity, userEntitlement } from "@repo/db/postgres/schema/auth-access-schema";
+import { creditWallet } from "@repo/db/postgres/schema/credits-schema";
+import { desc, eq } from "drizzle-orm";
+import request from "supertest";
+import type { App } from "supertest/types.js";
+import { FirebaseAdminService } from "../../src/auth/firebase/firebase-admin.service.js";
+import type { DrizzleDB } from "../../src/database/database.module.js";
+import { createTestApp } from "../support/create-test-app.js";
+import { personas } from "../support/personas.js";
+
+const identities = {
+  free: { uid: "firebase-free", email: "firebase-free@example.com", name: "Free" },
+  waitlist: { uid: "firebase-waitlist", email: "firebase-waitlist@example.com", name: "Waitlist" },
+  existing: { uid: "firebase-existing", email: personas.member.email, name: "Existing" },
+};
+
+describe("Firebase bearer auth and promotional premium", () => {
+  let app: INestApplication<App>;
+  let db: DrizzleDB;
+  let closeDatabase: () => Promise<void>;
+  const setCustomClaims = vi.fn(async () => undefined);
+
+  beforeAll(async () => {
+    const started = await createTestApp({
+      mockAuth: false,
+      authProvider: "firebase",
+      override: (builder) =>
+        builder.overrideProvider(FirebaseAdminService).useValue({
+          verifyIdToken: async ({ token }: { token: string }) => {
+            if (token === "free") return { ...identities.free, email_verified: true };
+            if (token === "waitlist") return { ...identities.waitlist, email_verified: true };
+            if (token === "existing") return { ...identities.existing, email_verified: true };
+            throw new Error("invalid token");
+          },
+          setCustomClaims,
+        }),
+    });
+    app = started.app;
+    db = started.db;
+    closeDatabase = started.close;
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await closeDatabase();
+  });
+
+  it("rejects missing and invalid bearer tokens", async () => {
+    await request(app.getHttpServer()).get("/api/me").expect(401);
+    await request(app.getHttpServer())
+      .get("/api/me")
+      .set("Authorization", "Bearer invalid")
+      .expect(401);
+  });
+
+  it("maps a new Firebase subject to a stable user and denies free credits", async () => {
+    const response = await request(app.getHttpServer())
+      .get("/api/me")
+      .set("Authorization", "Bearer free")
+      .expect(200);
+    expect(response.body.email).toBe(identities.free.email);
+
+    const [mapped] = await db
+      .select()
+      .from(authIdentity)
+      .where(eq(authIdentity.subject, identities.free.uid));
+    expect(mapped?.userId).toBe(response.body.id);
+
+    await request(app.getHttpServer())
+      .get("/api/credits")
+      .set("Authorization", "Bearer free")
+      .expect(403);
+  });
+
+  it("grants waitlist premium, credits, and delivered claims in one flow", async () => {
+    await request(app.getHttpServer())
+      .post("/api/waitlist")
+      .set("Authorization", "Bearer waitlist")
+      .send({
+        email: identities.waitlist.email,
+        name: identities.waitlist.name,
+        consent: true,
+        source: "dashboard",
+      })
+      .expect(200)
+      .expect({ joined: true });
+
+    const [account] = await db
+      .select()
+      .from(user)
+      .where(eq(user.email, identities.waitlist.email));
+    expect(account).toBeDefined();
+    if (!account) throw new Error("Missing Firebase application user");
+    const [entitlement] = await db
+      .select()
+      .from(userEntitlement)
+      .where(eq(userEntitlement.userId, account.id));
+    expect(entitlement).toMatchObject({
+      code: "premium",
+      source: "waitlist",
+      tier: "pro",
+      status: "active",
+    });
+    const [wallet] = await db.select().from(creditWallet).where(eq(creditWallet.userId, account.id));
+    expect(wallet?.monthlyBalance).toBeGreaterThan(0);
+    const [delivery] = await db
+      .select()
+      .from(authClaimOutbox)
+      .where(eq(authClaimOutbox.userId, account.id))
+      .orderBy(desc(authClaimOutbox.version))
+      .limit(1);
+    expect(delivery).toMatchObject({ status: "delivered" });
+    expect(setCustomClaims).toHaveBeenLastCalledWith({
+      uid: identities.waitlist.uid,
+      claims: expect.objectContaining({
+        entitlements: ["premium"],
+        premium: { source: "waitlist", tier: "pro" },
+        waitlist: true,
+        creditsAvailable: true,
+      }),
+    });
+
+    await request(app.getHttpServer())
+      .get("/api/credits")
+      .set("Authorization", "Bearer waitlist")
+      .expect(200);
+  });
+
+  it("fails closed instead of auto-linking an existing email", async () => {
+    await request(app.getHttpServer())
+      .get("/api/me")
+      .set("Authorization", "Bearer existing")
+      .expect(403)
+      .expect((response) => {
+        expect(response.body.code).toBe("IDENTITY_LINK_REQUIRED");
+      });
+  });
+});

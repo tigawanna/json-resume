@@ -1,8 +1,11 @@
 import type { INestApplication } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { creditWallet } from "@repo/db/postgres/schema/credits-schema";
+import { eq } from "drizzle-orm";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 import type { AppEnv } from "../../src/config/env.schema.js";
+import type { DrizzleDB } from "../../src/database/database.module.js";
 import { createTestApp } from "../support/create-test-app.js";
 import { personas } from "../support/personas.js";
 import { dashboardBody, dashboardForwardedProps } from "./fixtures.js";
@@ -12,11 +15,13 @@ const paths = ["/api/ai/dashboard-assistant", "/api/ai/event-sourced-resume-tail
 describe("hosted AI HTTP contract", () => {
   let app: INestApplication<App>;
   let closeDatabase: () => Promise<void>;
+  let db: DrizzleDB;
   let frontendOrigin: string;
 
   beforeAll(async () => {
     const started = await createTestApp();
     app = started.app;
+    db = started.db;
     closeDatabase = started.close;
     frontendOrigin = app
       .get(ConfigService<AppEnv, true>)
@@ -34,7 +39,7 @@ describe("hosted AI HTTP contract", () => {
       .options(path)
       .set("Origin", frontendOrigin)
       .set("Access-Control-Request-Method", "POST")
-      .set("Access-Control-Request-Headers", "content-type,x-run-id")
+      .set("Access-Control-Request-Headers", "authorization,content-type,x-run-id")
       .expect(204);
 
     expect(response.headers["access-control-allow-origin"]).toBe(frontendOrigin);
@@ -70,6 +75,42 @@ describe("hosted AI HTTP contract", () => {
       .set("x-mock-user", personas.banned.id)
       .send(dashboardBody())
       .expect(401);
+  });
+
+  it.each(paths)("rejects free users before orchestration for %s", async (path) => {
+    const response = await request(app.getHttpServer())
+      .post(path)
+      .set("Origin", frontendOrigin)
+      .set("x-mock-user", personas.noRole.id)
+      .send(dashboardBody())
+      .expect(403);
+    expect(response.body.code).toBe("PREMIUM_REQUIRED");
+  });
+
+  it.each(paths)("rejects premium users with zero credits for %s", async (path) => {
+    await db
+      .insert(creditWallet)
+      .values({
+        userId: personas.memberWaitlisted.id,
+        monthlyBalance: 0,
+        bonusBalance: 0,
+        monthlyPeriodKey: new Date().toISOString().slice(0, 7),
+      })
+      .onConflictDoUpdate({
+        target: creditWallet.userId,
+        set: {
+          monthlyBalance: 0,
+          bonusBalance: 0,
+          monthlyPeriodKey: new Date().toISOString().slice(0, 7),
+        },
+      });
+    const response = await request(app.getHttpServer())
+      .post(path)
+      .set("Origin", frontendOrigin)
+      .set("x-mock-user", personas.memberWaitlisted.id)
+      .send(dashboardBody())
+      .expect(402);
+    expect(response.body.error).toContain("Credits reset");
   });
 
   it("preserves the pre-stream payload error shape", async () => {
