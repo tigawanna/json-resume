@@ -6,8 +6,8 @@
       "output": "fa4a7a1469de156135662eb7992e3e77927dcc16fbd83ff3c3cca9e5b7010588"
     },
     "src/services/nest/generated/.kubb/client.ts": {
-      "source": "dd01557a321aa5a07c06a75bb8d94b894b485fad23c3bcf6fc60c48d7bc2ac91",
-      "output": "e076cceb7340d8e7f19e0c3733ee1cd5e7e2cfcea2ed5eaea73e73206ac49135"
+      "source": "1a81cfda12cd469f01ba6d9942b0e9434aad305081c9ff2477257e0a4ea3d468",
+      "output": "7c070d9d9be6751389fa962e5a9121a98b028cdc9225516cca74536c93de784c"
     },
     "src/services/nest/generated/.kubb/config.ts": {
       "source": "14ce1bb74912ec8363ecd2c8c53c91751b59f5408c107e8ad4d3998ec58a5a22",
@@ -88,6 +88,10 @@
     "src/services/nest/generated/clients/admin/adminEventLogControllerRebuildUser.ts": {
       "source": "9bb0bd7a1248ae0c5031512fdc1139946a893941420fc5fe12b5098195708ac5",
       "output": "36a87ee37a334e476680ff6106b348f2a6603262adfad15b9cde62d207520d47"
+    },
+    "src/services/nest/generated/clients/admin/adminEventLogControllerRequeueFailed.ts": {
+      "source": "8e87d01bde1304bcdbeefe61464497f042797e1d25a2bf25c850ec4cac2e79cd",
+      "output": "9f1c2877d4fc892a6701e77c4beaa130ada53268babdf36ee7992bb6c77e1a66"
     },
     "src/services/nest/generated/clients/admin/adminEventLogControllerRestoreBackup.ts": {
       "source": "b86a1d5f278848140454b95a7bc01eda9566c39d02e9795a6d73e6c671bd5ae9",
@@ -186,32 +190,36 @@
       "output": "b82171cad6e8393d3e085a64f161e4b9da2528cdccdc92d8f21071e9803b79d9"
     },
     "src/services/nest/generated/clients/admin/index.ts": {
-      "source": "f3ff1e17a2f449a14a7388d7e0d583893d07be5e9b932a317d3f8ed8c3108d5e",
-      "output": "49597eba8deac0c5d737df4d80ce68ea83f36837af3c8dc91c222e339884007c"
+      "source": "ba031e5e9e248c2706e7f9a1761e2dfb3262bfcc1fac2bcf0702ed9eaa3918ef",
+      "output": "eeff29f7f1730e91a706e5693001f4033180abbf8656a35a68fa1343e01c2fbb"
     },
     "src/services/nest/generated/clients/auth/index.ts": {
-      "source": "35186376fa001add1d084b52648f9c8a61041eb9c8f1be75cd9855b84a4d61b9",
-      "output": "69da2e4b96497ffadb7473d7a1a25742b3e839f1190cb918e5e46483149ca808"
+      "source": "de91a16b376dba3f8d3eb27c4484d014103e1eadd457b3e9a1e50bf010bfd5c6",
+      "output": "4905870b28b75d532bbc2d3dee152d2bf1a29810e6c9928915a80de89cfd3947"
     },
     "src/services/nest/generated/clients/auth/meControllerMe.ts": {
-      "source": "7de07ad9870fce94841588834905a014e56628af8e32230048506bba5ff1aea2",
-      "output": "f42d3cde9c95f33b08ae01f9f6dddf8626cf814e7daf042905d90236c0f20db6"
+      "source": "dbb4730a63477a980ce8bff74cf01ef98e31dd09abc24ea67a1e295c69e144b2",
+      "output": "254255cda442897a63e0c456a283be46d50fe3ed6eb2d6107e34b0ceeb8aef35"
+    },
+    "src/services/nest/generated/clients/auth/testUsersControllerCreate.ts": {
+      "source": "d81e20bef4c71f414e55e613e864cee84e6f2cb487b4fe9ccae6e4b52b240e48",
+      "output": "adaee1b58d41d5c9671052b59ec523852fe4ff5e6da5db2f4e6355b3977901f6"
     },
     "src/services/nest/generated/clients/auth/viewerControllerViewer.ts": {
-      "source": "af5091fdc6a76992bf5afb82cde3e66478488bd8e0afbf23eca95d59d6d4079a",
-      "output": "19115d4c520a4613b7dcf549ebceecf8cfebbd56c9c3aedb72837803a80aadb7"
+      "source": "9b2acd2c25e0b7fbc9fa8b002492130211d9441b7d4905d73b9affc31b9a368f",
+      "output": "71f637989f4c3e164da41f896473e6f0b75888f85bc3a3731520dcf802e2d6db"
     },
     "src/services/nest/generated/clients/credits/creditsControllerCheck.ts": {
-      "source": "3f50080c7cf55420f276de2ff5ec7f7bbad364545d9d6a4c19f6fe8de824c749",
-      "output": "e269b1102992bef6687bb3daf1a9f9c26800325c65a0bc9e9d8b429cc433a8ae"
+      "source": "42fd1fe44c72f4425bb560f969985463b505495cda7072aa8990c753fc4229be",
+      "output": "aed4d802a5fb9acd95a59b0e0b2d129cf5e7c997805afe42b637b9f947b1c1d0"
     },
     "src/services/nest/generated/clients/credits/creditsControllerLedger.ts": {
-      "source": "5c844791d7d5ddc0f2d658cc98d093d6a090359d75504e818ba2143e72f4b845",
-      "output": "b9b9bf7c1e1bca8c6487a673dccbfb58cad260a23af468200fc1f30d6e44dfcd"
+      "source": "b414c88a7ef85b45276b8a1ef4651d77da991043948c3f437957b8b45c0a487e",
+      "output": "d6e67118979d42b7148e8aabb7171fe9b12b178bda53e783efaab498fdd3b26c"
     },
     "src/services/nest/generated/clients/credits/creditsControllerRead.ts": {
-      "source": "fbd91d7026154cc43033f8353e81001059931401cf72a0d155f458b29919115c",
-      "output": "cc88e16a81a7165d156f7af3d6f0425633df689e5fb4561f402918c0a5892c91"
+      "source": "47bbbb6bab3055697ec2c0b0eec5cb176c61b14f6eceb4965415768dd7ba6bb9",
+      "output": "81397938f907dfe7e37d58fc76842e37e2be7fb8ea2b61b7efd32ef204446a82"
     },
     "src/services/nest/generated/clients/credits/index.ts": {
       "source": "3f41d772af3b116af89c75f5322bc4f0fe07e6c221a3e8337445d7c7f45b6726",
@@ -230,8 +238,8 @@
       "output": "fade6d3dc89f49e3897acd334d6d3dfdf64daab803d41d93376efcb620b687d7"
     },
     "src/services/nest/generated/clients/index.ts": {
-      "source": "70a8526e26e0e8c0e06032b430e05c70c1a067eba1519e621eb75d2d8d0e8ed1",
-      "output": "22aadbf96f77487b8d97d850da0197a9a24d9d5eb236591ac5a170f0eeb703ed"
+      "source": "f6c367e92f5dfc73c9eecec5c873e1baa6e9f218a6e4bb3965faaa15f73634a7",
+      "output": "fe1c8c001fe67396a0eb5d8a60315ed8ecc6863798a2a5a1f32bf3da6281643b"
     },
     "src/services/nest/generated/clients/legacyImport/index.ts": {
       "source": "91acaf2874cf746b733a7141c90faad58ef795bdaf3ede38f8c8c953179d4dcd",
@@ -350,8 +358,8 @@
       "output": "689c4a28d5af79ed8d8693e5eab3c6f1ff5316550f0bcbb6475864289c845f4e"
     },
     "src/services/nest/generated/clients/waitlist/waitlistControllerClaim.ts": {
-      "source": "3aff7a6a63c4f404cad1307ecd77bf303eb533c2d15ef0996cabf3af435cfb5c",
-      "output": "bd135674165f218f9ac672208b1cfccb0a70015b93568755cf95fe035aaff24e"
+      "source": "e9aa160f8bf3ef060108a610bcc0a90fdc9c520a853d95d046d817f95204a528",
+      "output": "2251035d2dee9203a5e4cd0a5e4083301f60e220429be085431185359c4f8a9a"
     },
     "src/services/nest/generated/clients/waitlist/waitlistControllerJoin.ts": {
       "source": "dba7fcaa3252e579ffb0e278c8bbde15ae98f88511a59d3b7ba0180bbdc24891",
@@ -394,8 +402,8 @@
       "output": "f0c43394c01f2bfde5d37d30107960ab07195235abc235d47c8ac67cf7d50d80"
     },
     "src/services/nest/generated/models/AdminEventListResponseDto.ts": {
-      "source": "a610e80e4f4b98f6e02223c31c431c75e9a2b486b3fbf8dd05228256fee288b9",
-      "output": "63d0a9bf8e04265004fd5acabbaf88c2b581f551ab94cc309e647a3b48abfa05"
+      "source": "e1110fa2f8fdf58c8761871df62655a0755c22e456b9fae7aaf81bd8a1620961",
+      "output": "956b745d5ce9f326c210900b5cb3d9dca30f2b37c188d859f4a1caf82c23056a"
     },
     "src/services/nest/generated/models/AdminEventLogControllerCreateBackup.ts": {
       "source": "6ae642608a1f96145c000f0194670bc8d66ecb34e019b9cfab7366351a1562eb",
@@ -424,6 +432,10 @@
     "src/services/nest/generated/models/AdminEventLogControllerRebuildUser.ts": {
       "source": "8e35ae7c73b349349792d4674cf7acdb26d7daa742c80d9339adcfedb6668aea",
       "output": "e1f4f05925db7b0479702e942c1cec8f97c76cdd5b213df6671e742850291801"
+    },
+    "src/services/nest/generated/models/AdminEventLogControllerRequeueFailed.ts": {
+      "source": "56e87f4c0fd0ff48d6db6cb65564319080616e4104f463be1227f6cf6f6ad330",
+      "output": "3703c74795afaedc16acb9b1c2cdf0e5134d126bbb4aaf289c96570dce44a9ab"
     },
     "src/services/nest/generated/models/AdminEventLogControllerRestoreBackup.ts": {
       "source": "1fd18d58af2387d5cb571ba2fcbb667770748ebdcfdcc2ffc4b9a754838c6ded",
@@ -617,6 +629,10 @@
       "source": "b2e5d128c269d5c95c8eb1401ad1cfb0a8853b9efc060dce99f6b4e94633040a",
       "output": "cfad59bfc66b1e9f4987d1ff83d2b72327543f1f6d5ca7e012d29c7ae3d36c7f"
     },
+    "src/services/nest/generated/models/CreateTestUserDto.ts": {
+      "source": "fd004e9f1ccf733bfc9d1d94c32a3bd36ade5618d81a4a1537e0b4cd4dc638ac",
+      "output": "3a02dcacbfd3305f4077859ee68bad2f5b407cfe7a543d135e2d2dca92234401"
+    },
     "src/services/nest/generated/models/CreditLedgerPageDto.ts": {
       "source": "b0d0fe6b9a23e3a95409588411a4a58a02a8f76f26474484de6dd3a5a6f11bf7",
       "output": "c3aef4c190b941d4b4365eff2897cd9877065f49e9d4a9c134827cbcf533f827"
@@ -762,16 +778,16 @@
       "output": "1ebe70058a9e6de337f9563eeefd86573d9ddc74d547422325edf8a3c288847e"
     },
     "src/services/nest/generated/models/OutboundEventBatchDto.ts": {
-      "source": "1aa6f9d47ad974cac3aa483aec1150335b4dd2b35c4dccbfa61b0bc54bc6be4e",
-      "output": "3e1b202cb414ef15fbd98892689e864c47af748de2ee00e5182f1831ca7e2f9c"
+      "source": "8f76ac46e5d3720adb484c6cbf52ed294dc970009092baa405fc39134196d070",
+      "output": "d8c4e79885b808e47c18f4eb6b9e8cb2d06aa8f76d75e59724c7418e7d9aa280"
     },
     "src/services/nest/generated/models/ProjectPageDto.ts": {
       "source": "98efb68f7b51f53e7fdc60e3fbc96ad4e707b58a401e3227a883c1f358813659",
       "output": "8ea2ec64e4f4bad99fbd342c5461af5ec1600683946d4f85cda0c6d0927e819b"
     },
     "src/services/nest/generated/models/ProjectionResultDto.ts": {
-      "source": "d3176746113e389efdfa8735e8c13c99af2acc50edb7730f619158f14f4ee42d",
-      "output": "c73de8b8a7fbc7ce7f5ab074caebede53acfd899377b53ee6934677cd3dd2116"
+      "source": "49c8ab4ee4442f8267fbd327af80106c92aa3710d6b8a14f6df1283e681c39c9",
+      "output": "65527047dbb0dfd5842f626798dd69c04405e837d9550aaa5063aa5c46fce4b0"
     },
     "src/services/nest/generated/models/PublicResumeControllerGetById.ts": {
       "source": "619a3c963a56a20e3f5cbbb476c24fcfdfe782a47ceb287af113be4fa2a0b70f",
@@ -826,8 +842,8 @@
       "output": "b06b0b1ad8d3f919fc2cbeb9a69da61bfd7f55f4705ec01ecb29d97ef357de79"
     },
     "src/services/nest/generated/models/PushResponseDto.ts": {
-      "source": "2dc86a051978a2d128b6e59082079a7c5732ee8e4b50ec2cf382910d32582cf8",
-      "output": "238d00e4aa2b9733bfe4445a627c4fa0492ddb37280065eac40f1645c0146ec6"
+      "source": "4257451a8471ff8e74334a93bf878764ac4e7a044fe5ac2463be933486917719",
+      "output": "06f1b7db784b73c3b960b37fb72a94cf52586d760b8a5755dfd67a371c6d9ca4"
     },
     "src/services/nest/generated/models/RebuildAllEventLogsResultDto.ts": {
       "source": "fb97551096c5c01e32dffc1451797c87a8057d15062cf73fe577665cad7dc679",
@@ -840,6 +856,14 @@
     "src/services/nest/generated/models/RenamePublicResumeDto.ts": {
       "source": "c62c2ef24de4f079866d6a0c6ba5c23c17ad8d3655c198c5e333323efe569551",
       "output": "12d8d030426a684e1b8127d77a389b6de74fe95e294ef265e1125d9c1563b6aa"
+    },
+    "src/services/nest/generated/models/RequeueFailedDto.ts": {
+      "source": "bd1ddf00fd8c540bc731e89542fdfb060395da2b61db7c6a4b55b93660300ca8",
+      "output": "0c4fdbf08e0196fdf87d207272b5a6bad6ef23fc56de1378fede6c0a2cf87a94"
+    },
+    "src/services/nest/generated/models/RequeueFailedResultDto.ts": {
+      "source": "1be7b88753b94a515a343653cbdc89f167cceb5479ae29adb5d35871610e1003",
+      "output": "28c080f8adb7c262e5fd9789edafff571ebae764b251048deedd2bac657ad1d7"
     },
     "src/services/nest/generated/models/RestoreEventLogBackupDto.ts": {
       "source": "2b01efed32ab35bb9eb2bfb5d4a50a2dd2acc976a5656e122dc6d0b67bef33e7",
@@ -885,6 +909,14 @@
       "source": "28927f0b9f53256b7f85ede41afef8a140f5bc2434736874b30f26a7d33ed214",
       "output": "7ddec72b7ccfb2c7362429004068a79fbaf17e5f455f6ae35c7e812aefaa70e5"
     },
+    "src/services/nest/generated/models/TestUserCredentialsDto.ts": {
+      "source": "5363b064cb0d416924fc59230fdec0f52966f2a69ea2904f20a5156e1a99eef3",
+      "output": "98154832768abe7b56c479f93b579ed41f7e194269213da496092ba828b4fa6d"
+    },
+    "src/services/nest/generated/models/TestUsersControllerCreate.ts": {
+      "source": "f56442991bb4235f367c6a5b4730837a2fd0dbbce8c629a6c69986d53e919f45",
+      "output": "18e68939bd7015c2802dbc3258493c04451fd98b0f499a9ae60ec8f52ebefc85"
+    },
     "src/services/nest/generated/models/TruncateAdminTableDto.ts": {
       "source": "8f5cb8de35b4d8ddd99aaf7b54f7c72596957cbadd5e8f2e8ae4db18477c0e4d",
       "output": "81f721306b4de60c40a0d8de1b9aeea51a3d43f553f8ed79af0c0573b2234762"
@@ -906,8 +938,8 @@
       "output": "86ea5ef2ac413f154c9057ea639ccf6c3a840104f5799f1400200ee53db385f2"
     },
     "src/services/nest/generated/models/ViewerResponseDto.ts": {
-      "source": "f6fb89830a6d165d0c858279fc460bc28ef431772d375e3aedc888bc80fc5c75",
-      "output": "e52529ff2fdeacbf74a874fe4dd9d7ea493097b3ca45a43dd2f2f1d61cb75db9"
+      "source": "909567657f647e286710936bbd98a50d3393d40d57c589c95af46759133a82bd",
+      "output": "a4c674a6df9270e9aa9a488196734d18dcad10f94a89a12fabef39ee6c0fc076"
     },
     "src/services/nest/generated/models/VolunteerPageDto.ts": {
       "source": "669a33cc2d20a503c4b8876e36d50670cfbbd2c849069bd2402850996a5a261a",
@@ -942,8 +974,8 @@
       "output": "f5ad23de37f1b29fc9f24e119ed84115996e09fff2d3df27f9d7cfb94968f83a"
     },
     "src/services/nest/generated/models/index.ts": {
-      "source": "afa909aebf655d76024a24cd264c5b5a37d94dcd85a3b268e57f24c50fb79dcb",
-      "output": "ab22407273f20642916584c3d216e896b9626cca5e3f51a479499b2d7dbab68d"
+      "source": "8d3cd9fb28f45545ceb367b919aa747f63f39bc2ce83646c6a383542a5de1c4e",
+      "output": "61a1a4a096bdc505da1df241c7d84dc9607b8a29b954b575d33189924e799642"
     }
   }
 }

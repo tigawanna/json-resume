@@ -1,22 +1,14 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { user } from '@repo/db/postgres/schema/auth-schema';
-import { ClaimsService } from '../../auth/claims/claims.service.js';
-import { creditLedger, creditWallet } from '@repo/db/postgres/schema/credits-schema';
-import { eq, getTableColumns } from 'drizzle-orm';
-import { CreditLedgerService, type CreditLedgerPage } from '../../credits/credit-ledger.service.js';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import {
-  AdminAuditService,
-  type AdminActor,
-} from '../audit/admin-audit.service.js';
-import type { AdminAdjustDto, AdminGrantDto } from './admin-credits.dto.js';
+import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { user } from "@repo/db/postgres/schema/auth-schema";
+import { ClaimsService } from "../../auth/claims/claims.service.js";
+import { creditLedger, creditWallet } from "@repo/db/postgres/schema/credits-schema";
+import { eq, getTableColumns } from "drizzle-orm";
+import { CreditLedgerService, type CreditLedgerPage } from "../../credits/credit-ledger.service.js";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import { AdminAuditService, type AdminActor } from "../audit/admin-audit.service.js";
+import type { AdminAdjustDto, AdminGrantDto } from "./admin-credits.dto.js";
 
-type Executor = Pick<DrizzleDB, 'insert' | 'select' | 'update'>;
+type Executor = Pick<DrizzleDB, "insert" | "select" | "update">;
 type WalletRow = typeof creditWallet.$inferSelect;
 
 @Injectable()
@@ -45,7 +37,7 @@ export class AdminCreditsService {
       .leftJoin(creditWallet, eq(creditWallet.userId, user.id))
       .where(eq(user.id, userId))
       .limit(1);
-    if (!row) throw new NotFoundException('User not found');
+    if (!row) throw new NotFoundException("User not found");
     return {
       user: row.user,
       wallet: row.wallet ?? emptyWallet({ userId }),
@@ -62,34 +54,18 @@ export class AdminCreditsService {
     return this.ledgerReader.page({ userId, page: query.page, perPage: query.perPage });
   }
 
-  grant({
-    actor,
-    userId,
-    body,
-  }: {
-    actor: AdminActor;
-    userId: string;
-    body: AdminGrantDto;
-  }) {
+  grant({ actor, userId, body }: { actor: AdminActor; userId: string; body: AdminGrantDto }) {
     return this.audit.run({
-      action: 'credits.admin-grant',
+      action: "credits.admin-grant",
       actor,
       input: { userId, amount: body.amount, reason: body.reason },
-      execute: () => this.mutate({ actor, userId, body, bucket: 'bonus', type: 'admin_grant' }),
+      execute: () => this.mutate({ actor, userId, body, bucket: "bonus", type: "admin_grant" }),
     });
   }
 
-  adjust({
-    actor,
-    userId,
-    body,
-  }: {
-    actor: AdminActor;
-    userId: string;
-    body: AdminAdjustDto;
-  }) {
+  adjust({ actor, userId, body }: { actor: AdminActor; userId: string; body: AdminAdjustDto }) {
     return this.audit.run({
-      action: 'credits.admin-adjust',
+      action: "credits.admin-adjust",
       actor,
       input: { userId, bucket: body.bucket, amount: body.amount, reason: body.reason },
       execute: () =>
@@ -98,7 +74,7 @@ export class AdminCreditsService {
           userId,
           body,
           bucket: body.bucket,
-          type: 'admin_adjustment',
+          type: "admin_adjustment",
         }),
     });
   }
@@ -113,13 +89,13 @@ export class AdminCreditsService {
     actor: AdminActor;
     userId: string;
     body: { amount: number; reason: string };
-    bucket: 'monthly' | 'bonus';
-    type: 'admin_grant' | 'admin_adjustment';
+    bucket: "monthly" | "bonus";
+    type: "admin_grant" | "admin_adjustment";
   }): Promise<{ wallet: WalletRow }> {
     const account = await this.assertMutatableUser({ userId });
     const result = await this.db.transaction(async (tx) => {
       const wallet = await ensureWallet({ tx, userId });
-      const current = bucket === 'monthly' ? wallet.monthlyBalance : wallet.bonusBalance;
+      const current = bucket === "monthly" ? wallet.monthlyBalance : wallet.bonusBalance;
       const next = current + body.amount;
       if (next < 0)
         throw new BadRequestException(`Adjustment would make the ${bucket} balance negative`);
@@ -134,7 +110,7 @@ export class AdminCreditsService {
       });
       const [updated] = await tx
         .update(creditWallet)
-        .set(bucket === 'monthly' ? { monthlyBalance: next } : { bonusBalance: next })
+        .set(bucket === "monthly" ? { monthlyBalance: next } : { bonusBalance: next })
         .where(eq(creditWallet.userId, userId))
         .returning();
       return { wallet: updated ?? emptyWallet({ userId, ...account }) };
@@ -149,8 +125,8 @@ export class AdminCreditsService {
       .from(user)
       .where(eq(user.id, userId))
       .limit(1);
-    if (!row) throw new NotFoundException('User not found');
-    if (row.banned) throw new BadRequestException('User is banned');
+    if (!row) throw new NotFoundException("User not found");
+    if (row.banned) throw new BadRequestException("User is banned");
     return row;
   }
 }
@@ -162,7 +138,7 @@ async function ensureWallet({ tx, userId }: { tx: Executor; userId: string }) {
     .from(creditWallet)
     .where(eq(creditWallet.userId, userId))
     .limit(1);
-  if (!wallet) throw new Error('Failed to create credit wallet');
+  if (!wallet) throw new Error("Failed to create credit wallet");
   return wallet;
 }
 

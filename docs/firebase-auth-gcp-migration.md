@@ -99,17 +99,63 @@ Firebase session switching and is untouched by this configuration pass.
   routes are non-production only.
 - Map `(provider, subject)` to the application user through Drizzle. Preserve
   existing user IDs where possible; do not assume Firebase UID equals DB ID.
-- Use small namespaced claims: `entitlements: ["premium"]`,
-  `entitlements: ["waitlist"]`, `appRole: "admin"`, and a claim version. Keep
-  premium and waitlist distinct; consumable credits stay in SQL.
+- Use the versioned access projection below. Keep premium, waitlist, admin role,
+  and consumable credits separate; exact balances and reset dates stay in SQL.
 - Merge existing claims before `setCustomUserClaims` (it replaces the object),
   stay below 1,000 bytes, record pending changes transactionally, retry
   idempotently, and reconcile DB entitlements with Firebase on a schedule.
 - After upgrade/downgrade, call `getIdToken(true)`. Firebase includes current
   claims in newly issued tokens; the client never appends them. Document the
   up-to-one-hour staleness window and revocation behavior.
+
 - Disable Better Auth's public mount only after Firebase parity; retain modules
   for rollback during the migration window.
+
+### Premium access claim contract v1
+
+```json
+{
+  "entitlements": ["premium"],
+  "premium": { "source": "waitlist", "tier": "pro" },
+  "waitlist": true,
+  "creditsAvailable": true,
+  "claimVersion": 1,
+  "appRole": null
+}
+```
+
+Free users have `entitlements: []`, `premium: null`, and
+`creditsAvailable: false`. `waitlist` remains separate so the profile can show
+membership before a promotion is active. `creditsAvailable` is a display/gating
+hint only: Nest always checks the SQL wallet before accepting paid work. Do not
+add monthly/bonus balances, ledger entries, reset dates, profile data, or prices
+to the token.
+
+Joining or claiming the waitlist grants an active `premium` entitlement with
+`source: "waitlist"` and `tier: "pro"`. Future paid purchases use
+`source: "purchase"` and the purchased tier. Postgres entitlement rows and the
+wallet remain authoritative; Firebase receives the compact projection through
+the transactional claim outbox.
+
+### Premium and credits request policy
+
+| Session state             | `/api/credits*`             | Hosted AI                            | Web experience             |
+| ------------------------- | --------------------------- | ------------------------------------ | -------------------------- |
+| Loading or anonymous      | No client request           | 401 unless explicit local dev opt-in | Sign-in/loading state      |
+| Authenticated, free       | No client request; Nest 403 | 403 `PREMIUM_REQUIRED`               | Profile waitlist CTA       |
+| Waitlisted, claim pending | No client request           | 403 until SQL entitlement exists     | Activation pending         |
+| Premium, credits positive | Allowed                     | Allowed                              | Live wallet/dashboard      |
+| Premium, credits zero     | Allowed for dashboard       | 402 `INSUFFICIENT_CREDITS`           | Reset date + dashboard CTA |
+
+AI requires premium and a positive wallet but does not debit per message under
+the current policy. Résumé creation remains the credit-spending action. The
+browser gate is only an optimization; Nest and Postgres enforce the boundary.
+
+Future payment flow: the credits dashboard will call a Nest checkout/session
+endpoint, redirect to the payment provider, and rely on a verified webhook to
+write the purchase entitlement and credit ledger idempotently. Only then does
+the server enqueue refreshed claims and the client call `getIdToken(true)`.
+Never mark a user premium from a browser success callback alone.
 
 ## Implementation phases
 
@@ -119,31 +165,38 @@ Firebase session switching and is untouched by this configuration pass.
 - [x] Quarantine stale Markdown with non-authoritative headers; fix active links.
 - [ ] Inventory auth calls, Better Auth features, public/SSR/SSE routes, and IDs.
 
-### 1. Provider-neutral client auth service
+### 1. Client auth service
 
-- [x] Add `AuthService`, Better Auth adapter, selection factory, and contract tests.
+- [x] Add `AuthService` and the Firebase-only adapter with fake-based contract tests.
 - [ ] Move remaining device-session/GitHub/settings calls behind `AuthService`;
       sign-in/up/logout/sync/waitlist and auth-route gating are done.
-- [x] Add Firebase adapter/config tests using fakes or the Auth Emulator.
-      Register `VITE_AUTH_PROVIDER` and public Firebase config in Turbo build env
-      and web Docker build args so cached/container builds cannot use stale values.
+- [x] Read public Firebase config and emulator settings from validated web env.
+- [ ] Decide whether a Better Auth browser adapter is still required for rollback;
+      do not silently fall back to a weaker provider.
 
 ### 2. NestJS Firebase authentication
 
-- [ ] Add verifier, principal mapping, entitlement/admin guards, and errors;
-      preserve `@Public()` and test bypasses.
-- [ ] Select server provider independently; mismatches fail closed with 401.
+- [x] Add Firebase Admin verifier, stable identity mapping, premium guard, and
+      provider-neutral principal; preserve `@Public()` and test bypasses.
+- [x] Select server provider independently; mismatches fail closed with 401.
+- [ ] Verify Gateway-forwarded identity before trusting
+      `X-Forwarded-Authorization`; direct local bearer auth is implemented.
 - [ ] Test malformed/expired/wrong-audience/revoked/banned/free/premium/admin
-      and cross-user cases without live Firebase.
+      and cross-user cases without live Firebase. Fake-token mapping and
+      free/premium HTTP tests exist; full verifier/revocation coverage remains.
 
 ### 3. Claims and account migration
 
 Admin listing/detail, entitlements, bans, and credit grants are planned in
 `docs/nestjs/firebase-admin-user-management-plan.md`.
 
-- [ ] Add Drizzle identity mapping and transactional outbox/reconciliation.
-- [ ] Set/remove claims after verified transitions; force refresh and test
-      retries, downgrade, revocation, and drift repair.
+- [x] Add Drizzle identity mapping, entitlement rows, and a versioned
+      transactional claim outbox with retry worker.
+- [x] Grant waitlist promotional premium and project compact claims; force
+      refresh after join/claim and test the fake-Firebase HTTP flow.
+- [ ] Add explicit existing-user linking/backfill; never auto-link by email.
+- [ ] Set/remove claims after admin role/ban/entitlement transitions and test
+      downgrade, revocation, expiry, and full drift reconciliation.
 - [ ] Choose provider re-link, temporary custom-token bridge, or password
       import/reset for existing users; never bulk-import blindly.
 

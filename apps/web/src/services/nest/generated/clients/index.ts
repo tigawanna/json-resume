@@ -9,6 +9,7 @@ export { adminEventLogControllerListBackups } from "./admin/adminEventLogControl
 export { adminEventLogControllerProject } from "./admin/adminEventLogControllerProject";
 export { adminEventLogControllerRebuildAll } from "./admin/adminEventLogControllerRebuildAll";
 export { adminEventLogControllerRebuildUser } from "./admin/adminEventLogControllerRebuildUser";
+export { adminEventLogControllerRequeueFailed } from "./admin/adminEventLogControllerRequeueFailed";
 export { adminEventLogControllerRestoreBackup } from "./admin/adminEventLogControllerRestoreBackup";
 export { adminEventLogControllerSquash } from "./admin/adminEventLogControllerSquash";
 export { adminEventsControllerByCollection } from "./admin/adminEventsControllerByCollection";
@@ -34,6 +35,7 @@ export { adminWaitlistControllerRemove } from "./admin/adminWaitlistControllerRe
 export { adminWaitlistControllerStats } from "./admin/adminWaitlistControllerStats";
 export { adminWaitlistControllerUpdate } from "./admin/adminWaitlistControllerUpdate";
 export { meControllerMe } from "./auth/meControllerMe";
+export { testUsersControllerCreate } from "./auth/testUsersControllerCreate";
 export { viewerControllerViewer } from "./auth/viewerControllerViewer";
 export { creditsControllerCheck } from "./credits/creditsControllerCheck";
 export { creditsControllerLedger } from "./credits/creditsControllerLedger";

@@ -1,6 +1,6 @@
-import { sessionZod, userZod } from '@repo/db/postgres/zod';
-import { createZodDto } from 'nestjs-zod';
-import { z } from 'zod';
+import { sessionZod, userZod } from "@repo/db/postgres/zod";
+import { createZodDto } from "nestjs-zod";
+import { z } from "zod";
 
 const viewerUser = userZod.select
   .pick({

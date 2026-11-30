@@ -78,7 +78,7 @@ export class CreditsService {
     action: _action,
   }: {
     userId: string;
-    action: 'create' | 'clone' | 'import' | 'tailor';
+    action: "create" | "clone" | "import" | "tailor";
   }) {
     const { wallet } = await this.allocation({ userId });
     return {

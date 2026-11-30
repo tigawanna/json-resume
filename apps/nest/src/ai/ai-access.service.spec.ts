@@ -61,7 +61,9 @@ describe("AI access", () => {
 
   it("rejects free users before checking the wallet", async () => {
     const access = await createAccessService({ premium: false });
-    await expect(access.resolveAccess({ current: { id: "free", banned: false } })).resolves.toMatchObject({
+    await expect(
+      access.resolveAccess({ current: { id: "free", banned: false } }),
+    ).resolves.toMatchObject({
       ok: false,
       status: 403,
     });
@@ -69,7 +71,9 @@ describe("AI access", () => {
 
   it("rejects premium users with no credits", async () => {
     const access = await createAccessService({ available: 0 });
-    await expect(access.resolveAccess({ current: { id: "empty", banned: false } })).resolves.toMatchObject({
+    await expect(
+      access.resolveAccess({ current: { id: "empty", banned: false } }),
+    ).resolves.toMatchObject({
       ok: false,
       status: 402,
     });

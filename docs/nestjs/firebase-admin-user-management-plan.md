@@ -6,17 +6,17 @@ or production deployment is authorized yet.
 
 ## Current status
 
-| Workstream             | State       | Notes                                                                                     |
-| ---------------------- | ----------- | ----------------------------------------------------------------------------------------- |
-| Client auth port       | Mostly done | Adapters/flows exist; forced claim refresh and remaining UI parity are incomplete         |
-| Nest Firebase verifier | Missing     | No `firebase-admin`, token verifier, principal mapping, or Firebase guard                 |
-| Admin user list        | Partial     | `AdminUsersService.findAll()` returns an unpaginated DB list with counts                  |
-| Admin user detail      | Missing     | No combined profile/identity/claims/entitlements/wallet endpoint                          |
-| Premium tiers/expiry   | Missing     | No entitlement table, typed claim editor, outbox, or expiry worker                        |
-| Disable/ban/revoke     | Partial     | DB `banned`, `banReason`, `banExpires`, and guard exist; no Firebase sync/admin endpoints |
-| Admin credit grants    | Mostly done | SQL grants/audit/UI exist; retry idempotency and concurrency hardening are missing        |
-| Admin UI               | Partial     | Existing users table; no detail drawer, claim editor, or ban controls                     |
-| GCP admin runtime      | Missing     | No `apps/gcp`, Admin SDK credentials, or reconciliation job                               |
+| Workstream             | State       | Notes                                                                                                   |
+| ---------------------- | ----------- | ------------------------------------------------------------------------------------------------------- |
+| Client auth port       | Mostly done | Adapters/flows exist; forced claim refresh and remaining UI parity are incomplete                       |
+| Nest Firebase verifier | Partial     | Direct bearer verification, identity mapping, and premium guard exist; Gateway trust/revocation pending |
+| Admin user list        | Partial     | `AdminUsersService.findAll()` returns an unpaginated DB list with counts                                |
+| Admin user detail      | Missing     | No combined profile/identity/claims/entitlements/wallet endpoint                                        |
+| Premium tiers/expiry   | Partial     | Entitlement table and waitlist `pro` grant exist; typed admin editor/expiry worker pending              |
+| Disable/ban/revoke     | Partial     | DB `banned`, `banReason`, `banExpires`, and guard exist; no Firebase sync/admin endpoints               |
+| Admin credit grants    | Mostly done | SQL grants/audit/UI exist; retry idempotency and concurrency hardening are missing                      |
+| Admin UI               | Partial     | Existing users table; no detail drawer, claim editor, or ban controls                                   |
+| GCP admin runtime      | Missing     | No `apps/gcp`, Admin SDK credentials, or reconciliation job                                             |
 
 ## Core decisions
 
@@ -26,9 +26,10 @@ or production deployment is authorized yet.
 - Use a Nest-side Firebase Admin facade backed by modular `firebase-admin/auth`.
   Cloud Run uses ADC and least-privilege IAM; no service-account JSON in Git.
   Cloud Functions are not required; blocking functions are optional later.
-- Do **not** put credit balances in JWT claims. They change too often and would
-  be stale. Keep balances in SQL; optionally project `creditsAvailable: true`
-  for fast UX/gating, never as the authoritative balance.
+- Do **not** put credit balances or reset dates in JWT claims. They change too
+  often and would be stale. Project only `creditsAvailable: boolean` for fast
+  UX/gating, never as the authoritative balance. The premium dashboard reads
+  exact values from SQL.
 - Expose typed entitlement controls, not arbitrary claim JSON. Validate an
   allowlist, reject reserved keys, and keep the final payload below 1,000 bytes.
 - Treat claims as derived state. Every mutation writes desired state and an
@@ -63,12 +64,19 @@ Example compact claim projection:
 
 ```json
 {
-  "entitlements": ["premium", "waitlist"],
-  "premiumPackages": { "pro": 1893456000 },
+  "entitlements": ["premium"],
+  "premium": { "source": "waitlist", "tier": "pro" },
+  "waitlist": true,
+  "creditsAvailable": true,
   "appRole": "admin",
   "claimVersion": 7
 }
 ```
+
+Free users project `entitlements: []`, `premium: null`, and
+`creditsAvailable: false`. Waitlist membership remains separate from premium so
+joining can show activation-pending state before SQL/Firebase delivery
+completes.
 
 Rules:
 
@@ -125,7 +133,7 @@ endpoint remains the credit mutation surface.
 After a successful grant/adjust:
 
 - invalidate the user's wallet/ledger queries;
-- optionally enqueue a compact `creditsAvailable` claim projection;
+- enqueue a compact `creditsAvailable` claim projection after the wallet commit;
 - never encode monthly/bonus balances or ledger data in the JWT;
 - keep the SQL wallet authoritative for every spend and allocation decision.
 
@@ -186,7 +194,8 @@ Better Auth's generated `auth.schema`.
 
 ## Open decisions
 
-- Initial premium package codes/tiers and whether multiple packages stack.
+- Initial promotional tier is `pro` with source `waitlist`; paid package codes
+  and whether multiple packages stack remain open.
 - Revocation freshness: all protected routes vs only sensitive/costly routes.
 - Temporary-ban worker cadence and acceptable expiry delay.
 - Whether an optional Identity Platform blocking function is ever justified.

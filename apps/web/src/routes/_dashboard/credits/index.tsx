@@ -18,11 +18,7 @@ export const Route = createFileRoute("/_dashboard/credits/")({
   head: () => ({ meta: [{ title: "Résumé credits" }] }),
 });
 
-/**
- * Credits page (Phase 2: visible, not enforced). Editing stays free; credits
- * are charged when a new résumé is created. Hidden entirely when the flag is
- * off so the rollout stays controlled.
- */
+/** Premium-only wallet and ledger. Ineligible sessions never mount credit queries. */
 function CreditsPage() {
   const auth = useAuth();
   const access = classifyCreditsAccess({ snapshot: auth });

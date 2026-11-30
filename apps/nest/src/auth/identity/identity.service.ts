@@ -27,7 +27,7 @@ export class IdentityService {
     const normalizedEmail = email?.trim().toLowerCase();
     if (!normalizedEmail) {
       throw new ForbiddenException({
-        message: "A verified email is required to create an application account",
+        message: "An email address is required to create an application account",
         code: "EMAIL_REQUIRED",
       });
     }
@@ -80,4 +80,3 @@ export class IdentityService {
     return row?.user;
   }
 }
-

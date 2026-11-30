@@ -18,10 +18,6 @@ export type OutboundEventBatchDto = {
    * @type string
    */
   eventId: string;
-  /**
-   * @minLength 1
-   * @type string
-   */
   collectionId: string;
   type: OutboundEventBatchDtoTypeEnumKey;
   key: string | number;

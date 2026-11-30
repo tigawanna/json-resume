@@ -10,7 +10,12 @@ type AiUser = Pick<UserWithRole, "id" | "banned">;
 
 export type AiAccess =
   | { ok: true; userId: string }
-  | { ok: false; status: 401 | 402 | 403; message: string };
+  | {
+      ok: false;
+      status: 401 | 402 | 403;
+      message: string;
+      code?: "PREMIUM_REQUIRED" | "INSUFFICIENT_CREDITS";
+    };
 
 @Injectable()
 export class AiAccessService {
@@ -33,6 +38,7 @@ export class AiAccessService {
         ok: false,
         status: 403,
         message: "Premium access required. Join the waitlist from your profile.",
+        code: "PREMIUM_REQUIRED",
       };
     }
     const wallet = await this.credits.check({ userId: current.id, action: "tailor" });
@@ -45,6 +51,7 @@ export class AiAccessService {
         ok: false,
         status: 402,
         message: `You've used your résumé credits this month. Credits reset on ${resetDate}.`,
+        code: "INSUFFICIENT_CREDITS",
       };
     }
     return { ok: true, userId: current.id };

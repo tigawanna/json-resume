@@ -20,10 +20,7 @@ export class ViewerController {
   @Get()
   @ApiOperation({ summary: "Read the caller's provider-neutral identity" })
   @ApiOkResponse({ type: ViewerResponseDto })
-  viewer(
-    @CurrentUser() current: UserWithRole,
-    @CurrentSession() session?: AuthSession,
-  ) {
+  viewer(@CurrentUser() current: UserWithRole, @CurrentSession() session?: AuthSession) {
     return {
       user: {
         id: current.id,

@@ -199,10 +199,12 @@ values. `client-env.ts` fails fast at boot when a required value is missing.
   unverified banner clears after `reloadUser()`.
 - Forgot password → reset email → link → new password → sign in.
 - Google and GitHub popups both return to the app with a session.
-- The browser sends `Authorization: Bearer <Firebase ID token>` to Nest and
-  `/api/credits` still works. Until the Nest bearer guard and identity mapping
-  land, Nest still authorizes product APIs with Better Auth cookies — a valid
-  Firebase token alone is not enough yet.
+- The browser sends `Authorization: Bearer <Firebase ID token>` to Nest. Set
+  `AUTH_PROVIDER=firebase` and `FIREBASE_PROJECT_ID` in Nest to use the bearer
+  verifier and identity mapping. New Firebase subjects get a stable app user;
+  existing emails fail closed with `IDENTITY_LINK_REQUIRED` until an explicit
+  linking/backfill flow is available. `/api/credits` additionally requires a
+  SQL premium entitlement, granted by the waitlist promotion.
 
 ## Troubleshooting
 

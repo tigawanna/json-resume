@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { authClaimOutbox, authIdentity } from "@repo/db/postgres/schema/auth-access-schema";
 import { user } from "@repo/db/postgres/schema/auth-schema";
-import { and, desc, eq, gt, inArray, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lt, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
 import { FirebaseAdminService } from "../firebase/firebase-admin.service.js";
@@ -95,15 +95,18 @@ export class ClaimsService {
       .from(authClaimOutbox)
       .innerJoin(
         authIdentity,
-        and(
-          eq(authIdentity.userId, authClaimOutbox.userId),
-          eq(authIdentity.provider, "firebase"),
-        ),
+        and(eq(authIdentity.userId, authClaimOutbox.userId), eq(authIdentity.provider, "firebase")),
       )
       .where(
         and(
-          inArray(authClaimOutbox.status, ["pending", "failed"]),
           userId ? eq(authClaimOutbox.userId, userId) : undefined,
+          or(
+            inArray(authClaimOutbox.status, ["pending", "failed"]),
+            and(
+              eq(authClaimOutbox.status, "delivering"),
+              lt(authClaimOutbox.availableAt, new Date(Date.now() - 300_000)),
+            ),
+          ),
           notExists(newerPending),
         ),
       )
@@ -122,7 +125,7 @@ export class ClaimsService {
       .where(
         and(
           eq(authClaimOutbox.id, row.id),
-          inArray(authClaimOutbox.status, ["pending", "failed"]),
+          inArray(authClaimOutbox.status, ["pending", "failed", "delivering"]),
         ),
       )
       .returning({ id: authClaimOutbox.id });
@@ -170,4 +173,3 @@ export class ClaimsService {
     }
   }
 }
-

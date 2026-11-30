@@ -5,9 +5,10 @@ package is implemented and tested with Pulumi runtime mocks; no GCP deployment,
 scheduler execution, or production migration has been run.
 
 > **Firebase cutover is not ready yet.** API Gateway can validate Firebase ID
-> tokens, but `apps/nest` still needs its bearer verifier, identity mapping, and
-> claim/ban guards. Do not deploy the Firebase stack until migration phase 2
-> lands. Gateway validation is not a replacement for Nest authorization.
+> tokens and `apps/nest` now has direct bearer verification, identity mapping,
+> premium guards, and claim projection. Gateway-forwarded identity verification,
+> revocation policy, existing-user linking, and staging proof remain pending.
+> Gateway validation is not a replacement for Nest authorization.
 
 ## Managed resources
 

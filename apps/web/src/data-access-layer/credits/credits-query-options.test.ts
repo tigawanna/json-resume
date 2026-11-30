@@ -44,11 +44,7 @@ describe("viewer credits query options", () => {
       perPage: 20,
     });
 
-    expect(options.queryKey).toEqual([
-      "credits",
-      "viewer",
-      { userId: "user-1", enabled: false, page: 2, perPage: 20 },
-    ]);
+    expect(options.queryKey).toEqual(["credits", "viewer", "user-1", { page: 2, perPage: 20 }]);
     expect(options.enabled).toBe(false);
   });
 
@@ -60,10 +56,6 @@ describe("viewer credits query options", () => {
     ]);
     expect(
       adminUserCreditsQueryOptions({ userId: "user-1", page: 2, perPage: 20 }).queryKey,
-    ).toEqual([
-      "credits",
-      "admin",
-      { userId: "user-1", page: 2, perPage: 20 },
-    ]);
+    ).toEqual(["credits", "admin", { userId: "user-1", page: 2, perPage: 20 }]);
   });
 });

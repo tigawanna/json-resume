@@ -1,7 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { creditWallet } from "@repo/db/postgres/schema/credits-schema";
-import { eq } from "drizzle-orm";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 import type { AppEnv } from "../../src/config/env.schema.js";

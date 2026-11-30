@@ -1,8 +1,11 @@
 # Nest auth, waitlist, credits, and sync
 
-Status: `apps/nest` is the product/auth backend. Better Auth cookies are the
-current runtime; Firebase bearer auth is the target on `feat/firebase-auth-gcp`.
-The cross-repo plan is `docs/firebase-auth-gcp-migration.md`.
+Status: `apps/nest` is the product/auth backend. Better Auth cookies remain the
+default runtime; `AUTH_PROVIDER=firebase` now selects direct Firebase bearer
+verification, identity mapping, premium claims, and credit guards. Gateway
+forwarded-identity verification and production cutover remain pending on
+`feat/firebase-auth-gcp`. The cross-repo plan is
+`docs/firebase-auth-gcp-migration.md`.
 
 ## Boundaries
 
@@ -75,15 +78,19 @@ that coordinates DB deletion with Firebase deletion idempotently.
 Postgres remains authoritative for profiles, credits, waitlist, purchases, roles,
 and bans. Firebase claims are a derived authorization projection only.
 
-- Use small namespaced claims such as `entitlements: ["premium"]`,
-  `entitlements: ["waitlist"]`, `appRole: "admin"`, and a claim version.
+- Use the versioned contract `{ entitlements, premium, waitlist,
+  creditsAvailable, claimVersion, appRole }`. `premium` is null for free users or
+  `{ source, tier }` for active premium; `creditsAvailable` is only a boolean UX
+  hint. See the cross-repo plan for the full v1 example.
 - Keep premium, waitlist access, admin role, and consumable credits separate.
+  Exact balances and reset dates never enter JWT claims.
 - Set claims only from trusted Nest code or a job using the Firebase Admin SDK;
   Cloud Functions are not required. Cloud Run uses ADC and Secret Manager.
 - Merge existing claims before `setCustomUserClaims`, which replaces the whole
   object. Keep the payload below 1,000 bytes.
-- Record desired claim changes transactionally in an outbox, deliver them
-  idempotently, and reconcile drift on a schedule.
+- Record desired claim changes transactionally in `auth_claim_outbox`, deliver
+  them idempotently, and retry through the Firebase-mode worker. Full drift
+  reconciliation and admin mutation coverage remain follow-up work.
 - After upgrade/downgrade/role changes, the client calls `getIdToken(true)`.
   Existing tokens may retain old claims until natural expiry. Use revocation
   checks where immediate denial is required.
@@ -139,14 +146,20 @@ duplicates and honeypot submissions, to avoid enumeration.
 - Optional authenticated identity may link a matching, non-banned user.
 - `POST /api/waitlist/claim` requires an authenticated principal and never
   overwrites an existing `userId`.
-- Linking/unlinking enqueues waitlist-claim changes in the same DB transaction.
+- A verified signed-in join/claim grants promotional premium (`waitlist`, `pro`)
+  and enqueues claims in the same DB transaction. Allocation then runs outside
+  the transaction and refreshes the delivered `creditsAvailable` hint.
 - Monthly allocation follows `CREDIT_POLICY`; banned users are ineligible.
+  Joining after an earlier zero-allocation read grants the current period once
+  without duplicating an existing monthly grant.
 
 ## Credits
 
-`GET /api/credits` requires authentication and lazily allocates the current
-`YYYY-MM` period: create the wallet, expire unused monthly credits, then grant
-`CREDIT_POLICY.monthlyCredits` when eligible. Bonus balance is unchanged.
+`GET /api/credits`, `/api/credits/checks`, and `/api/credits/ledger` require an
+authenticated, unbanned user with an active SQL premium entitlement. Free users
+receive 403 `PREMIUM_REQUIRED` before wallet allocation. Eligible reads lazily
+allocate the current `YYYY-MM` period: create the wallet, expire unused monthly
+credits, then grant `CREDIT_POLICY.monthlyCredits`. Bonus balance is unchanged.
 Ledger idempotency keys remain `monthly-grant:<userId>:<period>` and
 `monthly-expiry:<userId>:<period>`.
 
@@ -154,6 +167,11 @@ Ledger idempotency keys remain `monthly-grant:<userId>:<period>` and
 `GET /api/credits/ledger` is offset-paginated. Résumé spend/overdraft remains in
 projection and only charges when `CREDITS_ENABLED=true`. Keep the web
 `VITE_CREDITS_ENABLED` flag synchronized. Credit balances never live in JWT claims.
+
+Hosted AI requires premium and at least `CREDIT_POLICY.resumeCost` available
+credits before orchestration. It does not debit per message. Zero-credit users
+receive 402 `INSUFFICIENT_CREDITS`; free users receive 403
+`PREMIUM_REQUIRED`. Wallet checks and all provider calls remain server-side.
 
 ## Managed sync
 

@@ -1,15 +1,15 @@
-import { Controller, Get } from '@nestjs/common';
-import { ApiBearerAuth, ApiCookieAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../helpers/auth.decorators.js';
-import type { UserWithRole } from '../helpers/utils.js';
-import { ApiAuthResponses } from '../../shared/openapi/auth-responses.decorator.js';
-import { MeResponseDto } from './me.dto.js';
+import { Controller, Get } from "@nestjs/common";
+import { ApiBearerAuth, ApiCookieAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { CurrentUser } from "../helpers/auth.decorators.js";
+import type { UserWithRole } from "../helpers/utils.js";
+import { ApiAuthResponses } from "../../shared/openapi/auth-responses.decorator.js";
+import { MeResponseDto } from "./me.dto.js";
 
-@ApiTags('auth')
+@ApiTags("auth")
 @ApiCookieAuth()
 @ApiBearerAuth()
-@ApiAuthResponses({ forbiddenDescription: 'Account banned' })
-@Controller('me')
+@ApiAuthResponses({ forbiddenDescription: "Account banned" })
+@Controller("me")
 export class MeController {
   @Get()
   @ApiOkResponse({ type: MeResponseDto })

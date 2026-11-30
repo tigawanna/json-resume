@@ -42,7 +42,7 @@ export function ProfileRow({
   );
 }
 
-export function formatWhen(value: Date | string | null | undefined): string {
+export function formatWhen({ value }: { value: Date | string | null | undefined }): string {
   if (!value) return "—";
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "—";

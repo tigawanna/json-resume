@@ -39,12 +39,12 @@ export function firebaseSessionSnapshot({
       emailVerified: session.user.emailVerified,
     },
     claims: {
-      entitlements: readEntitlements(session.claims.entitlements),
-      premium: readPremium(session.claims.premium),
-      waitlist: readWaitlist(session.claims.waitlist),
-      creditsAvailable: readCreditsAvailable(session.claims.creditsAvailable),
-      claimVersion: readClaimVersion(session.claims.claimVersion),
-      appRole: readAppRole(session.claims.appRole),
+      entitlements: readEntitlements({ value: session.claims.entitlements }),
+      premium: readPremium({ value: session.claims.premium }),
+      waitlist: readWaitlist({ value: session.claims.waitlist }),
+      creditsAvailable: readCreditsAvailable({ value: session.claims.creditsAvailable }),
+      claimVersion: readClaimVersion({ value: session.claims.claimVersion }),
+      appRole: readAppRole({ value: session.claims.appRole }),
     },
     error: null,
   };

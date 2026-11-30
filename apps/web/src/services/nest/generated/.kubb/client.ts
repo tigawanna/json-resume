@@ -135,6 +135,7 @@ export const createClient: ClientInstance["createClient"] = client.createClient;
  */
 export const securitySchemes = {
   cookie: { type: "apiKey", name: "better-auth.session_token", in: "cookie" },
+  bearer: { type: "http", scheme: "bearer" },
   apiKeyCookie: { type: "apiKey", name: "apiKeyCookie", in: "cookie" },
   bearerAuth: { type: "http", scheme: "bearer" },
 } as const;

@@ -17,9 +17,19 @@ type Persona = {
 
 export const personas = {
   member: persona({ key: "member", role: "user", premium: true }),
-  memberWaitlisted: persona({ key: "memberWaitlisted", role: "user", waitlist: true, premium: true }),
+  memberWaitlisted: persona({
+    key: "memberWaitlisted",
+    role: "user",
+    waitlist: true,
+    premium: true,
+  }),
   admin: persona({ key: "admin", role: "admin", premium: true }),
-  adminWaitlisted: persona({ key: "adminWaitlisted", role: "admin", waitlist: true, premium: true }),
+  adminWaitlisted: persona({
+    key: "adminWaitlisted",
+    role: "admin",
+    waitlist: true,
+    premium: true,
+  }),
   banned: persona({ key: "banned", role: "user", banned: true }),
   bannedAdmin: persona({ key: "bannedAdmin", role: "admin", banned: true }),
   noRole: persona({ key: "noRole", role: null }),

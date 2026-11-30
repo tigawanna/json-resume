@@ -19,4 +19,10 @@ export type PushResponseDto = {
     code?: string;
     retryable?: boolean;
   }[];
+  /**
+   * @minimum 0
+   * @maximum 9007199254740991
+   * @type integer | undefined
+   */
+  projectionPending?: number;
 };

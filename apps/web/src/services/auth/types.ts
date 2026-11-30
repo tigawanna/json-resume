@@ -131,12 +131,12 @@ export function normalizeAuthError({
   return new AuthError({ code: "AUTH_ERROR", message: fallback, cause: error });
 }
 
-export function readEntitlements(value: unknown): readonly string[] {
+export function readEntitlements({ value }: { value: unknown }): readonly string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((entry): entry is string => typeof entry === "string");
 }
 
-export function readPremium(value: unknown): PremiumClaims | null {
+export function readPremium({ value }: { value: unknown }): PremiumClaims | null {
   if (typeof value !== "object" || value === null) return null;
   const source = "source" in value ? value.source : null;
   if (source !== "waitlist" && source !== "purchase" && source !== "admin") return null;
@@ -145,19 +145,19 @@ export function readPremium(value: unknown): PremiumClaims | null {
   return { source, tier };
 }
 
-export function readWaitlist(value: unknown): boolean {
+export function readWaitlist({ value }: { value: unknown }): boolean {
   return value === true;
 }
 
-export function readCreditsAvailable(value: unknown): boolean {
+export function readCreditsAvailable({ value }: { value: unknown }): boolean {
   return value === true;
 }
 
-export function readClaimVersion(value: unknown): number {
+export function readClaimVersion({ value }: { value: unknown }): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
 }
 
-export function readAppRole(value: unknown): string | null {
+export function readAppRole({ value }: { value: unknown }): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 

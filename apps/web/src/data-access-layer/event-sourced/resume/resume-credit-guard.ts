@@ -59,7 +59,7 @@ export function isPremiumRequiredDenial(err: unknown): err is PremiumRequiredCre
   return err instanceof PremiumRequiredCreditsClientError;
 }
 
-export function dispatchOutOfCredits(denial: CreditDenial): void {
+export function dispatchOutOfCredits({ denial }: { denial: CreditDenial }): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(OUT_OF_CREDITS_EVENT, { detail: denial }));
 }
@@ -99,9 +99,9 @@ export async function ensureResumeCredit(input: {
     if (available >= CREDIT_POLICY.resumeCost) return { ok: true };
 
     const denial: CreditDenial = { action: input.action, available, resetsAt };
-    if (input.notify !== false) dispatchOutOfCredits(denial);
+    if (input.notify !== false) dispatchOutOfCredits({ denial });
     return { ok: false, reason: "insufficient", ...denial };
-  } catch (_error: unknown) {
+  } catch {
     return { ok: true };
   }
 }

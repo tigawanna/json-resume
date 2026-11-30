@@ -59,6 +59,7 @@ export class AiController {
         frontendOrigin,
         message: access.message,
         status: access.status,
+        code: access.code,
       });
       return;
     }
@@ -117,6 +118,7 @@ export class AiController {
         frontendOrigin,
         message: access.message,
         status: access.status,
+        code: access.code,
       });
       return;
     }

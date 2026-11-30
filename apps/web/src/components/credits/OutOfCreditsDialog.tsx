@@ -21,7 +21,7 @@ type CreditDialogState =
   | { kind: "insufficient"; denial: CreditDenial }
   | { kind: "premium-required"; action: CreditAction };
 
-function readAction(value: unknown): CreditAction | null {
+function readAction({ value }: { value: unknown }): CreditAction | null {
   if (value === "create" || value === "clone" || value === "import" || value === "tailor") {
     return value;
   }
@@ -30,7 +30,7 @@ function readAction(value: unknown): CreditAction | null {
 
 function readDenial({ value }: { value: unknown }): CreditDenial | null {
   if (typeof value !== "object" || value === null) return null;
-  const action = readAction("action" in value ? value.action : null);
+  const action = readAction({ value: "action" in value ? value.action : null });
   const available = "available" in value ? value.available : null;
   const resetsAt = "resetsAt" in value ? value.resetsAt : null;
   if (!action || typeof available !== "number" || typeof resetsAt !== "string") return null;
@@ -50,9 +50,12 @@ export function OutOfCreditsDialog() {
     function onPremiumRequired(event: Event) {
       if (!(event instanceof CustomEvent)) return;
       const detail = event.detail;
-      const action = readAction(
-        typeof detail === "object" && detail !== null && "action" in detail ? detail.action : null,
-      );
+      const action = readAction({
+        value:
+          typeof detail === "object" && detail !== null && "action" in detail
+            ? detail.action
+            : null,
+      });
       if (action) setState({ kind: "premium-required", action });
     }
     window.addEventListener(OUT_OF_CREDITS_EVENT, onDenied);
@@ -80,7 +83,9 @@ export function OutOfCreditsDialog() {
         data-test={premiumRequired ? "premium-required-dialog" : "out-of-credits-dialog"}
       >
         <DialogHeader>
-          <DialogTitle>{premiumRequired ? "Premium required" : "Out of résumé credits"}</DialogTitle>
+          <DialogTitle>
+            {premiumRequired ? "Premium required" : "Out of résumé credits"}
+          </DialogTitle>
           <DialogDescription>
             {premiumRequired
               ? "Join the waitlist to activate promotional Pro access and résumé credits. Editing existing résumés is always free."
