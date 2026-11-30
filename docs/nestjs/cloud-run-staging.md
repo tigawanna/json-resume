@@ -103,9 +103,9 @@ reproduce it with ad hoc `gcloud run deploy` commands.
 
 ```bash
 curl -fsS "$NEST_OPENAPI_URL/api/docs-json" > apps/gcp/gateway.openapi.yaml
-pnpm --filter @repo/gcp exec pulumi preview --stack staging --non-interactive
+pnpm gcp:pulumi preview --stack staging --non-interactive
 # Explicit approval required:
-pnpm --filter @repo/gcp exec pulumi up --stack staging --non-interactive
+pnpm gcp:pulumi up --stack staging --non-interactive
 ```
 
 Set `gcp:nestOpenApiPathPrefix: /api` for the exported Nest document. Gateway

@@ -61,3 +61,8 @@ apps/web/tsconfig.tsbuildinfo
 
 # Local wide-event logs
 .evlog
+
+# Pulumi stack config and local state (may contain sensitive values)
+apps/gcp/Pulumi.*.yaml
+!apps/gcp/Pulumi.*.yaml.example
+apps/gcp/Pulumi.*.yaml.lock
