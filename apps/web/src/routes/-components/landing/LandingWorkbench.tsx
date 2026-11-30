@@ -67,7 +67,7 @@ const VIEW_META = {
 
 export function LandingWorkbench() {
   return (
-    <Section id="workbench" dataTest="landing-workbench" className="bg-primary/40">
+    <Section id="workbench" dataTest="landing-workbench" className="bg-primary/20">
       <div className="px-6 pt-14 pb-4 md:px-12 md:pt-20">
         <SectionIntro
           title={

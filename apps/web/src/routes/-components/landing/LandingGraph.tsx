@@ -1,4 +1,5 @@
-import { CareerGraph } from "./CareerGraph";
+import { Branches } from "@/components/ui/hairline";
+
 import { BRAND, GRAPH_NODE_TYPES, GRAPH_POINTS } from "./content";
 import { FigureSplit, SectionIntro } from "./primitives";
 
@@ -6,13 +7,12 @@ export function LandingGraph() {
   return (
     <FigureSplit
       id="career-graph"
-      figure={CareerGraph}
-      label="An interconnected map of roles, projects, skills and accomplishments"
-      captionLabel="fig. 03 — career graph"
+      figure={Branches}
+      label="Tiles scattered around a hub; as the pointer nears they settle into a tree of linked experience"
+      captionLabel="fig. 03 — branches"
       intensity={0.6}
     >
       <SectionIntro
-        eyebrow="01 — The career graph"
         title={
           <>
             Your career is <span className="text-primary">more than a résumé.</span>

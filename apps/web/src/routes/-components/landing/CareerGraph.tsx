@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -13,7 +13,9 @@ const NODES = {
   decision: { label: "DECISION", x: 130, y: 335, r: 16 },
 } as const;
 
-export type NodeKey = keyof typeof NODES;
+type NodeKey = keyof typeof NODES;
+
+const ALL_NODES = Object.keys(NODES) as NodeKey[];
 
 const EDGES: ReadonlyArray<readonly [NodeKey, NodeKey]> = [
   ["role", "project"],
@@ -30,9 +32,16 @@ const EDGES: ReadonlyArray<readonly [NodeKey, NodeKey]> = [
   ["project", "build"],
 ];
 
+const edgeKey = (a: NodeKey, b: NodeKey) => [a, b].sort().join("-");
+
+const NEIGHBORS = {} as Record<NodeKey, NodeKey[]>;
+for (const node of ALL_NODES) NEIGHBORS[node] = [];
+for (const [a, b] of EDGES) {
+  NEIGHBORS[a].push(b);
+  NEIGHBORS[b].push(a);
+}
+
 type CareerGraphProps = {
-  state?: "full" | "selected";
-  selected?: readonly NodeKey[];
   label?: string;
   className?: string;
   style?: CSSProperties;
@@ -43,59 +52,114 @@ type CareerGraphProps = {
 };
 
 export function CareerGraph({
-  state = "full",
-  selected = [],
   label = "An interconnected map of career experiences",
   className,
+  play = true,
 }: CareerGraphProps) {
-  const focus = new Set<NodeKey>(selected);
-  const isSelection = state === "selected";
+  const start = ALL_NODES[0];
+  const [active, setActive] = useState<NodeKey>(start);
+  const [previous, setPrevious] = useState<NodeKey | null>(null);
+  const current = useRef<NodeKey>(start);
+
+  useEffect(() => {
+    if (!play) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches) return;
+
+    let timer = 0;
+    const run = () => {
+      timer = window.setInterval(() => {
+        if (document.hidden) return;
+        const linked = NEIGHBORS[current.current];
+        const next = linked[Math.floor(Math.random() * linked.length)];
+        setPrevious(current.current);
+        current.current = next;
+        setActive(next);
+      }, 1100);
+    };
+    const onChange = () => {
+      window.clearInterval(timer);
+      if (!motion.matches) run();
+    };
+    run();
+    motion.addEventListener("change", onChange);
+    return () => {
+      window.clearInterval(timer);
+      motion.removeEventListener("change", onChange);
+    };
+  }, [play]);
+
+  const node = NODES[active];
+  const travelled = previous ? edgeKey(previous, active) : null;
 
   return (
     <svg viewBox="0 0 520 420" role="img" aria-label={label} className={className}>
       <g fill="none" strokeWidth="1.2">
         {EDGES.map(([from, to]) => {
-          const lit = !isSelection || (focus.has(from) && focus.has(to));
+          const isTravelled = edgeKey(from, to) === travelled;
           return (
             <line
-              key={`${from}-${to}`}
+              key={edgeKey(from, to)}
               x1={NODES[from].x}
               y1={NODES[from].y}
               x2={NODES[to].x}
               y2={NODES[to].y}
-              className={lit ? "stroke-primary/60" : "stroke-primary/15"}
+              className={cn(
+                "transition-colors duration-300 stroke-primary/60",
+                isTravelled && "stroke-primary stroke-2 motion-reduce:hidden",
+              )}
             />
           );
         })}
       </g>
 
+      <g key={active} data-graph-light className="motion-reduce:hidden">
+        <circle
+          cx={node.x}
+          cy={node.y}
+          r={node.r + 11}
+          className="fill-primary/10 animate-fade-in"
+        />
+        <circle
+          cx={node.x}
+          cy={node.y}
+          r={node.r + 5}
+          fill="none"
+          strokeWidth="1.5"
+          className="stroke-primary/40 animate-fade-in"
+        />
+        <circle
+          cx={node.x}
+          cy={node.y}
+          r={node.r + 1}
+          fill="none"
+          strokeWidth="2"
+          className="stroke-primary animate-fade-in"
+        />
+      </g>
+
       <g>
-        {Object.entries(NODES).map(([key, node]) => {
-          const hot = isSelection ? focus.has(key as NodeKey) : node.r > 30;
-          const dim = isSelection && !hot;
+        {Object.entries(NODES).map(([key, n]) => {
+          const hot = n.r > 30;
           return (
-            <g key={key} className={dim ? "opacity-30" : undefined}>
+            <g key={key}>
               <circle
-                cx={node.x}
-                cy={node.y}
-                r={node.r}
+                cx={n.x}
+                cy={n.y}
+                r={n.r}
                 strokeWidth="1.5"
-                className={
-                  hot
-                    ? "fill-primary stroke-primary motion-safe:animate-pulse"
-                    : "fill-base-100 stroke-primary/70"
-                }
+                className={hot ? "fill-primary stroke-primary" : "fill-base-100 stroke-primary/70"}
               />
               <text
-                x={node.x}
-                y={node.y + 3}
+                x={n.x}
+                y={n.y + 3}
                 textAnchor="middle"
                 className={cn(
                   "font-mono text-[9px] tracking-wider",
                   hot ? "fill-primary-content" : "fill-base-content",
                 )}
               >
-                {node.label}
+                {n.label}
               </text>
             </g>
           );

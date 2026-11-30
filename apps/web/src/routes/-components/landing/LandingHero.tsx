@@ -8,19 +8,15 @@ import { Section } from "./primitives";
 export function LandingHero() {
   return (
     <Section className="relative overflow-hidden" dataTest="landing-hero">
-      <div className="relative">
+      <div className="relative flex flex-col">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 flex items-center justify-end"
+          className="pointer-events-none order-2 mx-auto w-[min(28rem,92%)] px-6 pb-10 lg:absolute lg:inset-0 lg:order-none lg:flex lg:w-auto lg:max-w-none lg:items-center lg:justify-end lg:px-0 lg:pb-0"
         >
-          <CareerGraph className="w-[min(40rem,92%)] opacity-25 mask-[linear-gradient(90deg,transparent,black_28%)] xl:opacity-45" />
+          <CareerGraph className="w-full lg:w-[min(40rem,92%)]" />
         </div>
 
-        <div className="relative z-10 flex flex-col justify-center gap-8 px-6 pt-16 pb-12 md:px-12 md:pt-24 lg:max-w-184 lg:pt-12 lg:pb-12">
-          <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">
-            A different way to work with your experience
-          </p>
-
+        <div className="relative z-10 order-1 flex flex-col justify-center gap-8 px-6 pt-16 pb-4 md:px-12 md:pt-24 lg:order-none lg:max-w-184 lg:pt-12 lg:pb-12">
           <h1 className="max-w-[16ch] font-serif text-6xl leading-[0.9] font-medium tracking-tight text-base-content md:text-7xl">
             One career.
             <br />
@@ -45,7 +41,7 @@ export function LandingHero() {
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
             <a
-              href="#how"
+              href="#workbench"
               className="border border-border/60 px-6 py-3 font-mono text-sm text-base-content transition-colors hover:border-primary/40 hover:text-primary"
             >
               See how it works

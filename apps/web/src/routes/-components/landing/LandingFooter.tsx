@@ -12,7 +12,7 @@ export function LandingFooter() {
         <div className="grid grid-cols-1 gap-10 px-6 py-12 md:grid-cols-12 md:px-12 md:py-16">
           <div className="md:col-span-6">
             <Link to="/" aria-label={AppConfig.name} className="flex items-center gap-2">
-              <span className="flex size-7 items-center justify-center bg-primary/10 text-primary ring-1 ring-primary/40">
+              <span className="flex size-7 items-center justify-center bg-primary/10 text-primary">
                 <AppConfig.icon className="size-4" />
               </span>
               <span className="font-mono text-xs font-medium tracking-[0.2em] text-base-content uppercase">
