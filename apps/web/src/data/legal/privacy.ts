@@ -16,7 +16,7 @@ export const privacyPolicy = {
     },
     {
       heading: "What you send to a model",
-      body: "If you paste an API key and send a prompt, the text you attach — including a job description or résumé excerpts — goes to the model provider you chose (for example OpenRouter). That provider’s privacy policy applies to that request. We do not use your prompts to train our own models.",
+      body: "If you paste an API key and send a prompt, the text you attach, including a job description or résumé excerpts, goes to the model provider you chose (for example OpenRouter). That provider’s privacy policy applies to that request. We do not use your prompts to train our own models.",
     },
     {
       heading: "Accounts and sync",
@@ -28,7 +28,7 @@ export const privacyPolicy = {
     },
     {
       heading: "Analytics and cookies",
-      body: "With your permission, we use Firebase Analytics (Google Analytics for Firebase) to understand which pages are used and how often errors occur. It records page views (a route path and page URL), a single coarse `app_error` signal (route ID, error category and a scrubbed, shortened message), and — while you are signed in — your pseudonymous Firebase user ID. It does not receive résumé content, cover letters, prompts, API keys, email addresses or names. Firebase may use cookies and similar device identifiers to measure usage, and Google processes approximate location derived from an IP address. We do not use Analytics for advertising. Analytics is off until you accept it, and is disabled in development and tests.",
+      body: "With your permission, we use Firebase Analytics (Google Analytics for Firebase) to understand which pages are used and how often errors occur. It records page views (a route path and page URL), a single coarse `app_error` signal (route ID, error category and a scrubbed, shortened message), and, while you are signed in, your pseudonymous Firebase user ID. It does not receive résumé content, cover letters, prompts, API keys, email addresses or names. Firebase may use cookies and similar device identifiers to measure usage, and Google processes approximate location derived from an IP address. We do not use Analytics for advertising. Analytics is off until you accept it, and is disabled in development and tests.",
     },
     {
       heading: "Your analytics choices",

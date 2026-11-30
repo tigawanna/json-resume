@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ClaimsModule } from "../auth/claims/claims.module.js";
 import { CreditsModule } from "../credits/credits.module.js";
 import { DatabaseModule } from "../database/database.module.js";
 import { SyncModule } from "../sync/sync.module.js";
@@ -33,7 +34,7 @@ import { AdminWaitlistQueryService } from "./waitlist/admin-waitlist-query.servi
 import { AdminWaitlistService } from "./waitlist/admin-waitlist.service.js";
 
 @Module({
-  imports: [DatabaseModule, CreditsModule, SyncModule],
+  imports: [DatabaseModule, ClaimsModule, CreditsModule, SyncModule],
   controllers: [
     AdminWaitlistController,
     AdminCreditsController,

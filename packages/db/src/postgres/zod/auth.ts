@@ -1,4 +1,9 @@
 import {
+  authClaimOutbox,
+  authIdentity,
+  userEntitlement,
+} from "../schema/auth-access-schema.ts";
+import {
   account,
   apikey,
   invitation,
@@ -16,6 +21,9 @@ import {
 import { drizzleZod } from "./table.ts";
 
 export const userZod = drizzleZod({ table: user });
+export const authIdentityZod = drizzleZod({ table: authIdentity });
+export const userEntitlementZod = drizzleZod({ table: userEntitlement });
+export const authClaimOutboxZod = drizzleZod({ table: authClaimOutbox });
 export const sessionZod = drizzleZod({ table: session });
 export const accountZod = drizzleZod({ table: account });
 export const verificationZod = drizzleZod({ table: verification });

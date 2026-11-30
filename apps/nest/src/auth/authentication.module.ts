@@ -7,7 +7,10 @@ import type { AppEnv } from "../config/env.schema.js";
 import { DatabaseModule, DRIZZLE, type DrizzleDB } from "../database/database.module.js";
 
 import { createAuth } from "./better-auth/create-auth.js";
+import { FirebaseAdminModule } from "./firebase/firebase-admin.module.js";
+import { IdentityModule } from "./identity/identity.module.js";
 import { AppAuthGuard } from "./helpers/app-auth.guard.js";
+import { CurrentUserResolver } from "./helpers/current-user.resolver.js";
 import { ADMIN_BYPASS_SECRET, MOCK_AUTH } from "./helpers/auth.constants.js";
 import { MeController } from "./me/me.controller.js";
 import { TestUsersController } from "./test-users/test-users.controller.js";
@@ -23,6 +26,8 @@ function shouldParseBody(request: IncomingMessage) {
 @Module({
   imports: [
     DatabaseModule,
+    FirebaseAdminModule,
+    IdentityModule,
     AuthModule.forRootAsync({
       imports: [DatabaseModule],
       inject: [ConfigService, DRIZZLE],
@@ -53,6 +58,7 @@ function shouldParseBody(request: IncomingMessage) {
   controllers: [MeController, ViewerController, TestUsersController],
   providers: [
     AppAuthGuard,
+    CurrentUserResolver,
     TestUsersService,
     { provide: APP_GUARD, useExisting: AppAuthGuard },
     { provide: MOCK_AUTH, useValue: false },

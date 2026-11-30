@@ -26,8 +26,8 @@ export function WaitlistJoinDialog({
         <DialogHeader>
           <DialogTitle>Join the waitlist</DialogTitle>
           <DialogDescription>
-            Pro features are in the works. Leave your email and we'll reach out when they open — no
-            payment, no spam.
+            Join to activate promotional Pro access, including résumé credits. No payment or spam;
+            we&apos;ll also keep you posted about future plans.
           </DialogDescription>
         </DialogHeader>
         <WaitlistJoinForm source={source} />

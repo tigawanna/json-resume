@@ -2,8 +2,10 @@ import {
   joinWaitlistMutationOptions,
   type WaitlistSource,
 } from "@/data-access-layer/waitlist/waitlist-query-options";
+import { authService } from "@/services/auth";
 import { useAuth } from "@/services/auth/use-auth";
 import { useAppForm } from "@/lib/tanstack/form";
+import { unwrapUnknownError } from "@/utils/errors";
 import { formOptions } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
@@ -36,12 +38,20 @@ export function WaitlistJoinForm({ source }: { source: WaitlistSource }) {
 
   const joinMutation = useMutation({
     ...joinWaitlistMutationOptions,
-    onSuccess() {
+    async onSuccess() {
       setJoined(true);
+      if (auth.status !== "authenticated" || !auth.user) return;
+      try {
+        await authService.refreshClaims();
+      } catch (error: unknown) {
+        toast.error("Joined, but premium access could not be refreshed", {
+          description: unwrapUnknownError(error).message,
+        });
+      }
     },
-    onError(error) {
+    onError(error: unknown) {
       toast.error("Could not join the waitlist", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: unwrapUnknownError(error).message,
       });
     },
   });
@@ -77,8 +87,7 @@ export function WaitlistJoinForm({ source }: { source: WaitlistSource }) {
         <CheckCircle2 className="size-8 text-primary" />
         <p className="font-medium">You're on the list.</p>
         <p className="text-sm text-muted-foreground">
-          We'll reach out when paid plans open. Everyone gets 20 résumé credits a month in the
-          meantime.
+          Promotional Pro access is being activated. We&apos;ll also email you about future plans.
         </p>
       </div>
     );

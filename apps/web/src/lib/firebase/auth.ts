@@ -158,7 +158,9 @@ export function createFirebaseAuthGateway({
     },
     async refreshClaims() {
       const user = auth().currentUser;
-      return user ? readSession({ user }) : null;
+      if (!user) return null;
+      await getIdToken(user, true);
+      return readSession({ user });
     },
     async signOut() {
       await signOut(auth());

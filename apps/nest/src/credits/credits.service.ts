@@ -1,5 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { CREDIT_POLICY } from "@repo/isomorphic/credits-policy";
+import { creditLedger, creditWallet } from "@repo/db/postgres/schema/credits-schema";
+import { eq } from "drizzle-orm";
 import { DRIZZLE, type DrizzleDB } from "../database/database.module.js";
 import { ensureMonthlyAllocation, type CreditsPolicy } from "./allocate.js";
 import { hasJoinedWaitlist } from "./eligibility.js";
@@ -27,6 +29,47 @@ export class CreditsService {
 
   allocation({ userId, now }: { userId: string; now?: Date }) {
     return ensureMonthlyAllocation({ db: this.db, userId, policy: this.policy, now });
+  }
+
+  /** Grant this period once when a user becomes eligible after an earlier zero-allocation read. */
+  async grantCurrentPeriodIfMissing({ userId }: { userId: string }) {
+    const periodKey = new Date().toISOString().slice(0, 7);
+    const idempotencyKey = `monthly-grant:${userId}:${periodKey}`;
+    return this.db.transaction(async (tx) => {
+      await tx.insert(creditWallet).values({ userId }).onConflictDoNothing();
+      const [wallet] = await tx
+        .select()
+        .from(creditWallet)
+        .where(eq(creditWallet.userId, userId))
+        .limit(1)
+        .for("update");
+      if (!wallet) throw new Error("Failed to create credit wallet");
+      const [existing] = await tx
+        .select({ id: creditLedger.id })
+        .from(creditLedger)
+        .where(eq(creditLedger.idempotencyKey, idempotencyKey))
+        .limit(1);
+      if (existing || (wallet.monthlyPeriodKey === periodKey && wallet.monthlyBalance > 0)) {
+        return { wallet, granted: false };
+      }
+      await tx.insert(creditLedger).values({
+        userId,
+        bucket: "monthly",
+        type: "monthly_grant",
+        amount: this.policy.monthlyCredits,
+        periodKey,
+        idempotencyKey,
+      });
+      const [updated] = await tx
+        .update(creditWallet)
+        .set({
+          monthlyBalance: wallet.monthlyBalance + this.policy.monthlyCredits,
+          monthlyPeriodKey: periodKey,
+        })
+        .where(eq(creditWallet.userId, userId))
+        .returning();
+      return { wallet: updated ?? wallet, granted: true };
+    });
   }
 
   /** Pre-flight check: allocate the current month, then report without spending. */

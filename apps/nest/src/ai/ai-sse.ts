@@ -48,7 +48,7 @@ export function setAiCors({
   response.setHeader("Access-Control-Allow-Origin", frontendOrigin);
   response.setHeader("Access-Control-Allow-Credentials", "true");
   response.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  response.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Run-Id");
+  response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Run-Id");
   response.setHeader("Vary", "Origin");
 }
 

@@ -22,5 +22,6 @@ export type {
   OAuthInput,
   OAuthProvider,
   PasswordInput,
+  PremiumClaims,
   SignupInput,
 } from "./types";

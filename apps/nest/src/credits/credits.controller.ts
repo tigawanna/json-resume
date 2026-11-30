@@ -1,12 +1,14 @@
-import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiCookieAuth,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/helpers/auth.decorators.js';
+import { PremiumGuard } from '../auth/entitlements/premium.guard.js';
 import type { UserWithRole } from '../auth/helpers/utils.js';
 import { ApiErrorDto } from '../shared/openapi/api-error.dto.js';
 import { ApiAuthResponses } from '../shared/openapi/auth-responses.decorator.js';
@@ -23,7 +25,9 @@ import { CreditsService } from './credits.service.js';
 
 @ApiTags('credits')
 @ApiCookieAuth()
-@ApiAuthResponses({ forbiddenDescription: 'Account banned' })
+@ApiBearerAuth()
+@UseGuards(PremiumGuard)
+@ApiAuthResponses({ forbiddenDescription: 'Account banned or premium required' })
 @ApiBadRequestResponse({ type: ApiErrorDto })
 @Controller('credits')
 export class CreditsController {

@@ -35,10 +35,13 @@ export type AdminCreditLedgerResponse = AdminCreditLedgerPageDto;
 export type AdminCreditMutationResponse = AdminCreditMutationResponseDto;
 
 /** The viewer's wallet. Reading it lazily allocates the current month. */
-export const creditWalletQueryOptions = queryOptions({
-  queryKey: ["wallet"] satisfies [WalletKey],
-  queryFn: () => creditsControllerRead<true>(),
-});
+export function creditWalletQueryOptions(input: { userId: string | null; enabled: boolean }) {
+  return queryOptions({
+    queryKey: ["wallet", "viewer", input.userId] satisfies [WalletKey, "viewer", string | null],
+    enabled: input.enabled && input.userId !== null,
+    queryFn: () => creditsControllerRead<true>(),
+  });
+}
 
 export function walletCheckMutationOptions() {
   return mutationOptions({
@@ -48,10 +51,16 @@ export function walletCheckMutationOptions() {
   });
 }
 
-export function creditLedgerQueryOptions(input: CreditLedgerFilters) {
+export function creditLedgerQueryOptions(
+  input: CreditLedgerFilters & { userId: string | null; enabled: boolean },
+) {
   return queryOptions({
-    queryKey: ["credits", input] satisfies [CreditsKey, ...unknown[]],
-    queryFn: () => creditsControllerLedger<true>({ query: input }),
+    queryKey: ["credits", "viewer", input] satisfies [CreditsKey, "viewer", ...unknown[]],
+    enabled: input.enabled && input.userId !== null,
+    queryFn: () =>
+      creditsControllerLedger<true>({
+        query: { page: input.page, perPage: input.perPage },
+      }),
   });
 }
 

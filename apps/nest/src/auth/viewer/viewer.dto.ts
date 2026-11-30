@@ -40,7 +40,7 @@ const viewerSession = sessionZod.select
 
 const viewerResponse = z.object({
   user: viewerUser,
-  session: viewerSession,
+  session: viewerSession.nullable(),
 });
 
 export class ViewerResponseDto extends createZodDto(viewerResponse) {}

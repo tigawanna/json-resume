@@ -22,10 +22,12 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
 
   const applyEvent = ({ session, error }: FirebaseAuthEvent) => {
     if (error) {
-      emit({
-        ...snapshot,
-        error: normalizeAuthError({ error, fallback: "Could not load your Firebase session" }),
-      });
+      emit(
+        signedOutSnapshot({
+          provider: "firebase",
+          error: normalizeAuthError({ error, fallback: "Could not load your Firebase session" }),
+        }),
+      );
       return;
     }
     emit(firebaseSessionSnapshot({ session }));

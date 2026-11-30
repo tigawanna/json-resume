@@ -3,7 +3,7 @@ import { privacyPolicy } from "@/data/legal/privacy";
 import { AppConfig } from "@/utils/system";
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/privacy/")({
+export const Route = createFileRoute("/(legal)/privacy/")({
   ssr: true,
   component: PrivacyPage,
   head: () => ({

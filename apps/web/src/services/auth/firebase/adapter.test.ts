@@ -10,7 +10,14 @@ const session: FirebaseSession = {
     photoURL: null,
     emailVerified: true,
   },
-  claims: { entitlements: ["premium"], appRole: "admin" },
+  claims: {
+    entitlements: ["premium"],
+    premium: { source: "waitlist", tier: "pro" },
+    waitlist: true,
+    creditsAvailable: true,
+    claimVersion: 3,
+    appRole: "admin",
+  },
 };
 
 function createGateway() {
@@ -48,7 +55,14 @@ describe("Firebase adapter", () => {
     expect(adapter.getSnapshot()).toMatchObject({
       status: "authenticated",
       user: { id: "firebase-user-1", email: "person@example.com" },
-      claims: { entitlements: ["premium"], appRole: "admin" },
+      claims: {
+        entitlements: ["premium"],
+        premium: { source: "waitlist", tier: "pro" },
+        waitlist: true,
+        creditsAvailable: true,
+        claimVersion: 3,
+        appRole: "admin",
+      },
     });
   });
 
@@ -71,6 +85,38 @@ describe("Firebase adapter", () => {
     expect(adapter.getSnapshot().status).toBe("unauthenticated");
     expect(onChange).toHaveBeenCalled();
     unsubscribe();
+  });
+
+  it("fails closed with an error when the initial session read rejects", async () => {
+    const { gateway } = createGateway();
+    gateway.getCurrentSession.mockRejectedValueOnce({
+      code: "auth/network-request-failed",
+      message: "Network unavailable",
+    });
+    const adapter = createFirebaseAdapter({ gateway });
+    adapter.observe({ onChange: vi.fn() });
+
+    await vi.waitFor(() => {
+      expect(adapter.getSnapshot()).toMatchObject({
+        status: "unauthenticated",
+        user: null,
+        error: { code: "auth/network-request-failed" },
+      });
+    });
+  });
+
+  it("clears an authenticated session when a token read emits an error", async () => {
+    const { gateway, emitEvent } = createGateway();
+    const adapter = createFirebaseAdapter({ gateway });
+    await adapter.signInWithPassword({ email: "person@example.com", password: "secret" });
+
+    emitEvent({ session: null, error: new Error("Token read failed") });
+
+    expect(adapter.getSnapshot()).toMatchObject({
+      status: "unauthenticated",
+      user: null,
+      error: { name: "AuthError", message: "Could not load your Firebase session" },
+    });
   });
 
   it("forwards Google sign-in to the gateway", async () => {

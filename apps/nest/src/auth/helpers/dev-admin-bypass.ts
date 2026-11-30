@@ -13,9 +13,9 @@ export const DEV_ADMIN_USER: UserWithRole = {
   updatedAt: epoch,
   role: "admin",
   banned: false,
-  image: undefined,
-  banReason: undefined,
-  banExpires: undefined,
+  image: null,
+  banReason: null,
+  banExpires: null,
 };
 
 /** True when a non-empty secret is configured and the header matches it. */

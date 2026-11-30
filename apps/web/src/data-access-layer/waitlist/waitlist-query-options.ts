@@ -37,6 +37,9 @@ export const joinWaitlistMutationOptions = mutationOptions({
         consent: true,
       },
     }),
+  meta: {
+    invalidates: [["viewer"], ["waitlist"], ["wallet", "viewer"], ["credits", "viewer"]],
+  },
 });
 
 /**
@@ -46,6 +49,9 @@ export const joinWaitlistMutationOptions = mutationOptions({
 export const claimWaitlistMutationOptions = mutationOptions({
   mutationKey: ["waitlist", "claim"],
   mutationFn: () => waitlistControllerClaim(),
+  meta: {
+    invalidates: [["viewer"], ["waitlist"], ["wallet", "viewer"], ["credits", "viewer"]],
+  },
 });
 
 export type AdminWaitlistFilters = {
