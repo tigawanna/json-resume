@@ -70,7 +70,7 @@ export const authClaimOutbox = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     version: integer("version").notNull(),
     claims: jsonb("claims").$type<Record<string, unknown>>().notNull(),
-    /** `pending` | `delivered` | `failed` */
+    /** `pending` | `delivering` | `delivered` | `failed` | `superseded` */
     status: text("status").default("pending").notNull(),
     attempts: integer("attempts").default(0).notNull(),
     availableAt: timestamptz("available_at").defaultNow().notNull(),

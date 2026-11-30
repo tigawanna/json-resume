@@ -1,13 +1,16 @@
 import { creditWalletQueryOptions } from "@/data-access-layer/credits/credits-query-options";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { clientEnv } from "@/lib/env/client-env";
+import { CreditsAccess } from "@/modules/credits/access";
+import { useAuth } from "@/services/auth/use-auth";
 import { formatLocaleDate } from "@/utils/date-helpers";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock, Coins, Gift } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { CreditWalletResponse } from "@/data-access-layer/credits/credits-query-options";
+import { Link } from "@tanstack/react-router";
+import { CalendarClock, Coins, Gift, LockKeyhole } from "lucide-react";
 
-/** Live wallet: available credits, monthly/bonus split, and the reset date. */
-export function CreditsSummaryCard() {
-  const query = useQuery(creditWalletQueryOptions);
+/** Live wallet for Premium; explicit locked states never mount its query. */
+export function CreditsSummaryCard({ access, userId }: { access: CreditsAccess; userId: string | null }) {
+  const auth = useAuth();
 
   return (
     <Card data-test="credits-summary">
@@ -17,16 +20,19 @@ export function CreditsSummaryCard() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <SummaryBody query={query} />
+        {access === "premium" && userId ? (
+          <WalletSummary userId={userId} />
+        ) : (
+          <LockedSummary access={access} waitlisted={auth.claims.waitlist} />
+        )}
       </CardContent>
     </Card>
   );
 }
 
-function SummaryBody({ query }: { query: ReturnType<typeof useQuery<CreditWalletResponse>> }) {
-  if (query.isPending) {
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
-  }
+function WalletSummary({ userId }: { userId: string }) {
+  const query = useQuery(creditWalletQueryOptions({ userId, enabled: true }));
+  if (query.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (query.error || !query.data) {
     return <p className="text-sm text-destructive">Could not load your credits.</p>;
   }
@@ -55,4 +61,27 @@ function SummaryBody({ query }: { query: ReturnType<typeof useQuery<CreditWallet
       </div>
     </div>
   );
+}
+
+function LockedSummary({ access, waitlisted }: { access: CreditsAccess; waitlisted: boolean }) {
+  if (clientEnv.VITE_CREDITS_ENABLED !== "true") return null;
+  return (
+    <div className="flex flex-col items-start gap-2" data-test="credits-summary-locked">
+      <LockKeyhole className="size-5 text-muted-foreground" />
+      <p className="text-sm font-medium">Premium only</p>
+      <p className="max-w-lg text-sm text-muted-foreground">{lockedMessage({ access, waitlisted })}</p>
+      {access === "anonymous" ? (
+        <Link className="text-sm text-primary underline" to="/auth" search={{ returnTo: "/credits" }}>
+          Sign in
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+function lockedMessage({ access, waitlisted }: { access: CreditsAccess; waitlisted: boolean }): string {
+  if (access === "loading") return "Checking your premium access…";
+  if (access === "anonymous") return "Sign in to view your authoritative wallet and reset date.";
+  if (waitlisted) return "Your waitlist activation is pending. Wallet details appear when Pro is active.";
+  return "Join the waitlist below to activate promotional Pro access and your credit wallet.";
 }

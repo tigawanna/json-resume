@@ -85,6 +85,15 @@ describe("waitlist, credits, and sync", () => {
     expect(wallet?.monthlyBalance).toBe(CREDIT_POLICY.monthlyCredits);
   });
 
+  it("rejects non-premium users before reading or allocating a wallet", async () => {
+    const response = await request(app.getHttpServer())
+      .get("/api/credits")
+      .set("x-mock-user", personas.noRole.id)
+      .expect(403);
+    expect(response.body.code).toBe("PREMIUM_REQUIRED");
+    expect(await walletOf({ db, userId: personas.noRole.id })).toBeUndefined();
+  });
+
   it("reports the grant, reset time, and policy from GET /credits", async () => {
     const response = await request(app.getHttpServer())
       .get("/api/credits")

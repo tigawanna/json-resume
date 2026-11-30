@@ -21,12 +21,18 @@ export type TestDatabase = { db: DrizzleDB; close: () => Promise<void> };
 
 export function createTestConfig({
   projectionEnabled = true,
-}: { projectionEnabled?: boolean } = {}) {
+  authProvider = "better-auth",
+}: {
+  projectionEnabled?: boolean;
+  authProvider?: "better-auth" | "firebase";
+} = {}) {
   return new ConfigService(
     validateEnv({
       source: {
         ...process.env,
         NODE_ENV: "test",
+        AUTH_PROVIDER: authProvider,
+        FIREBASE_PROJECT_ID: authProvider === "firebase" ? "test-project" : undefined,
         SYNC_PROJECTION_ENABLED: projectionEnabled ? "true" : "false",
       },
     }),
@@ -77,6 +83,7 @@ export async function createTestApp({
   throttle = false,
   mockAuth = true,
   projectionEnabled = true,
+  authProvider = "better-auth",
   database: suppliedDatabase,
   override,
 }: {
@@ -85,6 +92,8 @@ export async function createTestApp({
   throttle?: boolean;
   /** False exercises the real Better Auth cookie path. */
   mockAuth?: boolean;
+  /** Server auth adapter selected for this test app. */
+  authProvider?: "better-auth" | "firebase";
   /** Launch behavior defaults to event-log-only; compatibility tests opt in. */
   projectionEnabled?: boolean;
   /** Supply a pre-migrated Postgres test database. */
@@ -95,7 +104,7 @@ export async function createTestApp({
   const database = suppliedDatabase ?? (await createTestDatabase());
   const db = database.db;
   if (!suppliedDatabase) await seedPersonas({ db });
-  const config = createTestConfig({ projectionEnabled });
+  const config = createTestConfig({ projectionEnabled, authProvider });
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ConfigService)
     .useValue(config)

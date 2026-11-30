@@ -1,7 +1,9 @@
 import { SidebarItem } from "@/components/sidebar/types";
+import { clientEnv } from "@/lib/env/client-env";
 import {
   Award,
   Briefcase,
+  Coins,
   Contact,
   FileText,
   FolderKanban,
@@ -39,6 +41,9 @@ export function getDashboardPrimaryRoutes(): SidebarItem[] {
   return [
     { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { title: "Resumes", href: "/resumes", icon: FileText },
+    ...(clientEnv.VITE_CREDITS_ENABLED === "true"
+      ? [{ title: "Credits", href: "/credits", icon: Coins }]
+      : []),
     { title: "Public résumés", href: "/public-resumes", icon: Globe },
     { title: "Jobs", href: "/jobs", icon: Briefcase },
     { title: "Cover letters", href: "/cover-letters", icon: Mail },

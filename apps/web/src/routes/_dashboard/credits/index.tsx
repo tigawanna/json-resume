@@ -1,4 +1,6 @@
 import { clientEnv } from "@/lib/env/client-env";
+import { classifyCreditsAccess } from "@/modules/credits/access";
+import { useAuth } from "@/services/auth/use-auth";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { CreditsLedgerList } from "./-components/CreditsLedgerList";
@@ -22,6 +24,10 @@ export const Route = createFileRoute("/_dashboard/credits/")({
  * off so the rollout stays controlled.
  */
 function CreditsPage() {
+  const auth = useAuth();
+  const access = classifyCreditsAccess({ snapshot: auth });
+  const userId = auth.user?.id ?? null;
+
   if (clientEnv.VITE_CREDITS_ENABLED !== "true") {
     return (
       <div className="p-6 text-sm text-muted-foreground" data-test="credits-disabled">
@@ -39,10 +45,10 @@ function CreditsPage() {
         </p>
       </div>
       <div className="flex flex-col gap-6 px-4 md:px-6">
-        <CreditsSummaryCard />
-        <CreditsWaitlistCard />
+        <CreditsSummaryCard access={access} userId={userId} />
+        <CreditsWaitlistCard access={access} />
         <HowCreditsWorkCard />
-        <CreditsLedgerList />
+        <CreditsLedgerList access={access} userId={userId} />
       </div>
     </div>
   );

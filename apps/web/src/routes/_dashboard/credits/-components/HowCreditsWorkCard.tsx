@@ -3,7 +3,7 @@ import { CREDIT_POLICY } from "@/config/credits";
 
 const RULES = [
   {
-    title: `${CREDIT_POLICY.monthlyCredits} free credits every month`,
+    title: `${CREDIT_POLICY.monthlyCredits} credits every month with Premium`,
     body: "On the first of each month your monthly balance refills to 20. Unused monthly credits do not carry over.",
   },
   {
@@ -12,7 +12,7 @@ const RULES = [
   },
   {
     title: "1 credit = 1 résumé",
-    body: "Creating, cloning, importing, or AI-generating a résumé costs one credit. Everything else — edits, previews, exports, job tracking — is free.",
+    body: "For Premium accounts, creating, cloning, importing, or AI-generating a résumé costs one credit. Edits, previews, exports, and local-only writing are free.",
   },
   {
     title: "Replays are free",

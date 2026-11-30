@@ -1,6 +1,6 @@
 import {
   creditLedgerQueryOptions,
-  type CreditLedgerResponse,
+  CreditLedgerResponse,
 } from "@/data-access-layer/credits/credits-query-options";
 import { TSRListPagination } from "@/components/pagination/TSRListPagination";
 import { Badge } from "@/components/ui/badge";
@@ -15,9 +15,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CreditsAccess } from "@/modules/credits/access";
 import { formatLocaleDateTime } from "@/utils/date-helpers";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
+import { LockKeyhole } from "lucide-react";
 
 const ROUTE_ID = "/_dashboard/credits/";
 const routeApi = getRouteApi(ROUTE_ID);
@@ -32,19 +34,9 @@ const TYPE_LABELS: Record<string, string> = {
   resume_overdraft: "Résumé overdraft",
 };
 
-function typeLabel(type: string): string {
-  return TYPE_LABELS[type] ?? type;
-}
-
-function amountLabel(amount: number): string {
-  if (amount === 0) return "0";
-  return amount > 0 ? `+${amount}` : `${amount}`;
-}
-
-/** Append-only ledger for the viewer's wallet, newest first. */
-export function CreditsLedgerList() {
+/** Append-only Premium ledger. Loading, anonymous, and free views never query it. */
+export function CreditsLedgerList({ access, userId }: { access: CreditsAccess; userId: string | null }) {
   const page = routeApi.useSearch().page ?? 1;
-  const query = useQuery(creditLedgerQueryOptions({ page, perPage: PAGE_SIZE }));
 
   return (
     <Card data-test="credits-ledger">
@@ -53,19 +45,20 @@ export function CreditsLedgerList() {
         <CardDescription>Every credit change on your account, newest first.</CardDescription>
       </CardHeader>
       <CardContent>
-        <LedgerBody query={query} />
-        <div className="mt-4">
-          <TSRListPagination
-            routeID={ROUTE_ID}
-            totalPages={query.data?.pagination.totalPages ?? 0}
-          />
-        </div>
+        {access === "premium" && userId ? (
+          <LedgerQuery userId={userId} page={page} />
+        ) : (
+          <LedgerLocked access={access} />
+        )}
       </CardContent>
     </Card>
   );
 }
 
-function LedgerBody({ query }: { query: ReturnType<typeof useQuery<CreditLedgerResponse>> }) {
+function LedgerQuery({ userId, page }: { userId: string; page: number }) {
+  const query = useQuery(
+    creditLedgerQueryOptions({ userId, enabled: true, page, perPage: PAGE_SIZE }),
+  );
   if (query.isPending) {
     return (
       <div className="flex justify-center py-10">
@@ -73,7 +66,38 @@ function LedgerBody({ query }: { query: ReturnType<typeof useQuery<CreditLedgerR
       </div>
     );
   }
-  if ((query.data?.items.length ?? 0) === 0) {
+  if (query.error || !query.data) {
+    return <p className="text-sm text-destructive">Could not load your credit activity.</p>;
+  }
+
+  return (
+    <>
+      <LedgerBody ledger={query.data} />
+      <div className="mt-4">
+        <TSRListPagination routeID={ROUTE_ID} totalPages={query.data.pagination.totalPages} />
+      </div>
+    </>
+  );
+}
+
+function LedgerLocked({ access }: { access: CreditsAccess }) {
+  return (
+    <Empty data-test="credits-ledger-locked">
+      <EmptyHeader>
+        <LockKeyhole className="size-5 text-muted-foreground" />
+        <EmptyTitle>Premium only</EmptyTitle>
+        <EmptyDescription>
+          {access === "loading"
+            ? "Checking your premium access…"
+            : "Credit activity is available after Premium access is active."}
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
+function LedgerBody({ ledger }: { ledger: CreditLedgerResponse }) {
+  if (ledger.items.length === 0) {
     return (
       <Empty>
         <EmptyHeader>
@@ -98,10 +122,10 @@ function LedgerBody({ query }: { query: ReturnType<typeof useQuery<CreditLedgerR
           </TableRow>
         </TableHeader>
         <TableBody>
-          {(query.data?.items ?? []).map((row) => (
+          {ledger.items.map((row) => (
             <TableRow key={row.id} data-test="credits-ledger-row">
               <TableCell>
-                <span className="text-sm">{typeLabel(row.type)}</span>
+                <span className="text-sm">{TYPE_LABELS[row.type] ?? row.type}</span>
                 {row.reason ? (
                   <span className="block text-xs text-muted-foreground">{row.reason}</span>
                 ) : null}
@@ -121,4 +145,9 @@ function LedgerBody({ query }: { query: ReturnType<typeof useQuery<CreditLedgerR
       </Table>
     </div>
   );
+}
+
+function amountLabel(amount: number): string {
+  if (amount === 0) return "0";
+  return amount > 0 ? `+${amount}` : `${amount}`;
 }

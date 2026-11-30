@@ -2,18 +2,19 @@ import { DotsPulse } from "@/components/loaders/DotsPulse";
 import { PromptArea } from "@/components/prompt-area/prompt-area";
 import type { PromptAreaHandle, Segment } from "@/components/prompt-area/types";
 import { Button } from "@/components/ui/button";
-import { CreditsDisplay } from "@/routes/_dashboard/resumes/$resumeId/-components/ResumeAiTab/ResumeAiCredits";
 import { ResumeAiAttachSheet } from "@/routes/_dashboard/resumes/$resumeId/-components/ResumeAiTab/ResumeAiAttachSheet";
+import { CreditsDisplay } from "@/routes/_dashboard/resumes/$resumeId/-components/ResumeAiTab/ResumeAiCredits";
 import {
   attachChip,
   attachedChips,
   hasText,
   serializeSegments,
 } from "@/routes/_dashboard/resumes/$resumeId/-components/ResumeAiTab/resume-ai-prompt";
-import { chatMessagesEqual } from "../../-utils/chat-message-equal";
 import { ArrowUp, Plus, Square } from "lucide-react";
 import { memo, useState, type RefObject } from "react";
+import { chatMessagesEqual } from "../../-utils/chat-message-equal";
 import type { ContextCompaction } from "../../-utils/context-compaction";
+import { AiOutputDisclaimer } from "../AiOutputDisclaimer";
 import { ChatErrorNotice } from "../ChatErrorNotice";
 import { ContextCompactionBadge, ContextCompactionLiveNotice } from "./ContextCompactionNotice";
 import type { DashboardAssistantChat } from "./dashboard-assistant-chat-options";
@@ -104,8 +105,7 @@ export function DashboardAssistantConversation({
         {isEmpty ? (
           <div
             className="flex flex-1 flex-col items-center justify-center px-8 text-center"
-            data-test="dashboard-assistant-intro"
-          >
+            data-test="dashboard-assistant-intro">
             <p className="max-w-xs text-base font-semibold tracking-tight text-balance">
               Ask about {pageLabel}
             </p>
@@ -113,6 +113,7 @@ export function DashboardAssistantConversation({
             <p className="mt-5 max-w-xs text-sm text-pretty text-muted-foreground">
               Questions use the data on this page. Use + to attach specific context.
             </p>
+            <AiOutputDisclaimer className="mt-4 max-w-xs" />
           </div>
         ) : (
           <DashboardAssistantChatUI.Provider chat={chat}>
@@ -142,8 +143,7 @@ export function DashboardAssistantConversation({
             type="button"
             onClick={onOpenSettings}
             className="rounded-xl border border-primary/30 bg-primary/8 px-3 py-2 text-left text-xs text-base-content"
-            data-test="dashboard-assistant-setup"
-          >
+            data-test="dashboard-assistant-setup">
             Add an OpenRouter key to send.
           </button>
         ) : null}
@@ -160,8 +160,7 @@ export function DashboardAssistantConversation({
             void handleSend(segments);
           }}
           className="overflow-hidden rounded-2xl border border-base-content/15 bg-primary/5"
-          data-test="dashboard-assistant-composer"
-        >
+          data-test="dashboard-assistant-composer">
           <PromptArea
             ref={composerRef}
             value={segments}
@@ -187,8 +186,7 @@ export function DashboardAssistantConversation({
                 className="shrink-0 text-muted-foreground"
                 aria-label="Attach context"
                 onClick={() => setAttachOpen(true)}
-                data-test="dashboard-assistant-attach"
-              >
+                data-test="dashboard-assistant-attach">
                 <Plus className="size-4" />
               </Button>
               <button
@@ -196,8 +194,7 @@ export function DashboardAssistantConversation({
                 onClick={onOpenSettings}
                 title="Change model"
                 className="flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                data-test="dashboard-assistant-model-selector"
-              >
+                data-test="dashboard-assistant-model-selector">
                 <span className="truncate font-medium">{activeModelLabel ?? "Default model"}</span>
                 {activeRoutingLabel ? (
                   <span className="truncate opacity-70">· {activeRoutingLabel}</span>
@@ -213,8 +210,7 @@ export function DashboardAssistantConversation({
                   className="text-muted-foreground"
                   aria-label="Stop generating"
                   onClick={onStop}
-                  data-test="dashboard-assistant-stop"
-                >
+                  data-test="dashboard-assistant-stop">
                   <Square className="size-3.5" />
                 </Button>
               ) : null}
@@ -223,8 +219,7 @@ export function DashboardAssistantConversation({
                 size="icon-sm"
                 aria-label="Send message"
                 disabled={!canSend || !hasText(segments) || isBusy}
-                data-test="dashboard-assistant-send"
-              >
+                data-test="dashboard-assistant-send">
                 <ArrowUp className="size-4" />
               </Button>
             </div>
@@ -244,6 +239,7 @@ export function DashboardAssistantConversation({
             {lastCompaction ? <ContextCompactionBadge compaction={lastCompaction} /> : null}
           </div>
         ) : null}
+        <AiOutputDisclaimer className="px-1" />
       </div>
       <ResumeAiAttachSheet
         open={attachOpen}
