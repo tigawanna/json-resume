@@ -209,6 +209,9 @@ importers:
       '@types/node':
         specifier: ^25.2.0
         version: 25.9.9
+      pulumi:
+        specifier: ^3.278.0
+        version: 3.278.0
       typescript:
         specifier: 6.0.2
         version: 6.0.2
@@ -8610,6 +8613,11 @@ packages:
   proxy-addr@2.0.8:
     resolution: {integrity: sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ==}
     engines: {node: '>= 0.10'}
+
+  pulumi@3.278.0:
+    resolution: {integrity: sha512-sWzbj4WKy/h0WaE5LohyfNZH11Wf1QQiB0ul2ehWVQMp+7/SQE1gTRGt+vh/D1YEYpO1Y+d2ZITxE8fFkfbOdw==}
+    engines: {node: '>=18'}
+    hasBin: true
 
   pump@3.0.4:
     resolution: {integrity: sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==}
@@ -18018,6 +18026,8 @@ snapshots:
       forwarded: 0.2.0
       ipaddr.js: 1.9.1
     optional: true
+
+  pulumi@3.278.0: {}
 
   pump@3.0.4:
     dependencies:

@@ -48,9 +48,14 @@ managed here; `gcp:frontendUrl` is used only for Nest CORS/trusted origins.
 
 ## Prerequisites
 
-- Pulumi CLI 3, Node 22.22.1+, pnpm 10.27.0, and ADC with permission to manage the
-  target project, service accounts, IAM, Gateway, Scheduler, Pub/Sub, and budget,
-  plus `iam.serviceAccounts.actAs` on the runtime identities.
+- Node 22.22.1+, pnpm 10.27.0, and GCP ADC with permission to manage the target
+  project, service accounts, IAM, Gateway, Scheduler, Pub/Sub, and budget, plus
+  `iam.serviceAccounts.actAs` on the runtime identities. The Pulumi CLI is a
+  dev dependency; `pnpm gcp:pulumi ...` downloads it on first
+  use. No separate GCP Docker image is needed.
+- The `pnpm gcp:pulumi` script uses a local Pulumi backend and reads its passphrase
+  from `~/.pulumi/ajr-passphrase`. Keep that file private and backed up; it is not
+  in the repo.
 - A billing account linked to the project and permission to create budgets and
   grant the Cloud Billing service agent Pub/Sub Publisher on the budget topic.
 - Firebase Authentication configured in `gcp:firebaseProjectId`.
@@ -59,14 +64,14 @@ managed here; `gcp:frontendUrl` is used only for Nest CORS/trusted origins.
   secret. Configure both names or neither for the optional GitHub and Observe pairs.
 - Immutable Nest/guard image digests in Artifact Registry.
 
-The Pulumi CLI was unavailable in the implementation environment, so `preview`
-and `up` were intentionally not run.
+The CLI is installed and the local backend is initialized, but no real GCP
+config/credentials were supplied, so no `preview` or `up` has been run.
 
 ## Configuration and OpenAPI
 
 ```bash
 cp apps/gcp/Pulumi.dev.yaml.example apps/gcp/Pulumi.dev.yaml
-pnpm --filter @repo/gcp exec pulumi stack init dev
+pnpm gcp:pulumi stack init dev
 # Edit apps/gcp/Pulumi.dev.yaml; never put secret values in it.
 ```
 
@@ -97,6 +102,31 @@ identity before trusting that forwarded header (or verified user-info payload);
 client-supplied identity headers are never authority. Direct `run.app` access is
 blocked by IAM, not by trusting header names.
 
+## Gateway auth, premium, and rate limits
+
+The generated OpenAPI is default-deny: every operation requires Firebase unless
+`PUBLIC_OPERATIONS` explicitly exempts that method. API Gateway validates the
+Firebase signature, issuer, audience, and expiry. It does **not** evaluate custom
+claims such as `entitlements: ["premium"]`; Nest must verify the bearer token and
+enforce premium, waitlist, ban, and admin policy before doing costly work.
+
+For an aggressive premium limit such as five requests per hour, use Nest's
+shared Postgres throttler on the expensive premium handlers, for example
+`@Throttle({ default: { limit: 5, ttl: 3_600_000 } })`. Its tracker is the mapped
+user ID, so the limit survives multiple Cloud Run instances. Keep anonymous
+abuse limits separate and less brittle than a shared per-IP hourly quota.
+
+Do not use API Gateway quota as a per-user limiter. Endpoints quota is tracked
+per consumer Google Cloud project/API key, not per Firebase UID, and a privileged
+browser API key is not an acceptable workaround. Cloud Armor can add coarse
+per-IP throttling through the preview Gateway load-balancer integration, but it
+is approximate, can affect users behind NAT, and does not replace Nest limits.
+
+As of 2026-11-30, API Gateway lists the first 2 million calls per month per
+billing account as free, then $3 per million through 1 billion. Network egress
+is separate. Hosted AI SSE and agentic routes are not in this Gateway yet;
+streaming-enabled Gateways currently have custom-domain/load-balancer limits.
+
 ## Images and first apply
 
 Build/push Nest using
@@ -116,7 +146,7 @@ Artifact Registry must contain the images before the first full apply. If the
 gcloud services enable artifactregistry.googleapis.com --project "$PROJECT_ID"
 gcloud artifacts repositories create ajr --repository-format=docker \
   --location "$REGION" --project "$PROJECT_ID"
-pnpm --filter @repo/gcp exec pulumi import \
+pnpm gcp:pulumi import \
   gcp:artifactregistry/repository:Repository images \
   "projects/$PROJECT_ID/locations/$REGION/repositories/ajr" --stack dev
 ```
@@ -124,9 +154,9 @@ pnpm --filter @repo/gcp exec pulumi import \
 After images and secrets exist:
 
 ```bash
-pnpm --filter @repo/gcp exec pulumi preview --stack dev --non-interactive
+pnpm gcp:pulumi preview --stack dev --non-interactive
 # Explicit approval required:
-pnpm --filter @repo/gcp exec pulumi up --stack dev --non-interactive
+pnpm gcp:pulumi up --stack dev --non-interactive
 ```
 
 Keep `gcp:schedulerPaused=true` and `gcp:compactionDryRun=true` until a manual

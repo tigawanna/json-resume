@@ -45,7 +45,9 @@ describe("API Gateway OpenAPI transform", () => {
     const schemes = requireRecord({ value: components.securitySchemes, label: "security schemes" });
     expect(schemes.firebase).toMatchObject({
       "x-google-auth": {
-        issuer: "securetoken.google.com/test-firebase",
+        issuer: "https://securetoken.google.com/test-firebase",
+        jwksUri:
+          "https://www.googleapis.com/service_accounts/v1/metadata/x509/securetoken@system.gserviceaccount.com",
         audiences: ["test-firebase"],
       },
     });

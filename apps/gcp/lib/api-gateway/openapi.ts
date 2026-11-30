@@ -102,9 +102,9 @@ function withFirebaseSecurity({
       type: "oauth2",
       flows: { implicit: { authorizationUrl: "", scopes: {} } },
       "x-google-auth": {
-        issuer: `securetoken.google.com/${firebaseProjectId}`,
+        issuer: `https://securetoken.google.com/${firebaseProjectId}`,
         jwksUri:
-          "googleapis.com/service_accounts/v1/metadata/x509/securetoken@system.gserviceaccount.com",
+          "https://www.googleapis.com/service_accounts/v1/metadata/x509/securetoken@system.gserviceaccount.com",
         audiences: [firebaseProjectId],
       },
     },
