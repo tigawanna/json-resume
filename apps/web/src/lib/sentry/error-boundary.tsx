@@ -1,12 +1,21 @@
+import { reportRenderError } from "@/modules/analytics/error-signals";
 import { RouterErrorComponent } from "@/lib/tanstack/router/RouterErrorComponent";
 import * as Sentry from "@sentry/tanstackstart-react";
 import { useEffect } from "react";
+
+function ErrorFallback({ error, resetError }: { error: unknown; resetError: () => void }) {
+  useEffect(() => {
+    reportRenderError({ error });
+  }, [error]);
+
+  return <RouterErrorComponent error={error} resetError={resetError} />;
+}
 
 export function SentryErrorBoundary({ children }: { children: React.ReactNode }) {
   return (
     <Sentry.ErrorBoundary
       fallback={(fallbackProps) => (
-        <RouterErrorComponent
+        <ErrorFallback
           error={fallbackProps.error}
           resetError={() => {
             fallbackProps.resetError();
@@ -28,6 +37,7 @@ export function SentryRouterErrorComponent({
 }) {
   useEffect(() => {
     Sentry.captureException(error);
+    reportRenderError({ error });
   }, [error]);
 
   return (

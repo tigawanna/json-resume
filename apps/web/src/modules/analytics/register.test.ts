@@ -9,6 +9,8 @@ function createFakes() {
   const analytics = {
     trackPageView: vi.fn(),
     identify: vi.fn(),
+    logError: vi.fn(),
+    setEnabled: vi.fn(),
   } satisfies AnalyticsGateway;
   const stopNavigation = vi.fn();
   const stopIdentity = vi.fn();

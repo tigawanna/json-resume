@@ -1,3 +1,5 @@
+import { clientEnv } from "@/lib/env/client-env";
+import { openConsentSettings } from "@/modules/analytics/consent";
 import { AppConfig } from "@/utils/system";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -59,6 +61,15 @@ export function LegalDocumentLayout({
               </Link>
             );
           })}
+          {clientEnv.VITE_FIREBASE_ANALYTICS_ENABLED === "true" ? (
+            <button
+              type="button"
+              onClick={openConsentSettings}
+              className="ml-auto rounded-md px-4 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-base-content"
+            >
+              Cookie settings
+            </button>
+          ) : null}
         </div>
       </nav>
 

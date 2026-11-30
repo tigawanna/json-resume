@@ -20,6 +20,7 @@
     "@repo/typescript-config": "workspace:*",
     "@types/node": "^25.2.0",
     "pulumi": "^3.278.0",
+    "ts-node": "^10.9.2",
     "typescript": "6.0.2",
     "vitest": "^5.1.0"
   }

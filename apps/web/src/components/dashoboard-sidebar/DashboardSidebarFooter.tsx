@@ -1,6 +1,9 @@
 import { DashboardSidebarUser } from "./DashboardSidebarUser";
 import { DashboardTheme } from "./DashboardTheme";
 import { useSidebar } from "@/components/ui/sidebar";
+import { clientEnv } from "@/lib/env/client-env";
+import { openConsentSettings } from "@/modules/analytics/consent";
+import { Link } from "@tanstack/react-router";
 
 export function DashboardSidebarFooter() {
   const { state, isMobile } = useSidebar();
@@ -26,6 +29,26 @@ export function DashboardSidebarFooter() {
         </div>
       ) : null}
       <DashboardTheme />
+      <nav
+        aria-label="Legal"
+        className="flex flex-wrap gap-x-3 px-2 font-mono text-[11px] text-muted-foreground group-data-[collapsible=icon]:hidden"
+      >
+        <Link to="/privacy" className="transition-colors hover:text-base-content">
+          Privacy
+        </Link>
+        <Link to="/terms" className="transition-colors hover:text-base-content">
+          Terms
+        </Link>
+        {clientEnv.VITE_FIREBASE_ANALYTICS_ENABLED === "true" ? (
+          <button
+            type="button"
+            onClick={openConsentSettings}
+            className="transition-colors hover:text-base-content"
+          >
+            Cookies
+          </button>
+        ) : null}
+      </nav>
       <DashboardSidebarUser />
     </>
   );

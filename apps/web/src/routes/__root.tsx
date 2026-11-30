@@ -5,6 +5,7 @@ import { evlogErrorHandler } from "evlog/nitro/v3";
 
 import appCss from "../styles.css?url";
 
+import { AnalyticsConsentBanner } from "@/components/consent/AnalyticsConsentBanner";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SentryErrorBoundary, SentryRouterErrorComponent } from "@/lib/sentry/error-boundary";
@@ -114,6 +115,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
               <TanstackDevtools />
             ) : null}
             <Toaster />
+            <AnalyticsConsentBanner />
           </TooltipProvider>
         </ThemeProvider>
         <Scripts />

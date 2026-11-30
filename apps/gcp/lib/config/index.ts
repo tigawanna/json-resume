@@ -53,6 +53,7 @@ export function loadConfig(): GcpConfig {
   return {
     project: readString({ config, key: "project" }),
     region: readString({ config, key: "region", fallback: "us-central1" }),
+    emulatorEndpoint: readOptionalString({ config, key: "emulatorEndpoint" }),
     nestImage: readString({ config, key: "nestImage" }),
     spendGuardImage: readString({ config, key: "spendGuardImage" }),
     firebaseProjectId: readString({ config, key: "firebaseProjectId" }),

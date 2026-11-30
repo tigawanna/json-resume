@@ -16,7 +16,7 @@ beforeAll(async () => {
     program = await createProgram();
     await resolveOutput({
       output: pulumi.all([
-        program.gateway.apiConfig.openapiDocuments,
+        requireGateway().apiConfig.openapiDocuments,
         program.guard.service.uri,
         program.subscription.pushConfig,
         program.budget.name,
@@ -53,7 +53,8 @@ describe("GCP Pulumi program", () => {
 
   it("publishes an authenticated gateway config with a private backend", async () => {
     const current = requireProgram();
-    const documents = await resolveOutput({ output: current.gateway.apiConfig.openapiDocuments });
+    const gateway = requireGateway();
+    const documents = await resolveOutput({ output: gateway.apiConfig.openapiDocuments });
     const contents = documents?.[0]?.document.contents;
     if (typeof contents !== "string") throw new Error("Missing OpenAPI contents");
     const document = requireRecord({
@@ -66,7 +67,7 @@ describe("GCP Pulumi program", () => {
     expect(paths["/api/waitlist"]).toMatchObject({ post: { security: [] } });
     expect(paths["/health"]).toMatchObject({ get: { security: [] }, options: { security: [] } });
     const gatewayEmail = await resolveOutput({ output: current.accounts.gateway.email });
-    expect(await resolveOutput({ output: current.gateway.apiConfig.gatewayConfig })).toMatchObject({
+    expect(await resolveOutput({ output: gateway.apiConfig.gatewayConfig })).toMatchObject({
       backendConfig: { googleServiceAccount: gatewayEmail },
     });
   });
@@ -160,4 +161,10 @@ describe("GCP Pulumi program", () => {
 function requireProgram() {
   if (!program) throw new Error("Pulumi program was not initialized");
   return program;
+}
+
+function requireGateway() {
+  const gateway = requireProgram().gateway;
+  if (!gateway) throw new Error("Gateway was not initialized");
+  return gateway;
 }

@@ -1,34 +1,37 @@
-gcp:project: your-gcp-project
-gcp:region: us-central1
-gcp:nestImage: us-central1-docker.pkg.dev/your-gcp-project/ajr/nest@sha256:REPLACE_WITH_DIGEST
-gcp:spendGuardImage: us-central1-docker.pkg.dev/your-gcp-project/ajr/spend-guard@sha256:REPLACE_WITH_DIGEST
-gcp:firebaseProjectId: your-firebase-project
-gcp:authProvider: firebase
-# Export Nest's /api/docs-json to this file before deploying.
-gcp:apiSpecPath: ./gateway.openapi.yaml
-gcp:nestOpenApiPathPrefix: /api
-gcp:postgresSecretName: ajr-postgres-url
-gcp:betterAuthSecretName: ajr-better-auth-secret
-# Optional pair: set both names or leave both empty.
-gcp:githubClientIdSecretName: ""
-gcp:githubClientSecretSecretName: ""
-# Optional Observe pair: set both names or leave both empty.
-gcp:observeAppKeySecretName: ""
-gcp:observeAppSecretSecretName: ""
-gcp:serverUrl: https://api-staging.example.com
-gcp:frontendUrl: https://staging.example.com
-gcp:nestMaxInstances: "3"
-gcp:nestConcurrency: "20"
-gcp:nestCpu: "1"
-gcp:nestMemory: 512Mi
-gcp:nestTimeoutSeconds: "300"
-gcp:postgresPoolMax: "2"
-gcp:schedulerPaused: "true"
-gcp:schedulerSchedule: "0 3 * * 0"
-gcp:compactionDryRun: "true"
-gcp:compactionTimeoutSeconds: "300"
-gcp:budgetBillingAccount: REPLACE_WITH_BILLING_ACCOUNT_ID
-gcp:budgetAmount: "50"
-gcp:budgetCurrency: USD
-# 1.0 means shut down at 100% of the monthly budget.
-gcp:spendGuardThreshold: "1.0"
+config:
+  gcp:project: your-gcp-project
+  gcp:region: us-central1
+  # Optional local Floci GCP emulator endpoint; leave unset for real GCP.
+  # gcp:emulatorEndpoint: http://localhost:4588
+  gcp:nestImage: us-central1-docker.pkg.dev/your-gcp-project/ajr/nest@sha256:REPLACE_WITH_DIGEST
+  gcp:spendGuardImage: us-central1-docker.pkg.dev/your-gcp-project/ajr/spend-guard@sha256:REPLACE_WITH_DIGEST
+  gcp:firebaseProjectId: your-firebase-project
+  gcp:authProvider: firebase
+  # Export Nest's /api/docs-json to this file before deploying.
+  gcp:apiSpecPath: ./gateway.openapi.yaml
+  gcp:nestOpenApiPathPrefix: /api
+  gcp:postgresSecretName: ajr-postgres-url
+  gcp:betterAuthSecretName: ajr-better-auth-secret
+  # Optional pair: set both names or leave both empty.
+  gcp:githubClientIdSecretName: ""
+  gcp:githubClientSecretSecretName: ""
+  # Optional Observe pair: set both names or leave both empty.
+  gcp:observeAppKeySecretName: ""
+  gcp:observeAppSecretSecretName: ""
+  gcp:serverUrl: https://api-staging.example.com
+  gcp:frontendUrl: https://staging.example.com
+  gcp:nestMaxInstances: "3"
+  gcp:nestConcurrency: "20"
+  gcp:nestCpu: "1"
+  gcp:nestMemory: 512Mi
+  gcp:nestTimeoutSeconds: "300"
+  gcp:postgresPoolMax: "2"
+  gcp:schedulerPaused: "true"
+  gcp:schedulerSchedule: "0 3 * * 0"
+  gcp:compactionDryRun: "true"
+  gcp:compactionTimeoutSeconds: "300"
+  gcp:budgetBillingAccount: REPLACE_WITH_BILLING_ACCOUNT_ID
+  gcp:budgetAmount: "50"
+  gcp:budgetCurrency: USD
+  # 1.0 means shut down at 100% of the monthly budget.
+  gcp:spendGuardThreshold: "1.0"
