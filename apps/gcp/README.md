@@ -64,8 +64,8 @@ managed here; `gcp:frontendUrl` is used only for Nest CORS/trusted origins.
   secret. Configure both names or neither for the optional GitHub and Observe pairs.
 - Immutable Nest/guard image digests in Artifact Registry.
 
-The CLI is installed and the local backend is initialized, but no real GCP
-config/credentials were supplied, so no `preview` or `up` has been run.
+The CLI, local backend, and `dev` stack are initialized. ADC is available, but
+the stack config still contains placeholders, so no real preview has been run.
 
 ## Configuration and OpenAPI
 
@@ -74,6 +74,9 @@ cp apps/gcp/Pulumi.dev.yaml.example apps/gcp/Pulumi.dev.yaml
 pnpm gcp:pulumi stack init dev
 # Edit apps/gcp/Pulumi.dev.yaml; never put secret values in it.
 ```
+
+`pnpm gcp:pulumi ...` works from the repo root or `apps/gcp`. From inside
+`apps/gcp`, `pnpm preview --stack dev` also carries the passphrase automatically.
 
 Export the running Nest document, then deploy with the `/api` server base path
 made explicit:
