@@ -23,7 +23,7 @@ export function syncControllerPullEvents<ThrowOnError extends boolean = true>(
     apiClient<SyncControllerPullEventsResponses, ThrowOnError>({
       method: "GET",
       url: "/sync/events",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

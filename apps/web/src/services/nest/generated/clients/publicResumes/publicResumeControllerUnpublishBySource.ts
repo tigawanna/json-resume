@@ -22,7 +22,7 @@ export function publicResumeControllerUnpublishBySource<ThrowOnError extends boo
     apiClient<PublicResumeControllerUnpublishBySourceResponses, ThrowOnError>({
       method: "POST",
       url: "/public-resumes/unpublish",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

@@ -23,7 +23,7 @@ export function adminCreditsControllerRead<ThrowOnError extends boolean = true>(
     apiClient<AdminCreditsControllerReadResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/credits/{userId}",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

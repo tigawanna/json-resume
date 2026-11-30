@@ -1,5 +1,5 @@
-import { encodeAdminRowKeyFromRow } from '../../src/admin/tables/admin-row-key.js';
-import type { DrizzleDB } from '../../src/database/database.module.js';
+import { encodeAdminRowKeyFromRow } from "../../src/admin/tables/admin-row-key.js";
+import type { DrizzleDB } from "../../src/database/database.module.js";
 
 export async function adminTableKeyOf({
   db,
@@ -17,5 +17,5 @@ export async function adminTableKeyOf({
   });
   const row = result.rows[0];
   if (!row) throw new Error(`Missing row in ${table} for id ${id}`);
-  return encodeAdminRowKeyFromRow({ row, columns: ['id'] });
+  return encodeAdminRowKeyFromRow({ row, columns: ["id"] });
 }

@@ -1,32 +1,19 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from "@nestjs/common";
 import {
   resumeExperience,
   resumeExperienceBullet,
-} from '@repo/db/postgres/schema/resume/resume-experience';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import type { LegacyImportListQueryDto } from '../dto/query.dto.js';
-import {
-  DEFAULT_PAGE_SIZE,
-  pageRows,
-  searchCondition,
-} from '../queries/common.js';
-import {
-  experienceCursorCondition,
-  parseExperienceCursor,
-} from '../queries/experience-cursor.js';
+} from "@repo/db/postgres/schema/resume/resume-experience";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import type { LegacyImportListQueryDto } from "../dto/query.dto.js";
+import { DEFAULT_PAGE_SIZE, pageRows, searchCondition } from "../queries/common.js";
+import { experienceCursorCondition, parseExperienceCursor } from "../queries/experience-cursor.js";
 
 @Injectable()
 export class LegacyExperienceRepository {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async list({
-    userId,
-    query,
-  }: {
-    userId: string;
-    query: LegacyImportListQueryDto;
-  }) {
+  async list({ userId, query }: { userId: string; query: LegacyImportListQueryDto }) {
     const rows = await this.db
       .select({
         id: resumeExperience.id,
@@ -45,11 +32,7 @@ export class LegacyExperienceRepository {
           eq(resumeExperience.userId, userId),
           searchCondition({
             keyword: query.keyword,
-            columns: [
-              resumeExperience.company,
-              resumeExperience.role,
-              resumeExperience.location,
-            ],
+            columns: [resumeExperience.company, resumeExperience.role, resumeExperience.location],
           }),
           experienceCursorCondition({
             sortOrderColumn: resumeExperience.sortOrder,
@@ -60,12 +43,10 @@ export class LegacyExperienceRepository {
         ),
       )
       .orderBy(
-        query.direction === 'before'
+        query.direction === "before"
           ? asc(resumeExperience.sortOrder)
           : desc(resumeExperience.sortOrder),
-        query.direction === 'before'
-          ? asc(resumeExperience.id)
-          : desc(resumeExperience.id),
+        query.direction === "before" ? asc(resumeExperience.id) : desc(resumeExperience.id),
       )
       .limit(DEFAULT_PAGE_SIZE + 1);
 
@@ -90,20 +71,14 @@ export class LegacyExperienceRepository {
         sortOrder: resumeExperienceBullet.sortOrder,
       })
       .from(resumeExperienceBullet)
-      .innerJoin(
-        resumeExperience,
-        eq(resumeExperienceBullet.experienceId, resumeExperience.id),
-      )
+      .innerJoin(resumeExperience, eq(resumeExperienceBullet.experienceId, resumeExperience.id))
       .where(
         and(
           eq(resumeExperience.userId, userId),
           inArray(resumeExperienceBullet.experienceId, experienceIds),
         ),
       )
-      .orderBy(
-        asc(resumeExperienceBullet.sortOrder),
-        asc(resumeExperienceBullet.id),
-      );
+      .orderBy(asc(resumeExperienceBullet.sortOrder), asc(resumeExperienceBullet.id));
 
     const byExperience = new Map<string, typeof bullets>();
     for (const bullet of bullets) {

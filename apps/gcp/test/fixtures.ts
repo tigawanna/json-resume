@@ -12,7 +12,7 @@ export const gcpConfig: GcpConfig = {
   apiSpecPath: "/tmp/gateway.openapi.yaml",
   nestOpenApiPathPrefix: "/api",
   postgresSecretName: "ajr-postgres-url",
-  betterAuthSecretName: "ajr-better-auth-secret",
+  gatewayBackendAudience: "https://ajr-nest",
   serverUrl: "https://api.example.com",
   frontendUrl: "https://example.com",
   schedulerPaused: true,

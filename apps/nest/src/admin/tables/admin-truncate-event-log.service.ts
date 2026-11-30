@@ -1,10 +1,10 @@
-import { Injectable } from '@nestjs/common';
-import { EventLogBackupService } from '../event-log/event-log-backup.service.js';
-import { EventLogProjectionService } from '../../sync/event-log-projection.service.js';
-import { EventLogRebuildService } from '../event-log/event-log-rebuild.service.js';
+import { Injectable } from "@nestjs/common";
+import { EventLogBackupService } from "../event-log/event-log-backup.service.js";
+import { EventLogProjectionService } from "../../sync/event-log-projection.service.js";
+import { EventLogRebuildService } from "../event-log/event-log-rebuild.service.js";
 
 export type EventLogTruncateResult = {
-  mode: 'eventLog';
+  mode: "eventLog";
   deleted: number;
   backup: string;
   references: number;
@@ -29,7 +29,7 @@ export class AdminTruncateEventLogService {
     const emptied = await this.backups.backupAndEmpty();
     const rebuilt = rebuild ? await this.rebuild.all() : null;
     return {
-      mode: 'eventLog',
+      mode: "eventLog",
       deleted: emptied.deleted,
       backup: emptied.backup,
       references: 0,

@@ -15,9 +15,7 @@ export class ClaimsWorker implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     const nodeEnv = this.config.get("NODE_ENV", { infer: true });
-    if (nodeEnv === "test" || this.config.get("AUTH_PROVIDER", { infer: true }) !== "firebase") {
-      return;
-    }
+    if (nodeEnv === "test") return;
     this.timer = setInterval(() => void this.deliver(), 30_000);
     this.timer.unref();
     void this.deliver();

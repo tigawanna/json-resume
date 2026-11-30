@@ -23,7 +23,7 @@ export function adminEventLogControllerProject<ThrowOnError extends boolean = tr
     apiClient<AdminEventLogControllerProjectResponses, ThrowOnError>({
       method: "POST",
       url: "/admin/event-log/projection",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

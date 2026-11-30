@@ -32,6 +32,9 @@ describe("GCP Pulumi program", () => {
     expect(await resolveOutput({ output: current.nest.service.ingress })).toBe(
       "INGRESS_TRAFFIC_ALL",
     );
+    expect(await resolveOutput({ output: current.nest.service.customAudiences })).toEqual([
+      "https://ajr-nest",
+    ]);
     expect(await resolveOutput({ output: current.nest.service.template })).toMatchObject({
       scaling: { minInstanceCount: 0, maxInstanceCount: 3 },
       maxInstanceRequestConcurrency: 20,
@@ -145,7 +148,7 @@ describe("GCP Pulumi program", () => {
     const bindings = resources.filter(
       (resource) => resource.type === "gcp:secretmanager/secretIamMember:SecretIamMember",
     );
-    expect(bindings).toHaveLength(3);
+    expect(bindings).toHaveLength(2);
     expect(
       bindings.every((binding) => binding.inputs.role === "roles/secretmanager.secretAccessor"),
     ).toBe(true);

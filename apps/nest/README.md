@@ -1,25 +1,25 @@
 # Nest API (`apps/nest`)
 
-> **Migration target:** this is the product/auth backend. Better Auth/cookies
-> describe the current runtime; Firebase bearer JWTs, claim guards, API Gateway,
-> and GCP Pulumi are being introduced under
+> **Authentication:** Firebase bearer identity is the only product auth runtime.
+> Better Auth was removed after the dev-only dataset was retired. API Gateway
+> identity forwarding and production cutover checks live in
 > `docs/firebase-auth-gcp-migration.md`. Do not move this work to Hono.
 
-HTTP backend for **agentic-json-resume**. Nest owns Better Auth, Postgres access, API secrets, managed sync, credits/waitlist, admin tooling, hosted AI streams, and the external agentic (oRPC) surface. The web app talks to it over cookies via a Kubb client generated from Nest’s OpenAPI document.
+HTTP backend for **agentic-json-resume**. Nest owns Firebase identity mapping, Postgres access, API secrets, managed sync, credits/waitlist, admin tooling, hosted AI streams, and the external agentic (oRPC) surface. The web app talks to it with Firebase ID tokens through a Kubb client generated from Nest’s OpenAPI document.
 
 This process is **not** proxied through the web app (`:3040`) or Hono (`:3100`). Hit Nest directly on `PORT` (default **5040**).
 
-| Owns                                             | Lives in              |
-| ------------------------------------------------ | --------------------- |
-| Tables, relations, SQL migrations                | `packages/db`         |
-| Credit / waitlist policy constants               | `packages/isomorphic` |
-| HTTP, guards, Better Auth mount, sync, AI, admin | `apps/nest`           |
+| Owns                                                     | Lives in              |
+| -------------------------------------------------------- | --------------------- |
+| Tables, relations, SQL migrations                        | `packages/db`         |
+| Credit / waitlist policy constants                       | `packages/isomorphic` |
+| HTTP, Firebase/Gateway identity, guards, sync, AI, admin | `apps/nest`           |
 
 ## What it serves
 
 | Area               | Routes (prefix `/api` unless noted) | Notes                                                                                                              |
 | ------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Auth               | `/api/auth/*`, `/me`, `/viewer`     | Better Auth (email/password, GitHub, admin, orgs, API keys, JWT)                                                   |
+| Auth               | `/me`, `/viewer`                    | Firebase bearer identity and stable Postgres user mapping                                                          |
 | Waitlist & credits | `/waitlist`, `/credits`             | Join/claim; wallet + ledger; résumé spend when `CREDITS_ENABLED=true`                                              |
 | Managed sync       | `/sync/events`, `/sync/compact`     | Device event push/pull and compaction proposals                                                                    |
 | Public résumés     | `/public-resumes`                   | Published snapshots                                                                                                |
@@ -62,7 +62,7 @@ No checked-in OpenAPI file; Nest builds the document at boot (`src/bootstrap/con
 | Scalar UI    | `/api/docs`      | http://localhost:5040/api/docs      |
 | OpenAPI JSON | `/api/docs-json` | http://localhost:5040/api/docs-json |
 
-OpenAPI `servers` is `SERVER_URL/api`, so Scalar lists paths like `/me` against that base. Better Auth’s `/api/auth/*` schema is merged into the same document.
+OpenAPI `servers` is `SERVER_URL/api`, so Scalar lists paths like `/me` against that base. The document exposes bearer security only.
 
 From the web app, with Nest running:
 
@@ -74,7 +74,7 @@ That regenerates `apps/web/src/services/nest/generated/` from the live document 
 
 ## Auth model (short)
 
-Routes are **authenticated by default** (`AppAuthGuard`). Use `@Public()` for anonymous access and `@Roles({ roles: ['admin'] })` for admin. Banned users get 403. `AUTH_PROVIDER=firebase` selects bearer verification and stable identity mapping; Better Auth remains the default for rollback. `PremiumGuard` protects viewer credit routes, and hosted AI checks premium plus the SQL wallet before orchestration.
+Routes are **authenticated by default** (`AppAuthGuard`). Use `@Public()` for anonymous access and `@Roles({ roles: ['admin'] })` for admin. Banned users get 403. Direct requests use Firebase bearer tokens; Gateway requests verify the Google backend token before trusting `X-Apigateway-Api-Userinfo`. `PremiumGuard` protects viewer credit routes, and hosted AI checks premium plus the SQL wallet before orchestration.
 
 E2e overrides `MOCK_AUTH` and sends `x-mock-user: <user id>` (role comes from the DB row). Dev-only: `ADMIN_BYPASS_SECRET` + `x-admin` header for a synthetic admin — refused in production.
 
@@ -92,7 +92,7 @@ E2e specs use an empty migrated Postgres database plus `personas` fixtures. `tes
 
 ## Deployment
 
-Build once, run `node dist/main` (`pnpm start:prod`). Set `NODE_ENV=production`, `POSTGRES_URL`, `POSTGRES_POOL_MAX`, and HTTPS non-loopback `SERVER_URL`, `BETTER_AUTH_URL`, `FRONTEND_URL`, and `GITHUB_API_BASE_URL` values. `BETTER_AUTH_SECRET` must be at least 32 characters; trusted origins must be explicit HTTPS origins without wildcards. GitHub OAuth and Observe credentials are optional key pairs. Listen on `PORT` and bind `0.0.0.0` in a container. Migrate **before** starting the new version:
+Build once, run `node dist/main` (`pnpm start:prod`). Set `NODE_ENV=production`, `POSTGRES_URL`, `POSTGRES_POOL_MAX`, and HTTPS non-loopback `SERVER_URL`, `FRONTEND_URL`, and `GITHUB_API_BASE_URL` values. Production also requires `FIREBASE_PROJECT_ID`, `GATEWAY_BACKEND_AUDIENCE`, and `GATEWAY_SERVICE_ACCOUNT_EMAIL`. GitHub OAuth and Observe credentials are optional key pairs. Listen on `PORT` and bind `0.0.0.0` in a container. Migrate **before** starting the new version:
 
 ```bash
 pnpm --dir apps/nest db:migrate:postgres

@@ -22,7 +22,7 @@ export function publicResumeControllerUnpublishById<ThrowOnError extends boolean
     apiClient<PublicResumeControllerUnpublishByIdResponses, ThrowOnError>({
       method: "POST",
       url: "/public-resumes/{id}/unpublish",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

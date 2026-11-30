@@ -10,6 +10,7 @@ import { desc, eq } from "drizzle-orm";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 import { FirebaseAdminService } from "../../src/auth/firebase/firebase-admin.service.js";
+import { GatewayIdentityService } from "../../src/auth/gateway/gateway-identity.service.js";
 import type { DrizzleDB } from "../../src/database/database.module.js";
 import { createTestApp } from "../support/create-test-app.js";
 import { personas } from "../support/personas.js";
@@ -18,6 +19,7 @@ const identities = {
   free: { uid: "firebase-free", email: "firebase-free@example.com", name: "Free" },
   waitlist: { uid: "firebase-waitlist", email: "firebase-waitlist@example.com", name: "Waitlist" },
   existing: { uid: "firebase-existing", email: personas.member.email, name: "Existing" },
+  gateway: { uid: "firebase-gateway", email: "gateway-user@example.com", name: "Gateway User" },
 };
 
 describe("Firebase bearer auth and promotional premium", () => {
@@ -29,17 +31,38 @@ describe("Firebase bearer auth and promotional premium", () => {
   beforeAll(async () => {
     const started = await createTestApp({
       mockAuth: false,
-      authProvider: "firebase",
       override: (builder) =>
-        builder.overrideProvider(FirebaseAdminService).useValue({
-          verifyIdToken: async ({ token }: { token: string }) => {
-            if (token === "free") return { ...identities.free, email_verified: true };
-            if (token === "waitlist") return { ...identities.waitlist, email_verified: true };
-            if (token === "existing") return { ...identities.existing, email_verified: true };
-            throw new Error("invalid token");
-          },
-          setCustomClaims,
-        }),
+        builder
+          .overrideProvider(FirebaseAdminService)
+          .useValue({
+            verifyIdToken: async ({ token }: { token: string }) => {
+              if (token === "free") return { ...identities.free, email_verified: true };
+              if (token === "waitlist") return { ...identities.waitlist, email_verified: true };
+              if (token === "existing") return { ...identities.existing, email_verified: true };
+              throw new Error("invalid token");
+            },
+            setCustomClaims,
+          })
+          .overrideProvider(GatewayIdentityService)
+          .useValue({
+            resolve: async ({
+              authorization,
+              userinfo,
+            }: {
+              authorization?: string;
+              userinfo?: string;
+            }) => {
+              if (userinfo !== "gateway-userinfo" || authorization !== "Bearer gateway-google") {
+                return null;
+              }
+              return {
+                uid: identities.gateway.uid,
+                email: identities.gateway.email,
+                displayName: identities.gateway.name,
+                emailVerified: true,
+              };
+            },
+          }),
     });
     app = started.app;
     db = started.db;
@@ -57,6 +80,46 @@ describe("Firebase bearer auth and promotional premium", () => {
       .get("/api/me")
       .set("Authorization", "Bearer invalid")
       .expect(401);
+  });
+
+  it("accepts gateway user info only with the expected backend identity", async () => {
+    const response = await request(app.getHttpServer())
+      .get("/api/me")
+      .set("Authorization", "Bearer gateway-google")
+      .set("X-Apigateway-Api-Userinfo", "gateway-userinfo")
+      .expect(200);
+    expect(response.body.email).toBe(identities.gateway.email);
+
+    await request(app.getHttpServer())
+      .get("/api/me")
+      .set("Authorization", "Bearer invalid-google-token")
+      .set("X-Apigateway-Api-Userinfo", "gateway-userinfo")
+      .expect(401);
+  });
+
+  it("does not trust gateway identity on public waitlist joins", async () => {
+    await request(app.getHttpServer())
+      .get("/api/me")
+      .set("Authorization", "Bearer gateway-google")
+      .set("X-Apigateway-Api-Userinfo", "gateway-userinfo")
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post("/api/waitlist")
+      .set("Authorization", "Bearer gateway-google")
+      .set("X-Apigateway-Api-Userinfo", "gateway-userinfo")
+      .send({ email: identities.gateway.email, consent: true, source: "landing" })
+      .expect(200)
+      .expect({ joined: true });
+
+    const [account] = await db.select().from(user).where(eq(user.email, identities.gateway.email));
+    expect(account).toBeDefined();
+    if (!account) throw new Error("Missing Gateway application user");
+    const entitlements = await db
+      .select()
+      .from(userEntitlement)
+      .where(eq(userEntitlement.userId, account.id));
+    expect(entitlements).toEqual([]);
   });
 
   it("maps a new Firebase subject to a stable user and denies free credits", async () => {

@@ -133,9 +133,4 @@ export const createClient: ClientInstance["createClient"] = client.createClient;
 /**
  * The security schemes from the spec by name. A generated call sends one of them to the `auth` resolver.
  */
-export const securitySchemes = {
-  cookie: { type: "apiKey", name: "better-auth.session_token", in: "cookie" },
-  bearer: { type: "http", scheme: "bearer" },
-  apiKeyCookie: { type: "apiKey", name: "apiKeyCookie", in: "cookie" },
-  bearerAuth: { type: "http", scheme: "bearer" },
-} as const;
+export const securitySchemes = { bearer: { type: "http", scheme: "bearer" } } as const;

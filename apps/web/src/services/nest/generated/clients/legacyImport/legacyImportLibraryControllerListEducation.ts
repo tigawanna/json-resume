@@ -22,7 +22,7 @@ export function legacyImportLibraryControllerListEducation<ThrowOnError extends 
     apiClient<LegacyImportLibraryControllerListEducationResponses, ThrowOnError>({
       method: "GET",
       url: "/legacy-import/education",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

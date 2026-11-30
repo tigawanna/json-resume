@@ -3,24 +3,17 @@ import {
   resumeExperience,
   resumeProject,
   resumeSummary,
-} from '@repo/db/postgres/schema/resume';
+} from "@repo/db/postgres/schema/resume";
 import {
   educationHit,
   experienceHit,
   projectHit,
   summaryHit,
-} from '@repo/isomorphic/agentic/library-view';
-import { and, count, desc, eq } from 'drizzle-orm';
-import {
-  excluded,
-  termFilters,
-  type SearchContext,
-  type SectionResult,
-} from './search-types.js';
+} from "@repo/isomorphic/agentic/library-view";
+import { and, count, desc, eq } from "drizzle-orm";
+import { excluded, termFilters, type SearchContext, type SectionResult } from "./search-types.js";
 
-export async function searchSummary(
-  context: SearchContext,
-): Promise<SectionResult> {
+export async function searchSummary(context: SearchContext): Promise<SectionResult> {
   const { db, userId, request } = context;
   const table = resumeSummary;
   const where = and(
@@ -41,9 +34,7 @@ export async function searchSummary(
   return { items: rows.map(summaryHit), total: totals?.total ?? 0 };
 }
 
-export async function searchExperience(
-  context: SearchContext,
-): Promise<SectionResult> {
+export async function searchExperience(context: SearchContext): Promise<SectionResult> {
   const { db, userId, request } = context;
   const table = resumeExperience;
   const where = and(
@@ -71,19 +62,12 @@ export async function searchExperience(
   return { items: rows.map(experienceHit), total: totals?.total ?? 0 };
 }
 
-export async function searchEducation(
-  context: SearchContext,
-): Promise<SectionResult> {
+export async function searchEducation(context: SearchContext): Promise<SectionResult> {
   const { db, userId, request } = context;
   const table = resumeEducation;
   const where = and(
     eq(table.userId, userId),
-    ...termFilters(request.terms, [
-      table.school,
-      table.degree,
-      table.field,
-      table.description,
-    ]),
+    ...termFilters(request.terms, [table.school, table.degree, table.field, table.description]),
     excluded(table.id, request.excludeIds),
   );
   const [rows, [totals]] = await Promise.all([
@@ -106,19 +90,12 @@ export async function searchEducation(
   return { items: rows.map(educationHit), total: totals?.total ?? 0 };
 }
 
-export async function searchProjects(
-  context: SearchContext,
-): Promise<SectionResult> {
+export async function searchProjects(context: SearchContext): Promise<SectionResult> {
   const { db, userId, request } = context;
   const table = resumeProject;
   const where = and(
     eq(table.userId, userId),
-    ...termFilters(request.terms, [
-      table.name,
-      table.description,
-      table.tech,
-      table.url,
-    ]),
+    ...termFilters(request.terms, [table.name, table.description, table.tech, table.url]),
     excluded(table.id, request.excludeIds),
   );
   const [rows, [totals]] = await Promise.all([

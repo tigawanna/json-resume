@@ -23,7 +23,7 @@ export function adminWaitlistControllerRemove<ThrowOnError extends boolean = tru
     apiClient<AdminWaitlistControllerRemoveResponses, ThrowOnError>({
       method: "DELETE",
       url: "/admin/waitlist/{id}",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

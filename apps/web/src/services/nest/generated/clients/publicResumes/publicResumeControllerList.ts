@@ -22,7 +22,7 @@ export function publicResumeControllerList<ThrowOnError extends boolean = true>(
     apiClient<PublicResumeControllerListResponses, ThrowOnError>({
       method: "GET",
       url: "/public-resumes",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

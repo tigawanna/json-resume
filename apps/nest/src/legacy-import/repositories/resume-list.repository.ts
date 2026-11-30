@@ -1,21 +1,15 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { resume } from '@repo/db/postgres/schema/resume/resume';
-import { and, desc, eq } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import type { LegacyImportResumeListQueryDto } from '../dto/query.dto.js';
-import { searchCondition } from '../queries/common.js';
+import { Inject, Injectable } from "@nestjs/common";
+import { resume } from "@repo/db/postgres/schema/resume/resume";
+import { and, desc, eq } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import type { LegacyImportResumeListQueryDto } from "../dto/query.dto.js";
+import { searchCondition } from "../queries/common.js";
 
 @Injectable()
 export class LegacyResumeListRepository {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async list({
-    userId,
-    query,
-  }: {
-    userId: string;
-    query: LegacyImportResumeListQueryDto;
-  }) {
+  async list({ userId, query }: { userId: string; query: LegacyImportResumeListQueryDto }) {
     const rows = await this.db
       .select({
         id: resume.id,
@@ -34,12 +28,7 @@ export class LegacyResumeListRepository {
           query.id ? eq(resume.id, query.id) : undefined,
           searchCondition({
             keyword: query.keyword,
-            columns: [
-              resume.name,
-              resume.fullName,
-              resume.headline,
-              resume.description,
-            ],
+            columns: [resume.name, resume.fullName, resume.headline, resume.description],
           }),
         ),
       )

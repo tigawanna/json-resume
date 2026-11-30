@@ -23,7 +23,7 @@ export function adminCreditsControllerAdjust<ThrowOnError extends boolean = true
     apiClient<AdminCreditsControllerAdjustResponses, ThrowOnError>({
       method: "PATCH",
       url: "/admin/credits/{userId}",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

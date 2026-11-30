@@ -1,11 +1,5 @@
 import { Body, Controller, HttpCode, Post } from "@nestjs/common";
-import {
-  ApiBadRequestResponse,
-  ApiBearerAuth,
-  ApiCookieAuth,
-  ApiOkResponse,
-  ApiTags,
-} from "@nestjs/swagger";
+import { ApiBadRequestResponse, ApiBearerAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { CurrentUser, Public } from "../auth/helpers/auth.decorators.js";
 import type { UserWithRole } from "../auth/helpers/utils.js";
@@ -34,7 +28,6 @@ export class WaitlistController {
 
   @Post("claim")
   @HttpCode(200)
-  @ApiCookieAuth()
   @ApiBearerAuth()
   @ApiAuthResponses({ forbiddenDescription: "Account banned" })
   @ApiOkResponse({ type: ClaimResponseDto })

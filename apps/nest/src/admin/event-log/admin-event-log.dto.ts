@@ -1,14 +1,12 @@
-import { createZodDto } from 'nestjs-zod';
-import { z } from 'zod';
+import { createZodDto } from "nestjs-zod";
+import { z } from "zod";
 
 const backupTable = z
   .string()
   .min(1)
   .max(100)
-  .regex(/^sync_event_backup_\d{14}$/, 'Expected an event log backup table');
-export class EventLogBackupParamDto extends createZodDto(
-  z.object({ table: backupTable }),
-) {}
+  .regex(/^sync_event_backup_\d{14}$/, "Expected an event log backup table");
+export class EventLogBackupParamDto extends createZodDto(z.object({ table: backupTable })) {}
 
 export class EventLogBackupDto extends createZodDto(
   z.object({
@@ -33,9 +31,7 @@ export class DropEventLogBackupDto extends createZodDto(
   }),
 ) {}
 
-export class DropEventLogBackupResultDto extends createZodDto(
-  z.object({ dropped: z.string() }),
-) {}
+export class DropEventLogBackupResultDto extends createZodDto(z.object({ dropped: z.string() })) {}
 
 export class EmptyEventLogDto extends createZodDto(
   z.object({

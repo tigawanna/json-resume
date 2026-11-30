@@ -35,7 +35,6 @@ export { adminWaitlistControllerRemove } from "./admin/adminWaitlistControllerRe
 export { adminWaitlistControllerStats } from "./admin/adminWaitlistControllerStats";
 export { adminWaitlistControllerUpdate } from "./admin/adminWaitlistControllerUpdate";
 export { meControllerMe } from "./auth/meControllerMe";
-export { testUsersControllerCreate } from "./auth/testUsersControllerCreate";
 export { viewerControllerViewer } from "./auth/viewerControllerViewer";
 export { creditsControllerCheck } from "./credits/creditsControllerCheck";
 export { creditsControllerLedger } from "./credits/creditsControllerLedger";

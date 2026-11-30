@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
-  ApiCookieAuth,
+  ApiBearerAuth,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -33,7 +33,7 @@ import {
 
 @Roles({ roles: ["admin"] })
 @ApiTags("admin")
-@ApiCookieAuth()
+@ApiBearerAuth()
 @ApiAuthResponses({ forbiddenDescription: "Admin role required" })
 @ApiBadRequestResponse({ type: ApiErrorDto })
 @Controller("admin/event-log")

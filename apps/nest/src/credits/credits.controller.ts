@@ -2,7 +2,6 @@ import { Body, Controller, Get, HttpCode, Post, Query, UseGuards } from "@nestjs
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiCookieAuth,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -24,7 +23,6 @@ import { periodKeyOf } from "./period.js";
 import { CreditsService } from "./credits.service.js";
 
 @ApiTags("credits")
-@ApiCookieAuth()
 @ApiBearerAuth()
 @UseGuards(PremiumGuard)
 @ApiAuthResponses({ forbiddenDescription: "Account banned or premium required" })

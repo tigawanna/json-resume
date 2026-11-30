@@ -22,7 +22,7 @@ export function legacyImportResumeControllerGetResume<ThrowOnError extends boole
     apiClient<LegacyImportResumeControllerGetResumeResponses, ThrowOnError>({
       method: "GET",
       url: "/legacy-import/resumes/{id}",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

@@ -22,7 +22,7 @@ export function publicResumeControllerRename<ThrowOnError extends boolean = true
     apiClient<PublicResumeControllerRenameResponses, ThrowOnError>({
       method: "PATCH",
       url: "/public-resumes/{id}",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

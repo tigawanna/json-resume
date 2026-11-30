@@ -2,10 +2,11 @@
 
 Résumé as typed JSON. Tweak it with any LLM, edit it by hand. Export a clean PDF, same result every time. Store sections individually so you can reuse and remix them later, reassemble everything back into a polished PDF whenever you need.
 
-> **Migration in progress:** Better Auth is the current runtime. Firebase Auth,
-> API Gateway JWT validation, and GCP Pulumi are the target on
-> `feat/firebase-auth-gcp`. See [the migration plan](docs/firebase-auth-gcp-migration.md).
-> Documents under `docs/do-not-reference/` are archived and not authoritative.
+> **Runtime status:** web and Nest use Firebase Auth. API Gateway identity
+> forwarding and the GCP Pulumi topology are implemented locally; real staging
+> and production cutover remain pending. See
+> [the migration plan](docs/firebase-auth-gcp-migration.md). Documents under
+> `docs/do-not-reference/` are archived and not authoritative.
 
 ---
 
@@ -45,7 +46,7 @@ No vendor lock-in, no waiting for some background service, no proprietary format
 | Data fetching | TanStack Query + TanStack DB (local collections)                           |
 | API           | Nest (`apps/nest`) for product/auth/AI; Hono (`apps/api`) for legacy tools |
 | Database      | Drizzle ORM on Postgres: native local dev, PGBoxDB disposable tests        |
-| Auth          | Better Auth today; Firebase Auth + bearer JWTs are the migration target    |
+| Auth          | Firebase Auth with bearer JWTs; Postgres owns application authorization    |
 | AI            | TanStack AI + OpenRouter (BYO key)                                         |
 | PDF           | `@react-pdf/renderer`                                                      |
 | Styling       | Tailwind CSS v4 + DaisyUI tokens + shadcn/ui                               |
@@ -60,7 +61,7 @@ No vendor lock-in, no waiting for some background service, no proprietary format
 | `apps/nest`                  | Nest API: auth, sync, admin, agentic REST/RPC, hosted AI        |
 | `apps/api`                   | Legacy Hono API and oRPC/OpenAPI tool surface                   |
 | `apps/aws`                   | Legacy CDK deployment for the legacy API                        |
-| `apps/gcp`                   | Planned Pulumi package for Cloud Run, API Gateway, and jobs     |
+| `apps/gcp`                   | Pulumi package for Cloud Run, API Gateway, and jobs             |
 | `packages/db`                | Drizzle Postgres schema and migrations                          |
 | `packages/isomorphic`        | Pure logic shared by web and Nest                               |
 | `packages/ui`                | Shared React components                                         |

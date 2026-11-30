@@ -1,11 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { user } from '@repo/db/postgres/schema/auth-schema';
-import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
-import { count, eq, notInArray, sql } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import { EventLogProjectionService } from '../../sync/event-log-projection.service.js';
-import { toPayload } from '../tables/admin-sync-payload.js';
-import { EventLogRebuildRows } from './event-log-rebuild-rows.service.js';
+import { Inject, Injectable } from "@nestjs/common";
+import { user } from "@repo/db/postgres/schema/auth-schema";
+import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
+import { count, eq, notInArray, sql } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import { EventLogProjectionService } from "../../sync/event-log-projection.service.js";
+import { toPayload } from "../tables/admin-sync-payload.js";
+import { EventLogRebuildRows } from "./event-log-rebuild-rows.service.js";
 
 type RebuildUserResult = {
   previousEvents: number;
@@ -20,10 +20,10 @@ type RebuildAllResult = {
   orphanEvents: number;
   projectedFirst: number;
 };
-type RebuildExecutor = Pick<DrizzleDB, 'select' | 'insert' | 'delete' | 'execute'>;
+type RebuildExecutor = Pick<DrizzleDB, "select" | "insert" | "delete" | "execute">;
 
-const CLIENT_ID = 'server-rebuild';
-const RESET_COLLECTION = '__sync_reset__';
+const CLIENT_ID = "server-rebuild";
+const RESET_COLLECTION = "__sync_reset__";
 const INSERT_CHUNK = 50;
 
 @Injectable()
@@ -44,7 +44,11 @@ export class EventLogRebuildService {
     return this.db.transaction(async (tx) => {
       await this.lock({ db: tx });
       const projected = await this.projection.catchUp({ db: tx, requireDrained: true });
-      return this.rebuildUser({ db: tx, userId, projectedFirst: projectFirst ? projected.processed : 0 });
+      return this.rebuildUser({
+        db: tx,
+        userId,
+        projectedFirst: projectFirst ? projected.processed : 0,
+      });
     });
   }
 
@@ -94,7 +98,7 @@ export class EventLogRebuildService {
           eventId: crypto.randomUUID(),
           userId,
           collectionId,
-          type: 'insert',
+          type: "insert",
           key: String(row.id),
           payload,
           previous: null,
@@ -102,7 +106,7 @@ export class EventLogRebuildService {
           clientId: CLIENT_ID,
           schemaVersion: 1,
           clientTimestamp:
-            typeof payload.updatedAt === 'number' ? payload.updatedAt : now.getTime(),
+            typeof payload.updatedAt === "number" ? payload.updatedAt : now.getTime(),
           projectedAt: now,
         });
       }
@@ -144,7 +148,7 @@ function resetMarker({
     eventId: crypto.randomUUID(),
     userId,
     collectionId: RESET_COLLECTION,
-    type: 'insert',
+    type: "insert",
     key: userId,
     payload: { rebuiltAt: now.getTime(), events },
     previous: null,

@@ -1,60 +1,46 @@
 # Agentic Resume Tooling Handoff
 
-> **Partially historical:** the server-only files and oRPC routes listed below
-> have moved to `apps/nest`. Use current code and
-> `docs/firebase-auth-gcp-migration.md`; do not recreate deleted web server files.
+This folder holds shared tool schemas, definitions, view helpers, and browser AI
+settings UI. Server-side Drizzle tools and oRPC/OpenAPI handlers live in
+`apps/nest/src/agentic/`; do not recreate deleted web server files.
 
-This folder is the shared server-only tool layer for agentic resume workflows.
+Better Auth is removed. External agentic API keys are disabled until a new
+post-Better-Auth key system is designed. Agentic procedures currently reject
+API-key callers, and these routes are not exposed by API Gateway.
 
-The current implementation exposes these read-only, Drizzle-backed tools through oRPC and OpenAPI-compatible HTTP routes:
+## Server tool surface
+
+Nest exposes read-only, Drizzle-backed tools through oRPC and OpenAPI-compatible
+HTTP routes:
 
 - `list_resumes`
-- `get_resume` (shared view with item ids and the linked job; `resumeId` is required remotely)
-- `search_library` (one library section per call, with search/paging; `resumeId` flags what that résumé shows)
-- `rank_resumes_for_job`, `rank_library_for_job` (keyword coverage of a job, shared scorer in `shared/rank.ts`)
+- `get_resume` (shared view with item ids and linked job; `resumeId` is required remotely)
+- `search_library` (one section per call, with search/paging; `resumeId` flags what that résumé shows)
+- `rank_resumes_for_job`, `rank_library_for_job` (keyword coverage, shared scorer in `shared/rank.ts`)
 - `list_jobs` (search/paging, with the résumés targeting each job)
 - `get_job` (full posting text; by `jobId`, or by `resumeId` remotely)
 
-Résumé documents are assembled in the browser's local collections and sync to the server as events. There are no server write tools: a server-side write would bypass the event log.
+Résumé documents are assembled in browser-local collections and sync as events.
+There are no server write tools: a server-side write would bypass the event log.
 
-Do not duplicate the query logic for future work. Add thin adapters that validate input, authenticate the caller, and call the functions in `resume-tools.server.ts`, or go through the typed server-side oRPC client when you already have a trusted user id.
+Do not duplicate query logic. Add thin Nest adapters that validate input,
+authenticate the caller, enforce ownership, and call the agentic services.
 
-## Existing Files
+## Shared files
 
-- `resume-tool-schemas.ts`
-  Shared Zod input and output schemas. Use these schemas for oRPC procedures, OpenAPI generation, and TanStack AI tool wrappers.
+- `resume-tool-schemas.ts` and the other `*-tool-schemas.ts` files — shared Zod
+  contracts; canonical definitions/schemas are also exported from
+  `@repo/isomorphic/agentic/`.
+- `definitions/` — TanStack AI tool definitions and browser tool context. The
+  folder re-exports canonical definitions from `@repo/isomorphic/agentic/definitions/`;
+  `tool-context.ts` owns `LocalToolContext`, dashboard context, and handoff types.
+- `shared/` — pure view/search/ranking logic: `resume-view.ts`, `job-view.ts`,
+  `library-view.ts`, `rank.ts`, `search-page.ts`, and `playbooks.ts`.
+- `AiSettingsPanel.tsx`, `AiProviderModal.tsx` — browser AI credential/model UI.
+- `../hooks/use-ai-settings.ts` and `src/lib/openrouter/ModelPicker.tsx` — settings
+  storage/migration and live OpenRouter model selection.
 
-- `resume-tools.server.ts`, `job-tools.server.ts`, `library-tools.server.ts`, `rank-tools.server.ts`
-  Server-only implementations. These functions take `{ userId }` plus a validated input object, enforce ownership, and query Drizzle.
-
-- `resume-orpc.server.ts`
-  The shared oRPC router, auth middleware, RPC/OpenAPI handlers, OpenAPI generator, and internal typed server client factory.
-
-- `resume-orpc-client.server.ts`
-  Tiny server-only re-export for consumers like AI orchestration.
-
-- `definitions/`
-  Isomorphic TanStack AI `toolDefinition()`s (name, description, schemas, `needsApproval`, `lazy`), one file per domain (`resume-`, `resume-edit-`, `job-`, `library-`, `assistant-definitions.ts`). The single contract for chat and oRPC. `tool-context.ts` holds `LocalToolContext` (browser tools, with the active résumé getter/setter) and `RemoteToolContext` (`{ userId }`).
-
-- `shared/`
-  Pure isomorphic logic both implementations call: `resume-view.ts` (the `get_resume` output), `job-view.ts` (job rows), `library-view.ts` (library hits), `rank.ts` (keyword scorer), `search-page.ts` (search terms and paging) and `playbooks.ts` (the `get_playbook` text).
-
-- `src/routes/api/agentic/$.ts`
-  OpenAPI-compatible catch-all route for `/api/agentic/*`.
-
-- `src/routes/api/agentic/rpc/$.ts`
-  RPC protocol catch-all route for `/api/agentic/rpc/*`.
-
-- `src/routes/api/agentic/openapi.json.ts`
-  Generated OpenAPI spec endpoint.
-
-- `src/routes/api/ai/event-sourced-resume-tailor.ts`
-  Session-protected TanStack AI SSE route used by the resume workbench AI tab (`stream-resume-chat.server.ts`).
-
-- `src/lib/better-auth/api-key.server.ts`
-  Helper for API-key auth. It accepts `x-api-key` or `Authorization: Bearer ...`, verifies via Better Auth API key plugin, and returns the user id.
-
-## oRPC API Layer
+## Nest oRPC API layer
 
 OpenAPI-compatible endpoints:
 
@@ -68,143 +54,144 @@ POST /api/agentic/jobs/list
 POST /api/agentic/jobs/get
 ```
 
-All routes also support:
-
-```txt
-OPTIONS
-```
-
-RPC endpoint for typed clients:
+RPC endpoints:
 
 ```txt
 POST /api/agentic/rpc
 POST /api/agentic/rpc/<procedure path>
 ```
 
-Spec endpoint:
+Spec endpoints:
 
 ```txt
 GET /api/agentic/openapi/json
+GET /api/agentic/openapi
 ```
 
 Key behavior:
 
-1. `resume-orpc.server.ts` owns the auth middleware and procedure definitions.
-2. External callers authenticate with Better Auth API keys.
-3. Internal trusted callers use `createResumeAgenticServerClient(userId)`.
-4. Input and output validation come from the shared definitions in `definitions/`.
-5. The OpenAPI catch-all preserves the existing `/api/agentic/...` URLs.
-6. The RPC route is the preferred base for typed programmatic clients.
-7. Shared CORS headers are applied to the agentic HTTP routes.
+1. `apps/nest/src/agentic/agentic-router.ts` owns procedure definitions and input/
+   output validation from the shared schemas.
+2. `AgenticAuthService.authenticate()` currently returns no identity, so external
+   API-key calls are rejected. Do not add a Firebase-bearer fallback that pretends
+   browser tokens are external agentic keys.
+3. A replacement key system needs its own scoped credentials, mapped-user checks,
+   ban enforcement, rotation/revocation, and tests before these routes are enabled.
+4. `AgenticController` owns HTTP/RPC handling, CORS, and the spec/UI. Request
+   procedures authenticate internally; controller-level `@Public()` is not Gateway
+   public policy.
+5. `ProjectionReadModelGuard` keeps these projected reads unavailable in
+   event-log-only launch mode.
 
-Permission shape:
+## TanStack AI layer
 
-```ts
-const resumeReadPermission = { resumes: ["read"] };
-const resumeWritePermission = { resumes: ["write"] };
-```
+- `apps/nest/src/ai/ai.controller.ts` — authenticated, premium/wallet-checked SSE
+  endpoints, including `POST /api/ai/event-sourced-resume-tailor`.
+- `apps/nest/src/ai/resume-chat.service.ts` — adapter construction and
+  `streamEventSourcedResumeAgentChat()` orchestration.
+- `src/lib/openrouter/ModelPicker.tsx` — searchable model list fetched live from
+  OpenRouter.
+- `AiSettingsPanel.tsx` — API-key input, model picker, and storage-type toggle.
+- `routes/_dashboard/-ai/-utils/client-tools.ts` — browser implementations for
+  local collections; edits sync as events like any other change.
+- `routes/_dashboard/resumes/$resumeId/-components/ResumeAiTab/resume-ai-chat-ui.tsx`
+  — `createChatUI` rendering. Every tool name needs a widget or type checking fails.
 
-Every current procedure uses read permission (list/get/rank resumes, search/rank the library, list/get jobs). `resumeWriteProcedure` is kept for future server writes, which would have to go through the event log.
-
-Do not enable Better Auth `enableSessionForAPIKeys` unless deliberately changing the auth model. The helper verifies API keys directly and avoids pretending API keys are cookie sessions.
-
-Example request:
-
-```bash
-curl -X POST "$APP_URL/api/agentic/library/search" \
-  -H "content-type: application/json" \
-  -H "x-api-key: $AGENTIC_JSON_RESUME_API_KEY" \
-  --data '{"section":"experience_bullet","keyword":"react","limit":5}'
-```
-
-## TanStack AI Layer
-
-- `src/routes/_dashboard/-ai/-utils/stream-resume-chat.server.ts` — TanStack AI orchestration; builds the adapter and streams the chat with `maxIterations(16)` and `lazyToolsConfig: { includeDescription: "first-sentence" }`. Tools are declared without server implementations.
-- `lib/openrouter/ModelPicker.tsx` — searchable model list fetched live from the OpenRouter API.
-- `AiSettingsPanel.tsx` — collapsible settings card rendered inside the AI tab. Houses the API key input, model picker, and storage type toggle.
-- `src/routes/api/ai/event-sourced-resume-tailor.ts` — session-protected SSE route; extracts `apiKey` and `model` from the request body and forwards them to `streamEventSourcedResumeAgentChat`.
-- `src/routes/_dashboard/-ai/-components/EventSourcedResumeAiTab.tsx` — reads credentials from the browser and passes them in the `useChat` body on every request.
-
-Current AI tools (`definitions/chat-tool-definitions.ts`, with browser implementations in `routes/_dashboard/-ai/-utils/client-tools.ts`) run against the local collections (`local-resume-tools.ts`, `local-resume-edit-tools.ts`, `local-resume-lifecycle-tools.ts`, `local-library-tools.ts`, `local-job-tools.ts`), so edits sync as events like any other change. They target the **active résumé**: it starts as the one open in the editor, and `set_active_resume` moves it (held in a ref by `use-event-sourced-resume-ai.ts` and sent to the prompt as `activeResumeId`):
+Current résumé tools run against local collections
+(`local-resume-tools.ts`, `local-resume-edit-tools.ts`, `local-resume-lifecycle-tools.ts`,
+`local-library-tools.ts`, `local-job-tools.ts`). They target the **active résumé**:
+it starts as the one open in the editor, and `set_active_resume` moves it through
+`use-event-sourced-resume-ai.ts` and the `activeResumeId` prompt field.
 
 - `list_resumes`, `get_resume`, `set_active_resume`
-- `search_library`, `rank_library_for_job`, `attach_library_items` (find existing library rows and put them on the résumé)
-- `update_resume_details`, `set_summary`, `set_experience_bullets`, `set_skills`, `set_contacts`, `set_links`, `set_notes`, `reorder_section`, `remove_from_resume`
-- `upsert_experience`, `upsert_project`, `upsert_education`, `upsert_talk` (with an `id` they edit the shared library item, so the change shows on every résumé using it)
+- `search_library`, `rank_library_for_job`, `attach_library_items`
+- `update_resume_details`, `set_summary`, `set_experience_bullets`, `set_skills`,
+  `set_contacts`, `set_links`, `set_notes`, `reorder_section`, `remove_from_resume`
+- `upsert_experience`, `upsert_project`, `upsert_education`, `upsert_talk` (with an
+  `id`, edit the shared library item so every using résumé sees the change)
 - `replace_resume_document` (needs approval)
-- `clone_resume`, `create_resume`, `tailor_resume_for_job` (each makes the new résumé active), `rank_resumes_for_job`
-- `open_resume` (navigates once the reply finishes and carries the conversation to the target résumé)
+- `clone_resume`, `create_resume`, `tailor_resume_for_job` (each makes the new
+  résumé active), `rank_resumes_for_job`
+- `open_resume` (navigates after the reply and carries the conversation)
 - `list_jobs`, `get_job`, `save_job`, `update_job`, `attach_job` (`jobId: null` detaches)
-- `get_playbook` (the tool order for edit_resume, pasted_job, tailored_copy, fill_from_library, import_resume; static text, so the prompt stays short)
-- `undo_last_ai_change` (reverts the last write tool call; call again to step further back)
-- `wrap_up` (the reply's closing summary plus the résumés it created, edited or drew on; the browser drops ids that are not local résumés and the chat shows the rest as links)
+- `get_playbook` (tool order for `edit_resume`, `pasted_job`, `tailored_copy`,
+  `fill_from_library`, `import_resume`)
+- `undo_last_ai_change` (reverts the last write call; repeat to step further back)
+- `wrap_up` (closing summary with created/edited/source résumé links)
 
-Rarely used tools are `lazy: true` (`create_resume`, `update_job`, `set_contacts`, `set_links`, `set_notes`, `reorder_section`, `replace_resume_document`, `undo_last_ai_change`). The model sees them by name and first sentence in TanStack AI's `__lazy__tool__discovery__` tool and loads a schema only when it needs one. Only client-only tools are lazy; `get_playbook` stays client-only because its steps name the browser write tools.
+Rare tools are `lazy: true`; the model discovers their schemas on demand.
+`get_playbook` stays client-only because its steps name browser write tools.
+`needsApproval: true` pauses the run and renders Approve/Deny inline. The route
+forwards `resume`, `threadId`, `runId`, and `parentRunId` so interrupted runs resume.
 
-Undo: every write tool runs through `journaled()` in `client-tools.ts`, which records the outbox `localSeq` range of that call on `LocalToolContext.changes` (in memory, per chat tab). The event hook allocates the first `localSeq` of each transaction synchronously, so a call owns the transactions that start inside its range. `revertOwnEvents` in `event-history.ts` puts each touched row back to its state before the call (inserted rows are removed), written as new events. Rows edited again since (by the user or another device) are skipped and reported.
+Undo: every write tool runs through `journaled()` in `client-tools.ts`, recording
+the outbox `localSeq` range on `LocalToolContext.changes`. The event hook allocates
+the first `localSeq` synchronously, so a call owns transactions starting in its
+range. `revertOwnEvents` in `event-history.ts` restores touched rows as new events;
+rows changed again by the user or another device are skipped and reported.
 
-The page bubble (`page-assistant-packs.ts`) is a separate assistant. It does not get the résumé write tools. Each page sends one pack: `query_collection` and `mutate_collection` for ordinary library rows, the six experience-bullet tools on an experience, and the job / résumé-list tools where a workflow already exists. `mutate_collection` needs approval and cannot touch `resume`, `settings`, or `resumeExperienceBullet`. `search_conversations` reads the browser's other bubble threads. The résumé editor stays on its own tool list.
+The page bubble (`page-assistant-packs.ts`) is a separate assistant without résumé
+write tools. Pages send `query_collection` and `mutate_collection` plus six
+experience-bullet tools where a workflow exists. `mutate_collection` needs approval
+and cannot touch `resume`, `settings`, or `resumeExperienceBullet`.
+`search_conversations` reads other browser bubble threads.
 
-The prompt only names the active résumé's job (id and label); the model calls `get_job` when it needs the posting text. `list_jobs` and `get_job` also run remotely (`POST /jobs/list`, `POST /jobs/get`), sharing `shared/job-view.ts` with the local versions. `rank_resumes_for_job` runs remotely too (`POST /resumes/rank-for-job`), sharing the keyword scorer in `shared/rank.ts`.
+The prompt names only the active résumé's job id/label; the model calls `get_job`
+for posting text. `list_jobs`, `get_job`, and `rank_resumes_for_job` also have Nest
+implementations sharing the same view/scorer helpers.
 
-The chat renders messages with `createChatUI` from `@tanstack/ai-react/ui` (`ResumeAiTab/resume-ai-chat-ui.tsx`). It needs a widget for every tool name, so a new tool fails the type check until it is registered there.
+The composer stays enabled while a reply streams. `useChat` queues the next send
+and delivers it after client-tool rounds finish. Pending prompts render under the
+transcript. Cancel drops one; **Send now** dequeues it and interrupts the current
+reply so that text becomes the next request.
 
-Tools defined with `needsApproval: true` pause the run. Their widget gets the approval as the `interrupt` prop and shows Approve / Deny inline (`ResumeAiReplaceDocumentTool`), and the route forwards `resume`, `threadId`, `runId`, and `parentRunId` into `chat()` so the run continues after the answer.
+### Hosted AI provider-key architecture
 
-The composer stays enabled while a reply streams. `useChat` queues the next send (`whenBusy: "queue"`) and delivers it after the run, including client-tool rounds, finishes successfully. Pending prompts render under the transcript. Cancel drops one. Send now takes it out of the queue and interrupts the current reply so that text is the next request.
+These browser-supplied OpenRouter credentials are separate from disabled external
+agentic API keys. No provider key is persisted on the server:
 
-### API Key Architecture
-
-**No API keys are stored on the server.** The flow is:
-
-```
+```text
 Browser (AiSettingsPanel)
-  → localStorage / sessionStorage  (key + model stored here)
-  → useAiSettings hook              (reads storage on mount)
-  → useChat body { apiKey, model }  (sent with every POST)
-  → /api/ai/event-sourced-resume-tailor  (extracts from body, validates with Zod)
-  → streamEventSourcedResumeAgentChat    (passes to buildTextAdapter)
-  → OpenRouter API                  (key used here, never persisted)
+  → localStorage / sessionStorage (key + model)
+  → useAiSettings hook
+  → useChat body { apiKey, model }
+  → Nest /api/ai/event-sourced-resume-tailor
+  → streamEventSourcedResumeAgentChat → buildTextAdapter
+  → OpenRouter API
 ```
 
-Storage preference (`local` vs `session`) is always kept in `localStorage` so the app knows where to look on the next mount. The credentials themselves (`apiKey` + `model`) live in whichever storage the user chose.
+Storage preference (`local` vs `session`) stays in `localStorage`; credentials live
+in the selected storage. Relevant files are `src/types/ai-settings.ts`,
+`src/hooks/use-ai-settings.ts`, and `AiSettingsPanel.tsx`.
 
-Relevant files:
+### Switching models
 
-| File                           | Responsibility                                               |
-| ------------------------------ | ------------------------------------------------------------ |
-| `src/types/ai-settings.ts`     | `AiSettings`, `AiCredentials`, `AiStorageType` types         |
-| `src/hooks/use-ai-settings.ts` | read/write/clear credentials; handles storage-type migration |
-| `AiSettingsPanel.tsx`          | UI: key input, model combobox, storage toggle                |
+The picker lists models OpenRouter currently serves, with free-only and
+cheapest-first filters. The chosen id is passed verbatim, so new models need no
+code change.
 
-### Switching Models
+Assistant ground rules:
 
-The model picker lists the models OpenRouter currently serves (live API), with free-only and cheapest-first filters. The chosen id is passed verbatim to OpenRouter, so new models need no code change.
+1. Edit the active résumé with granular tools; copy only when asked.
+2. Reuse library material before writing new content.
+3. Never invent work history or metrics.
+4. Whole-résumé rewrites need approval, and the last change can be undone.
 
-The assistant's ground rules (system prompt in `system-prompt.ts`):
+## Important constraints
 
-1. It edits the active résumé in place with granular tools; it copies only when the user asks for a copy or variant.
-2. It reuses library material (`rank_library_for_job`, `search_library`, `attach_library_items`) before writing new content.
-3. It never invents work history or metrics.
-4. Whole-résumé rewrites need the user's approval, and its last change can be undone.
-
-## Important Constraints
-
-- Keep `resume-tools.server.ts` server-only.
-- Do not import `resume-tools.server.ts` into client components.
-- Prefer `createResumeAgenticServerClient(userId)` for trusted server-side consumers instead of bespoke wrappers.
+- Keep Nest agentic services server-only; do not import them into client components.
+- Do not add server write tools that bypass the event log.
 - Do not add `useMemo` or `useCallback`; this repo uses React Compiler.
-- Do not cast to `any`. If a third-party SDK forces awkward types, solve with concrete types or ask before using `any`.
+- Do not cast to `any`; solve third-party types with concrete types or ask first.
 - Catch errors as `unknown`.
-- Do not manually edit Better Auth generated schema.
-- Do not manually edit SQL migrations unless explicitly requested.
-- Use Drizzle schema and commands for database changes.
+- Do not hand-edit SQL migrations; use Drizzle schema and commands.
 - Prefer efficient selected-column Drizzle queries for tool search.
 - Keep tool outputs structured and stable; agents depend on field names.
 
-## Future Tool Ideas
+## Future tool ideas
 
 - `diff_resume_documents`
-- `search_library` sections for certifications, volunteering and languages
+- `search_library` sections for certifications, volunteering, and languages
 
-Keep model calls out of the `*-tools.server.ts` files unless a tool is explicitly AI-powered; they should stay deterministic database logic.
+Keep model calls out of deterministic `*-tools.server.ts`/agentic service files
+unless a tool is explicitly AI-powered.

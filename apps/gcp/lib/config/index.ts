@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import * as pulumi from "@pulumi/pulumi";
 import {
   readBoolean,
+  readHttpUrl,
   readHttpsUrl,
   readInteger,
   readNumber,
@@ -19,8 +20,8 @@ const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 export function loadConfig(): GcpConfig {
   const config = new pulumi.Config("gcp");
   const authProvider = readString({ config, key: "authProvider", fallback: "firebase" });
-  if (authProvider !== "firebase" && authProvider !== "better-auth") {
-    throw new Error("gcp:authProvider must be firebase or better-auth");
+  if (authProvider !== "firebase") {
+    throw new Error("gcp:authProvider must be firebase");
   }
   const githubClientIdSecretName = readOptionalString({ config, key: "githubClientIdSecretName" });
   const githubClientSecretSecretName = readOptionalString({
@@ -44,6 +45,11 @@ export function loadConfig(): GcpConfig {
     first: observeAppKeySecretName,
     second: observeAppSecretSecretName,
   });
+  const emulatorEndpoint = readOptionalString({ config, key: "emulatorEndpoint" });
+  const firebaseAuthEmulatorHost = readOptionalString({
+    config,
+    key: "firebaseAuthEmulatorHost",
+  });
   const budgetCurrency = readString({ config, key: "budgetCurrency", fallback: "USD" });
   if (!/^[A-Z]{3}$/.test(budgetCurrency))
     throw new Error("gcp:budgetCurrency must be a 3-letter code");
@@ -54,10 +60,11 @@ export function loadConfig(): GcpConfig {
     project: readString({ config, key: "project" }),
     projectNumber: readOptionalString({ config, key: "projectNumber" }),
     region: readString({ config, key: "region", fallback: "us-central1" }),
-    emulatorEndpoint: readOptionalString({ config, key: "emulatorEndpoint" }),
+    emulatorEndpoint,
     nestImage: readString({ config, key: "nestImage" }),
     spendGuardImage: readString({ config, key: "spendGuardImage" }),
     firebaseProjectId: readString({ config, key: "firebaseProjectId" }),
+    firebaseAuthEmulatorHost,
     authProvider,
     apiSpecPath: resolveSpecPath({
       value: readString({ config, key: "apiSpecPath", fallback: "./gateway.openapi.example.yaml" }),
@@ -68,17 +75,21 @@ export function loadConfig(): GcpConfig {
       key: "postgresSecretName",
       fallback: "ajr-postgres-url",
     }),
-    betterAuthSecretName: readString({
+    gatewayBackendAudience: readString({
       config,
-      key: "betterAuthSecretName",
-      fallback: "ajr-better-auth-secret",
+      key: "gatewayBackendAudience",
+      fallback: "https://ajr-nest",
     }),
     githubClientIdSecretName,
     githubClientSecretSecretName,
     observeAppKeySecretName,
     observeAppSecretSecretName,
-    serverUrl: readHttpsUrl({ config, key: "serverUrl" }),
-    frontendUrl: readHttpsUrl({ config, key: "frontendUrl" }),
+    serverUrl: emulatorEndpoint
+      ? readHttpUrl({ config, key: "serverUrl" })
+      : readHttpsUrl({ config, key: "serverUrl" }),
+    frontendUrl: emulatorEndpoint
+      ? readHttpUrl({ config, key: "frontendUrl" })
+      : readHttpsUrl({ config, key: "frontendUrl" }),
     schedulerPaused: readBoolean({ config, key: "schedulerPaused", fallback: true }),
     schedulerSchedule: readString({ config, key: "schedulerSchedule", fallback: "0 3 * * 0" }),
     compactionDryRun: readBoolean({ config, key: "compactionDryRun", fallback: true }),

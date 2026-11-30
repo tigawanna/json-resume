@@ -58,7 +58,7 @@ describe("API Gateway OpenAPI transform", () => {
     const backends = requireRecord({ value: management.backends, label: "backends" });
     expect(backends.nest).toMatchObject({
       address: "https://ajr-nest-mock.run.app",
-      jwtAudience: "https://ajr-nest-mock.run.app",
+      jwtAudience: "https://ajr-nest",
       deadline: 300,
     });
   });

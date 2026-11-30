@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => {
 vi.mock("@/lib/env/client-env", () => ({
   get clientEnv() {
     return {
-      VITE_CREDITS_ENABLED: mocks.enabled ? "true" : undefined,
+      VITE_CREDITS_ENABLED: mocks.enabled ? "true" : "false",
       VITE_DESKTOP: mocks.desktop ? "true" : undefined,
     };
   },
@@ -65,6 +65,10 @@ beforeEach(() => {
 
 describe("ensureResumeCredit", () => {
   it("allows the write when credits are disabled or the build is desktop", async () => {
+    expect(await ensureResumeCredit({ action: "create" })).toEqual({ ok: true });
+    expect(mocks.post).not.toHaveBeenCalled();
+
+    mocks.enabled = false;
     expect(await ensureResumeCredit({ action: "create" })).toEqual({ ok: true });
     expect(mocks.post).not.toHaveBeenCalled();
 

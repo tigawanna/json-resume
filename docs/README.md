@@ -30,13 +30,13 @@ for implementation work. Files under `do-not-reference/` are historical only.
   rewrite rules, SPA shell, and verified emulator deploy behavior.** Read this
   before any web deploy; pointing the fallback at `/index.html` breaks all SPA
   routes with React hydration errors.
-- [Cloud Run staging](nestjs/cloud-run-staging.md) — target runbook; Pulumi sections
-  remain pending `apps/gcp`.
+- [Cloud Run staging](nestjs/cloud-run-staging.md) — implemented Pulumi topology,
+  local Floci smoke path, and pending staging/production gates.
 
 ## NestJS
 
 - [Auth, waitlist, credits, and sync](nestjs/auth-waitlist-credits.md) — current
-  Better Auth runtime and Firebase target behavior.
+  Firebase-only runtime, entitlement policy, and remaining hardening.
 - [Admin API](nestjs/admin.md) — admin endpoints, Postgres table browser, event
   maintenance, and audit logging.
 - [Firebase admin user management](nestjs/firebase-admin-user-management-plan.md)

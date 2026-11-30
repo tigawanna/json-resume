@@ -1,16 +1,8 @@
-import {
-  resumeExperience,
-  resumeExperienceBullet,
-} from '@repo/db/postgres/schema/resume';
-import { bulletHit } from '@repo/isomorphic/agentic/library-view';
-import { and, count, desc, eq } from 'drizzle-orm';
-import type { DrizzleDB } from '../../database/database.module.js';
-import {
-  excluded,
-  termFilters,
-  type PageRequest,
-  type SectionResult,
-} from './search-types.js';
+import { resumeExperience, resumeExperienceBullet } from "@repo/db/postgres/schema/resume";
+import { bulletHit } from "@repo/isomorphic/agentic/library-view";
+import { and, count, desc, eq } from "drizzle-orm";
+import type { DrizzleDB } from "../../database/database.module.js";
+import { excluded, termFilters, type PageRequest, type SectionResult } from "./search-types.js";
 
 export async function searchExperienceBullets({
   db,

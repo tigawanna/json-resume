@@ -27,7 +27,6 @@
     "test:e2e:pgbox": "node scripts/with-pgboxdb.ts"
   },
   "dependencies": {
-    "@better-auth/api-key": "^1.7.18",
     "@nestjs/common": "^12.6.0",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.6.0",
@@ -45,11 +44,10 @@
     "@tanstack/ai": "1.0.0",
     "@tanstack/ai-compaction": "1.0.0",
     "@tanstack/ai-openrouter": "1.0.0",
-    "@thallesp/nestjs-better-auth": "^2.8.0",
-    "better-auth": "^1.7.18",
     "drizzle-orm": "catalog:",
     "drizzle-zod": "catalog:",
     "firebase-admin": "^14.5.1",
+    "google-auth-library": "^11.3.4",
     "nestjs-zod": "^5.6.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",

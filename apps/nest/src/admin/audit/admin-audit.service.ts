@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from "@nestjs/common";
 
 export type AdminActor = { id: string; email: string };
 
@@ -37,7 +37,7 @@ export class AdminAuditService {
           message: `Admin ${action} succeeded`,
           adminAction: {
             ...started,
-            outcome: 'success',
+            outcome: "success",
             durationMs: Date.now() - startedAt,
             result,
           },
@@ -50,7 +50,7 @@ export class AdminAuditService {
           message: `Admin ${action} failed`,
           adminAction: {
             ...started,
-            outcome: 'error',
+            outcome: "error",
             durationMs: Date.now() - startedAt,
             error: error instanceof Error ? error.message : String(error),
           },

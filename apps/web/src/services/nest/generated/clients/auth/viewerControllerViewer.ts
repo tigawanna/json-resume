@@ -23,7 +23,7 @@ export function viewerControllerViewer<ThrowOnError extends boolean = true>(
     apiClient<ViewerControllerViewerResponses, ThrowOnError>({
       method: "GET",
       url: "/viewer",
-      security: [securitySchemes.bearer, securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

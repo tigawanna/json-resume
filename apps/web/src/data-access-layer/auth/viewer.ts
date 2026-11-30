@@ -7,11 +7,9 @@ import { createMiddleware } from "@tanstack/react-start";
 
 type ViewerPayload = ViewerResponseDto;
 type ViewerUser = ViewerPayload["user"];
-type ViewerSession = ViewerPayload["session"];
 
 export type TViewer = {
   user?: ViewerUser;
-  session?: ViewerSession;
 };
 export type TViewerLoginPayload = { email: string; password: string };
 

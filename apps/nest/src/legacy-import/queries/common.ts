@@ -1,12 +1,9 @@
-import {
-  DEFAULT_PAGE_SIZE,
-  type PaginatedResult,
-} from '@repo/isomorphic/pagination';
-import type { AnyColumn, SQL } from 'drizzle-orm';
-import { gt, ilike, lt, or } from 'drizzle-orm';
+import { DEFAULT_PAGE_SIZE, type PaginatedResult } from "@repo/isomorphic/pagination";
+import type { AnyColumn, SQL } from "drizzle-orm";
+import { gt, ilike, lt, or } from "drizzle-orm";
 
 export { DEFAULT_PAGE_SIZE };
-export type ListDirection = 'after' | 'before';
+export type ListDirection = "after" | "before";
 
 export function searchCondition({
   keyword,
@@ -30,7 +27,7 @@ export function idCursorCondition({
   direction: ListDirection;
 }): SQL | undefined {
   if (!cursor) return undefined;
-  return direction === 'before' ? lt(column, cursor) : gt(column, cursor);
+  return direction === "before" ? lt(column, cursor) : gt(column, cursor);
 }
 
 export function pageRows<T>({
@@ -46,11 +43,11 @@ export function pageRows<T>({
 }): PaginatedResult<T> {
   const hasMore = rows.length > DEFAULT_PAGE_SIZE;
   const page = rows.slice(0, DEFAULT_PAGE_SIZE);
-  const items = direction === 'before' ? page.reverse() : page;
+  const items = direction === "before" ? page.reverse() : page;
   const first = items[0];
   const last = items[items.length - 1];
 
-  if (direction === 'after') {
+  if (direction === "after") {
     return {
       items,
       nextCursor: hasMore && last ? getId(last) : undefined,

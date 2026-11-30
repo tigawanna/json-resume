@@ -1,7 +1,4 @@
-import type {
-  AgenticAuthService,
-  ApiKeyPermissionCheck,
-} from './agentic-auth.service.js';
+import type { AgenticAuthService, ApiKeyPermissionCheck } from "./agentic-auth.service.js";
 
 export type AgenticInitialContext = {
   headers: Headers;
@@ -13,6 +10,4 @@ export type AgenticCurrentContext = {
   userId: string;
 };
 
-export type AgenticAuthenticate = (
-  permissions: ApiKeyPermissionCheck,
-) => Promise<string | null>;
+export type AgenticAuthenticate = (permissions: ApiKeyPermissionCheck) => Promise<string | null>;

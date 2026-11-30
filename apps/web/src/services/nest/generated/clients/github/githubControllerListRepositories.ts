@@ -22,7 +22,7 @@ export function githubControllerListRepositories<ThrowOnError extends boolean = 
     apiClient<GithubControllerListRepositoriesResponses, ThrowOnError>({
       method: "GET",
       url: "/github/repos",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

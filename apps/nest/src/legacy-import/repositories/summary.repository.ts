@@ -1,26 +1,20 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { resumeSummary } from '@repo/db/postgres/schema/resume/resume-summary';
-import { and, asc, desc, eq } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import type { LegacyImportListQueryDto } from '../dto/query.dto.js';
+import { Inject, Injectable } from "@nestjs/common";
+import { resumeSummary } from "@repo/db/postgres/schema/resume/resume-summary";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import type { LegacyImportListQueryDto } from "../dto/query.dto.js";
 import {
   DEFAULT_PAGE_SIZE,
   idCursorCondition,
   pageRows,
   searchCondition,
-} from '../queries/common.js';
+} from "../queries/common.js";
 
 @Injectable()
 export class LegacySummaryRepository {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async list({
-    userId,
-    query,
-  }: {
-    userId: string;
-    query: LegacyImportListQueryDto;
-  }) {
+  async list({ userId, query }: { userId: string; query: LegacyImportListQueryDto }) {
     const rows = await this.db
       .select({
         id: resumeSummary.id,
@@ -44,11 +38,7 @@ export class LegacySummaryRepository {
           }),
         ),
       )
-      .orderBy(
-        query.direction === 'before'
-          ? desc(resumeSummary.id)
-          : asc(resumeSummary.id),
-      )
+      .orderBy(query.direction === "before" ? desc(resumeSummary.id) : asc(resumeSummary.id))
       .limit(DEFAULT_PAGE_SIZE + 1);
 
     return pageRows({

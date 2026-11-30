@@ -1,12 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
-import { EventLogHarvester } from './event-log-harvester.js';
+import { describe, expect, it, vi } from "vitest";
+import { EventLogHarvester } from "./event-log-harvester.js";
 import {
   EventLogProjectionService,
   ProjectionBacklogError,
-} from './event-log-projection.service.js';
+} from "./event-log-projection.service.js";
 
-describe('EventLogProjectionService', () => {
-  it('drives the harvester in batches until empty', async () => {
+describe("EventLogProjectionService", () => {
+  it("drives the harvester in batches until empty", async () => {
     const harvester = {
       run: vi
         .fn()
@@ -20,7 +20,7 @@ describe('EventLogProjectionService', () => {
     expect(harvester.run).toHaveBeenNthCalledWith(1, { limit: 500, db: undefined });
   });
 
-  it('retries rows that failed their first attempt instead of stopping at zero processed', async () => {
+  it("retries rows that failed their first attempt instead of stopping at zero processed", async () => {
     const harvester = {
       run: vi
         .fn()
@@ -33,7 +33,7 @@ describe('EventLogProjectionService', () => {
     expect(harvester.run).toHaveBeenCalledTimes(2);
   });
 
-  it('refuses destructive maintenance when the safety cap leaves a backlog', async () => {
+  it("refuses destructive maintenance when the safety cap leaves a backlog", async () => {
     const harvester = {
       run: vi.fn().mockResolvedValue({ processed: 500, pending: 10, drained: false }),
     };

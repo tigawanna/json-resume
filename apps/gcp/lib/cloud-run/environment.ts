@@ -12,20 +12,20 @@ export function nestEnvironment({ config }: { config: GcpConfig }) {
   return [
     ...literalEnvironment({
       values: {
-        NODE_ENV: "production",
+        NODE_ENV: config.emulatorEndpoint ? "development" : "production",
         PORT: "8080",
         SERVER_URL: config.serverUrl,
         FRONTEND_URL: config.frontendUrl,
-        BETTER_AUTH_URL: config.serverUrl,
-        BETTER_AUTH_TRUSTED_ORIGINS: config.frontendUrl,
         POSTGRES_POOL_MAX: String(config.postgresPoolMax),
         SYNC_PROJECTION_ENABLED: "false",
-        AUTH_PROVIDER: config.authProvider,
         FIREBASE_PROJECT_ID: config.firebaseProjectId,
+        GATEWAY_BACKEND_AUDIENCE: config.gatewayBackendAudience,
+        ...(config.firebaseAuthEmulatorHost
+          ? { FIREBASE_AUTH_EMULATOR_HOST: config.firebaseAuthEmulatorHost }
+          : {}),
       },
     }),
     secretEnvironment({ name: "POSTGRES_URL", secret: config.postgresSecretName }),
-    secretEnvironment({ name: "BETTER_AUTH_SECRET", secret: config.betterAuthSecretName }),
     ...(config.githubClientIdSecretName && config.githubClientSecretSecretName
       ? [
           secretEnvironment({ name: "GITHUB_CLIENT_ID", secret: config.githubClientIdSecretName }),

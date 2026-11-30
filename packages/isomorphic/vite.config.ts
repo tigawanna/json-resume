@@ -4,7 +4,6 @@ export default defineConfig({
   build: {
     lib: {
       entry: [
-        "src/auth-roles.ts",
         "src/typescript-helpers.ts",
         "src/resume/layout.ts",
         "src/resume/schema.ts",
@@ -16,9 +15,6 @@ export default defineConfig({
         "src/sync/squash-plan.ts",
       ],
       formats: ["es"],
-    },
-    rolldownOptions: {
-      external: [/^better-auth/],
     },
     minify: false,
     emptyOutDir: true,

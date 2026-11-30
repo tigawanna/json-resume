@@ -1,16 +1,13 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { resume } from '@repo/db/postgres/schema/resume';
+import { Inject, Injectable } from "@nestjs/common";
+import { resume } from "@repo/db/postgres/schema/resume";
 import {
   emptyResumeLayout,
   layoutReferencedIds,
   resumeLayoutSchema,
-} from '@repo/isomorphic/resume/layout';
-import {
-  rankLibraryItems,
-  withOnResume,
-} from '@repo/isomorphic/agentic/library-view';
-import { jobKeywords } from '@repo/isomorphic/agentic/rank';
-import { nextOffset, searchTerms } from '@repo/isomorphic/agentic/search-page';
+} from "@repo/isomorphic/resume/layout";
+import { rankLibraryItems, withOnResume } from "@repo/isomorphic/agentic/library-view";
+import { jobKeywords } from "@repo/isomorphic/agentic/rank";
+import { nextOffset, searchTerms } from "@repo/isomorphic/agentic/search-page";
 import {
   librarySectionSchema,
   rankLibraryForJobToolInputSchema,
@@ -19,12 +16,12 @@ import {
   type RankLibraryForJobToolOutput,
   type SearchLibraryToolInput,
   type SearchLibraryToolOutput,
-} from '@repo/isomorphic/agentic/tool-schemas/resume/library';
-import { and, eq } from 'drizzle-orm';
-import { ORPCError } from '@orpc/server';
-import { DRIZZLE, type DrizzleDB } from '../database/database.module.js';
-import { AgenticJobService } from './agentic-job.service.js';
-import { searchLibrarySection } from './library/search-library.js';
+} from "@repo/isomorphic/agentic/tool-schemas/resume/library";
+import { and, eq } from "drizzle-orm";
+import { ORPCError } from "@orpc/server";
+import { DRIZZLE, type DrizzleDB } from "../database/database.module.js";
+import { AgenticJobService } from "./agentic-job.service.js";
+import { searchLibrarySection } from "./library/search-library.js";
 
 const MAX_RANKED_ROWS = 2_000;
 
@@ -107,22 +104,14 @@ export class AgenticLibraryService {
     };
   }
 
-  private async idsOnResume({
-    userId,
-    resumeId,
-  }: {
-    userId: string;
-    resumeId?: string;
-  }) {
+  private async idsOnResume({ userId, resumeId }: { userId: string; resumeId?: string }) {
     if (!resumeId) return new Set<string>();
     const [row] = await this.db
       .select({ layout: resume.layout })
       .from(resume)
       .where(and(eq(resume.id, resumeId), eq(resume.userId, userId)));
-    if (!row) throw new ORPCError('NOT_FOUND', { message: 'Resume not found' });
+    if (!row) throw new ORPCError("NOT_FOUND", { message: "Resume not found" });
     const parsed = resumeLayoutSchema.safeParse(row.layout);
-    return layoutReferencedIds(
-      parsed.success ? parsed.data : emptyResumeLayout(),
-    );
+    return layoutReferencedIds(parsed.success ? parsed.data : emptyResumeLayout());
   }
 }

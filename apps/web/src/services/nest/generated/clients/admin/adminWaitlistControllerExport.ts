@@ -23,7 +23,7 @@ export function adminWaitlistControllerExport<ThrowOnError extends boolean = tru
     apiClient<AdminWaitlistControllerExportResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/waitlist/export",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

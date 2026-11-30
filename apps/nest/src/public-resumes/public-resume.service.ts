@@ -1,14 +1,14 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { resumeDocumentV1Schema } from '@repo/isomorphic/resume/schema';
-import { publicResume } from '@repo/db/postgres/schema/resume/public-resume';
-import { and, desc, eq, ilike, or, sql } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../database/database.module.js';
+import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { resumeDocumentV1Schema } from "@repo/isomorphic/resume/schema";
+import { publicResume } from "@repo/db/postgres/schema/resume/public-resume";
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../database/database.module.js";
 import type {
   PublicResumeListQueryDto,
   PublishPublicResumeDto,
   PublicResumeDto,
   PublicResumeListItemDto,
-} from './public-resume.dto.js';
+} from "./public-resume.dto.js";
 
 const headline = sql<string>`coalesce(${publicResume.document} #>> '{header,headline}', '')`;
 
@@ -28,43 +28,22 @@ export class PublicResumeService {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
   async getById({ id }: { id: string }) {
-    const [row] = await this.db
-      .select()
-      .from(publicResume)
-      .where(eq(publicResume.id, id))
-      .limit(1);
-    if (!row) throw new NotFoundException('Public résumé not found');
+    const [row] = await this.db.select().from(publicResume).where(eq(publicResume.id, id)).limit(1);
+    if (!row) throw new NotFoundException("Public résumé not found");
     return toDto(row);
   }
 
-  async getMine({
-    userId,
-    sourceResumeId,
-  }: {
-    userId: string;
-    sourceResumeId: string;
-  }) {
+  async getMine({ userId, sourceResumeId }: { userId: string; sourceResumeId: string }) {
     const [row] = await this.db
       .select()
       .from(publicResume)
-      .where(
-        and(
-          eq(publicResume.userId, userId),
-          eq(publicResume.sourceResumeId, sourceResumeId),
-        ),
-      )
+      .where(and(eq(publicResume.userId, userId), eq(publicResume.sourceResumeId, sourceResumeId)))
       .limit(1);
-    if (!row) throw new NotFoundException('Public résumé not found');
+    if (!row) throw new NotFoundException("Public résumé not found");
     return toDto(row);
   }
 
-  async list({
-    userId,
-    query,
-  }: {
-    userId: string;
-    query: PublicResumeListQueryDto;
-  }) {
+  async list({ userId, query }: { userId: string; query: PublicResumeListQueryDto }) {
     const keyword = query.keyword?.trim();
     const keywordCondition = keyword
       ? or(
@@ -105,13 +84,7 @@ export class PublicResumeService {
     };
   }
 
-  async publish({
-    userId,
-    body,
-  }: {
-    userId: string;
-    body: PublishPublicResumeDto;
-  }) {
+  async publish({ userId, body }: { userId: string; body: PublishPublicResumeDto }) {
     const [row] = await this.db
       .insert(publicResume)
       .values({
@@ -129,19 +102,11 @@ export class PublicResumeService {
         },
       })
       .returning();
-    if (!row) throw new Error('Failed to publish résumé');
+    if (!row) throw new Error("Failed to publish résumé");
     return toDto(row);
   }
 
-  async rename({
-    userId,
-    id,
-    title,
-  }: {
-    userId: string;
-    id: string;
-    title: string;
-  }) {
+  async rename({ userId, id, title }: { userId: string; id: string; title: string }) {
     const [row] = await this.db
       .update(publicResume)
       .set({ title, updatedAt: new Date() })
@@ -154,25 +119,14 @@ export class PublicResumeService {
         createdAt: publicResume.createdAt,
         updatedAt: publicResume.updatedAt,
       });
-    if (!row) throw new NotFoundException('Public résumé not found');
+    if (!row) throw new NotFoundException("Public résumé not found");
     return this.toListItem(row);
   }
 
-  async unpublishBySource({
-    userId,
-    sourceResumeId,
-  }: {
-    userId: string;
-    sourceResumeId: string;
-  }) {
+  async unpublishBySource({ userId, sourceResumeId }: { userId: string; sourceResumeId: string }) {
     const deleted = await this.db
       .delete(publicResume)
-      .where(
-        and(
-          eq(publicResume.userId, userId),
-          eq(publicResume.sourceResumeId, sourceResumeId),
-        ),
-      )
+      .where(and(eq(publicResume.userId, userId), eq(publicResume.sourceResumeId, sourceResumeId)))
       .returning({ id: publicResume.id });
     return { success: deleted.length > 0 };
   }
@@ -197,7 +151,7 @@ export class PublicResumeService {
       id: row.id,
       sourceResumeId: row.sourceResumeId,
       title: row.title,
-      headline: row.headline ?? '',
+      headline: row.headline ?? "",
       publishedAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };

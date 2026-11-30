@@ -27,6 +27,7 @@ export function createNestService({
       name: "ajr-nest",
       // API Gateway cannot reach internal-only Cloud Run ingress; IAM keeps Nest private.
       ingress: "INGRESS_TRAFFIC_ALL",
+      customAudiences: [config.gatewayBackendAudience],
       labels,
       template: {
         serviceAccount: accounts.nest.email,
@@ -39,7 +40,10 @@ export function createNestService({
             name: "nest",
             image: config.nestImage,
             ports: { containerPort: 8080 },
-            envs: nestEnvironment({ config }),
+            envs: [
+              ...nestEnvironment({ config }),
+              { name: "GATEWAY_SERVICE_ACCOUNT_EMAIL", value: accounts.gateway.email },
+            ],
             resources: { limits: { cpu: config.nestCpu, memory: config.nestMemory } },
             startupProbe: {
               httpGet: { path: "/health", port: 8080 },

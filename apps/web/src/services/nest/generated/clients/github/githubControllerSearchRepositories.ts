@@ -22,7 +22,7 @@ export function githubControllerSearchRepositories<ThrowOnError extends boolean 
     apiClient<GithubControllerSearchRepositoriesResponses, ThrowOnError>({
       method: "GET",
       url: "/github/repos/search",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

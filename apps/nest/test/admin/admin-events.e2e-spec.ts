@@ -1,22 +1,22 @@
-import type { INestApplication } from '@nestjs/common';
-import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
+import type { INestApplication } from "@nestjs/common";
+import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
 import {
   COMPACTION_REQUEST_COLLECTION,
   compactionRequestSchema,
-} from '@repo/isomorphic/sync/compaction-protocol';
-import { desc, eq } from 'drizzle-orm';
-import request from 'supertest';
-import type { App } from 'supertest/types.js';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { DrizzleDB } from '../../src/database/database.module.js';
-import { createTestApp } from '../support/create-test-app.js';
-import { personas } from '../support/personas.js';
+} from "@repo/isomorphic/sync/compaction-protocol";
+import { desc, eq } from "drizzle-orm";
+import request from "supertest";
+import type { App } from "supertest/types.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { DrizzleDB } from "../../src/database/database.module.js";
+import { createTestApp } from "../support/create-test-app.js";
+import { personas } from "../support/personas.js";
 
-describe('admin events and library actions', () => {
+describe("admin events and library actions", () => {
   let app: INestApplication<App>;
   let db: DrizzleDB;
   let closeDatabase: () => Promise<void>;
-  const admin = () => ({ 'x-mock-user': personas.admin.id });
+  const admin = () => ({ "x-mock-user": personas.admin.id });
 
   beforeAll(async () => {
     const started = await createTestApp();
@@ -26,19 +26,19 @@ describe('admin events and library actions', () => {
     await db.insert(syncEvent).values([
       event({
         userId: personas.member.id,
-        collectionId: 'resume',
-        key: 'resume-1',
+        collectionId: "resume",
+        key: "resume-1",
       }),
       event({
         userId: personas.member.id,
-        collectionId: 'job',
-        key: 'job-1',
+        collectionId: "job",
+        key: "job-1",
         projected: true,
       }),
       event({
         userId: personas.admin.id,
-        collectionId: 'resume',
-        key: 'resume-2',
+        collectionId: "resume",
+        key: "resume-2",
       }),
     ]);
   });
@@ -48,23 +48,23 @@ describe('admin events and library actions', () => {
     await closeDatabase();
   });
 
-  it('requires an admin for event browsing', async () => {
+  it("requires an admin for event browsing", async () => {
     await request(app.getHttpServer())
-      .get('/api/admin/events')
-      .query({ sort: 'seq-desc', page: 0, pageSize: 20 })
-      .set({ 'x-mock-user': personas.member.id })
+      .get("/api/admin/events")
+      .query({ sort: "seq-desc", page: 0, pageSize: 20 })
+      .set({ "x-mock-user": personas.member.id })
       .expect(403);
   });
 
-  it('lists events with epoch timestamps, filters, and pagination', async () => {
+  it("lists events with epoch timestamps, filters, and pagination", async () => {
     const response = await request(app.getHttpServer())
-      .get('/api/admin/events')
+      .get("/api/admin/events")
       .query({
-        sort: 'seq-desc',
+        sort: "seq-desc",
         page: 0,
         pageSize: 20,
         userId: personas.member.id,
-        applied: 'no',
+        applied: "no",
       })
       .set(admin())
       .expect(200);
@@ -77,28 +77,28 @@ describe('admin events and library actions', () => {
     });
     expect(response.body.events).toHaveLength(1);
     expect(response.body.events[0]).toMatchObject({
-      collectionId: 'resume',
-      key: 'resume-1',
+      collectionId: "resume",
+      key: "resume-1",
       serverTimestamp: expect.any(Number),
       projectedAt: null,
       userEmail: personas.member.email,
     });
   });
 
-  it('aggregates collections and users', async () => {
+  it("aggregates collections and users", async () => {
     const collections = await request(app.getHttpServer())
-      .get('/api/admin/events/collections')
+      .get("/api/admin/events/collections")
       .set(admin())
       .expect(200);
     expect(collections.body).toEqual(
       expect.arrayContaining([
-        { collectionId: 'resume', total: 2, unprojected: 2 },
-        { collectionId: 'job', total: 1, unprojected: 0 },
+        { collectionId: "resume", total: 2, unprojected: 2 },
+        { collectionId: "job", total: 1, unprojected: 0 },
       ]),
     );
 
     const users = await request(app.getHttpServer())
-      .get('/api/admin/events/users')
+      .get("/api/admin/events/users")
       .set(admin())
       .expect(200);
     expect(users.body).toEqual(
@@ -113,9 +113,9 @@ describe('admin events and library actions', () => {
     );
   });
 
-  it('appends compaction requests for the selected users', async () => {
+  it("appends compaction requests for the selected users", async () => {
     const response = await request(app.getHttpServer())
-      .post('/api/admin/library/compact')
+      .post("/api/admin/library/compact")
       .set(admin())
       .send({})
       .expect(200);
@@ -133,9 +133,9 @@ describe('admin events and library actions', () => {
     });
   });
 
-  it('backs up the log before appending prune requests', async () => {
+  it("backs up the log before appending prune requests", async () => {
     const response = await request(app.getHttpServer())
-      .post('/api/admin/library/prune')
+      .post("/api/admin/library/prune")
       .set(admin())
       .send({ userId: personas.member.id })
       .expect(200);
@@ -173,12 +173,12 @@ function event({
     eventId: crypto.randomUUID(),
     userId,
     collectionId,
-    type: 'insert' as const,
+    type: "insert" as const,
     key,
     payload: { id: key },
     previous: null,
     txId: crypto.randomUUID(),
-    clientId: 'test',
+    clientId: "test",
     schemaVersion: 1,
     clientTimestamp: timestamp.getTime(),
     serverTimestamp: timestamp,

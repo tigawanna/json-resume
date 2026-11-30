@@ -1,11 +1,11 @@
-import { drainAndClose, SHUTDOWN_DRAIN_MS } from './shutdown.js';
+import { drainAndClose, SHUTDOWN_DRAIN_MS } from "./shutdown.js";
 
-describe('drainAndClose', () => {
+describe("drainAndClose", () => {
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it('marks readiness immediately and waits before closing', async () => {
+  it("marks readiness immediately and waits before closing", async () => {
     vi.useFakeTimers();
     const markShuttingDown = vi.fn();
     const close = vi.fn(async () => undefined);

@@ -1,26 +1,20 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { resumeCertification } from '@repo/db/postgres/schema/resume/resume-certification';
-import { and, asc, desc, eq } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import type { LegacyImportListQueryDto } from '../dto/query.dto.js';
+import { Inject, Injectable } from "@nestjs/common";
+import { resumeCertification } from "@repo/db/postgres/schema/resume/resume-certification";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import type { LegacyImportListQueryDto } from "../dto/query.dto.js";
 import {
   DEFAULT_PAGE_SIZE,
   idCursorCondition,
   pageRows,
   searchCondition,
-} from '../queries/common.js';
+} from "../queries/common.js";
 
 @Injectable()
 export class LegacyCertificationRepository {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async list({
-    userId,
-    query,
-  }: {
-    userId: string;
-    query: LegacyImportListQueryDto;
-  }) {
+  async list({ userId, query }: { userId: string; query: LegacyImportListQueryDto }) {
     const rows = await this.db
       .select({
         id: resumeCertification.id,
@@ -48,9 +42,7 @@ export class LegacyCertificationRepository {
         ),
       )
       .orderBy(
-        query.direction === 'before'
-          ? desc(resumeCertification.id)
-          : asc(resumeCertification.id),
+        query.direction === "before" ? desc(resumeCertification.id) : asc(resumeCertification.id),
       )
       .limit(DEFAULT_PAGE_SIZE + 1);
 

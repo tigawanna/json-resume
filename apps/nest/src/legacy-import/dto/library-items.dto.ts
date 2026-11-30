@@ -11,8 +11,8 @@ import {
   resumeSummaryZod,
   resumeTalkZod,
   resumeVolunteerZod,
-} from '@repo/db/postgres/zod';
-import { z } from 'zod';
+} from "@repo/db/postgres/zod";
+import { z } from "zod";
 
 const isoDate = z.iso.datetime();
 const timestamps = { createdAt: isoDate, updatedAt: isoDate };

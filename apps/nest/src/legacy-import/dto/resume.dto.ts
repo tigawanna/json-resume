@@ -1,8 +1,8 @@
-import { TEMPLATE_IDS } from '@repo/isomorphic/resume/schema';
-import { jobStatusSchema } from '@repo/isomorphic/resume/rows';
-import { resumeZod } from '@repo/db/postgres/zod';
-import { createZodDto } from 'nestjs-zod';
-import { z } from 'zod';
+import { TEMPLATE_IDS } from "@repo/isomorphic/resume/schema";
+import { jobStatusSchema } from "@repo/isomorphic/resume/rows";
+import { resumeZod } from "@repo/db/postgres/zod";
+import { createZodDto } from "nestjs-zod";
+import { z } from "zod";
 
 const isoDate = z.iso.datetime();
 const timestamps = { createdAt: isoDate, updatedAt: isoDate };

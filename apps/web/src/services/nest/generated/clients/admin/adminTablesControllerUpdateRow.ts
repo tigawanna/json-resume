@@ -23,7 +23,7 @@ export function adminTablesControllerUpdateRow<ThrowOnError extends boolean = tr
     apiClient<AdminTablesControllerUpdateRowResponses, ThrowOnError>({
       method: "PATCH",
       url: "/admin/tables/{table}/rows/{rowKey}",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

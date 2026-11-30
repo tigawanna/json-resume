@@ -1,47 +1,43 @@
 # Firebase admin user-management plan
 
-Status: design/backlog for `feat/firebase-auth-gcp` (2026-11-29).
-Companion: `docs/firebase-auth-gcp-migration.md`. No admin Firebase implementation
-or production deployment is authorized yet.
+Status (2026-11-30): backlog for `feat/firebase-auth-gcp`; see
+[the migration plan](../firebase-auth-gcp-migration.md). Firebase-only auth is
+implemented; admin Firebase sync remains incomplete, and production deployment is
+not authorized. Better Auth's dev-only dataset has no users to import, link, or
+backfill. New Firebase subjects create fresh users; email collisions fail closed.
 
 ## Current status
 
-| Workstream             | State       | Notes                                                                                                   |
-| ---------------------- | ----------- | ------------------------------------------------------------------------------------------------------- |
-| Client auth port       | Mostly done | Adapters/flows exist; forced claim refresh and remaining UI parity are incomplete                       |
-| Nest Firebase verifier | Partial     | Direct bearer verification, identity mapping, and premium guard exist; Gateway trust/revocation pending |
-| Admin user list        | Partial     | `AdminUsersService.findAll()` returns an unpaginated DB list with counts                                |
-| Admin user detail      | Missing     | No combined profile/identity/claims/entitlements/wallet endpoint                                        |
-| Premium tiers/expiry   | Partial     | Entitlement table and waitlist `pro` grant exist; typed admin editor/expiry worker pending              |
-| Disable/ban/revoke     | Partial     | DB `banned`, `banReason`, `banExpires`, and guard exist; no Firebase sync/admin endpoints               |
-| Admin credit grants    | Mostly done | SQL grants/audit/UI exist; retry idempotency and concurrency hardening are missing                      |
-| Admin UI               | Partial     | Existing users table; no detail drawer, claim editor, or ban controls                                   |
-| GCP admin runtime      | Missing     | No `apps/gcp`, Admin SDK credentials, or reconciliation job                                             |
+| Workstream             | State       | Notes                                                                                      |
+| ---------------------- | ----------- | ------------------------------------------------------------------------------------------ |
+| Client auth port       | Implemented | Firebase-only flows; coordinated deletion and GitHub token storage remain                  |
+| Nest Firebase verifier | Implemented | Direct bearer and Google gateway identity verification; revocation coverage is pending     |
+| Admin user list        | Partial     | `AdminUsersService.findAll()` returns an unpaginated DB list with counts                   |
+| Admin user detail      | Missing     | No combined profile/identity/claims/entitlements/wallet endpoint                           |
+| Premium tiers/expiry   | Partial     | Entitlement table and waitlist `pro` grant exist; typed admin editor/expiry worker pending |
+| Disable/ban/revoke     | Partial     | DB ban fields and guard exist; no Firebase sync/admin endpoints                            |
+| Admin credit grants    | Mostly done | SQL grants/audit/UI exist; retry idempotency and concurrency hardening are missing         |
+| Admin UI               | Partial     | Existing users table; no detail drawer, claim editor, or ban controls                      |
+| GCP admin runtime      | Partial     | `apps/gcp` exists; no admin reconciliation job or deployed runtime                         |
 
 ## Core decisions
 
-- Postgres is authoritative for profile, role, ban reason/expiry, entitlements,
-  credits, and admin history. Firebase Auth owns identity/disabled state and
-  stores a compact authorization projection in custom claims.
-- Use a Nest-side Firebase Admin facade backed by modular `firebase-admin/auth`.
-  Cloud Run uses ADC and least-privilege IAM; no service-account JSON in Git.
-  Cloud Functions are not required; blocking functions are optional later.
-- Do **not** put credit balances or reset dates in JWT claims. They change too
-  often and would be stale. Project only `creditsAvailable: boolean` for fast
-  UX/gating, never as the authoritative balance. The premium dashboard reads
-  exact values from SQL.
-- Expose typed entitlement controls, not arbitrary claim JSON. Validate an
-  allowlist, reject reserved keys, and keep the final payload below 1,000 bytes.
-- Treat claims as derived state. Every mutation writes desired state and an
-  outbox row in one DB transaction; delivery is idempotent and reconciled.
+- Postgres owns profile, role, bans, entitlements, credits, and admin history.
+  Firebase owns identity/disabled state and a compact custom-claim projection.
+- Use the Nest facade over modular `firebase-admin/auth`, ADC, and least-privilege
+  IAM; no service-account JSON in Git. Cloud Functions are not required.
+- Never put balances/reset dates in claims. `creditsAvailable` is a UX hint; SQL
+  remains authoritative. Expose typed controls, reject reserved keys, and stay
+  below 1,000 bytes.
+- Every mutation writes desired state and an outbox row in one transaction;
+  delivery is idempotent and reconciled. Map `(firebase, uid)` to stable `user.id`;
+  never assume UID equality.
 
 ## User listing and detail
 
-Dashboard reads use cursor-paginated Postgres queries. Firebase `listUsers`
-has opaque tokens, no stable search/order contract, and no application roles,
-wallets, or ban metadata; use it only for reconciliation and drift detection.
-Better Auth `/api/auth/admin/*` and raw table-browser user edits exist, but are
-not the product admin API and must be retired after dedicated flows reach parity.
+Dashboard reads use cursor-paginated Postgres. Firebase `listUsers` has opaque
+paging and no roles/wallets/bans; use it only for reconciliation. Raw table-browser
+edits are not the product admin API.
 
 Proposed endpoints:
 
@@ -50,13 +46,12 @@ Proposed endpoints:
   delivered claims, entitlements, wallet summary, and recent admin actions.
 - `GET /api/admin/users/:userId/claim-deliveries` — outbox status/retry history.
 
-List/detail responses never include tokens, passwords, OAuth secrets, or raw
-Admin credentials. Unknown or unmapped Firebase identities are visible as
-reconciliation exceptions, not silently attached by email.
+Responses never include tokens, passwords, OAuth secrets, or Admin credentials.
+Unmapped Firebase identities are reconciliation exceptions, never email-linked.
 
 ## Typed entitlements and claims
 
-Add `user_entitlement` rows with `userId`, `code`, `tier`, `status`, `startsAt`,
+Use `user_entitlement` rows with `userId`, `code`, `tier`, `status`, `startsAt`,
 `expiresAt`, `source`, `grantedByUserId`, `revokedAt`, and timestamps. Support
 multiple packages without conflating them with admin role or waitlist access.
 
@@ -75,17 +70,14 @@ Example compact claim projection:
 
 Free users project `entitlements: []`, `premium: null`, and
 `creditsAvailable: false`. Waitlist membership remains separate from premium so
-joining can show activation-pending state before SQL/Firebase delivery
-completes.
+joining can show activation-pending state before SQL/Firebase delivery completes.
 
 Rules:
 
 - `setCustomUserClaims` replaces the object: fetch/merge existing claims first.
 - Remove expired/revoked values; additive-only updates leave stale privileges.
-- A scheduled reconciliation job removes expired entitlements, repairs drift,
-  and retries failed outbox deliveries.
-- Nest entitlement guards also reject an expired `premiumExpiresAt` before
-  costly work, so access does not depend solely on the worker schedule.
+- Reconciliation removes expired entitlements, repairs drift, and retries outbox
+  delivery. Nest guards reject expired SQL entitlement before costly work.
 - After admin changes, the client calls `getIdToken(true)` when connected;
   otherwise the next token issuance picks up the new claims.
 
@@ -97,9 +89,6 @@ Proposed mutation endpoint:
 
 ## Disable, ban, and session revocation
 
-Add `auth_identity` with unique `(provider, subject)` → stable `user.id` mapping.
-Firebase UID is not assumed to equal the application user ID.
-
 Ban workflow:
 
 1. In one DB transaction set `banned`, `banReason`, optional `banExpires`, and
@@ -110,8 +99,8 @@ Ban workflow:
    kickout is required. API Gateway alone does not check revocation.
 4. Record actor, target, reason, before/after state, and outcome in admin audit.
 
-Unban workflow re-enables Firebase, clears ban claims, revokes old refresh
-tokens so clients must establish fresh sessions, and records the action.
+Unban re-enables Firebase, clears ban claims, revokes old refresh tokens so
+clients establish fresh sessions, and records the action.
 
 Temporary bans do not need blocking functions. A scheduled job checks
 `banExpires`, re-enables eligible users, clears ban state/claims, and audits the
@@ -140,22 +129,17 @@ After a successful grant/adjust:
 Before cutover, require caller idempotency keys, lock wallet rows `FOR UPDATE`,
 move the ban check into the transaction, and add the actor foreign key.
 
-## Firebase Admin facade
+## Firebase Admin facade and schema
 
-Create `apps/nest/src/auth/admin/firebase-auth.gateway.ts` with narrow methods:
+Extend `apps/nest/src/auth/firebase/firebase-admin.service.ts` with narrow methods:
 `getUser`, `listUsers`, `setCustomClaims`, `setDisabled`, and
 `revokeRefreshTokens`. Keep SDK types behind the facade so tests use fakes.
 
-Suggested files:
-
-- `apps/nest/src/auth/admin/firebase-auth.{gateway,service}.ts`
-- `apps/nest/src/auth/identity/identity.service.ts`
-- `apps/nest/src/auth/claims/{claims,claim-outbox,reconciliation}.ts`
-- `apps/nest/src/admin/users/*` and `jobs/auth-admin-reconcile/main.ts`
-
-Schema additions go through Drizzle in `packages/db/src/postgres/schema/`:
-`auth_identity`, `auth_claim_outbox`, and `user_entitlement`. Do not hand-edit
-Better Auth's generated `auth.schema`.
+Related code: `apps/nest/src/auth/identity/` (mapping), `auth/claims/`
+(projection/outbox/reconciliation), `admin/users/*` (endpoints), and a future
+`jobs/auth-admin-reconcile/`. Tables live in
+`packages/db/src/postgres/schema/auth-access-schema.ts`; change them through
+Drizzle, never by hand-editing migrations or generated auth schema.
 
 ## Security and operations
 
@@ -170,14 +154,13 @@ Better Auth's generated `auth.schema`.
 
 ## Delivery phases
 
-1. **Identity + facade:** schema, mapping, Admin SDK gateway, fake-based tests.
-2. **Read-only admin:** paginated DB list and combined user detail.
-3. **Entitlements:** typed DTOs, desired-state transaction, outbox, reconciliation,
-   expiry guard, and delivery status UI.
-4. **Ban/revoke:** disable/unban/revoke endpoints, temporary-ban worker, audit.
-5. **Credits + UI:** reuse grants, optional availability claim, detail drawer,
-   claim editor, ban controls, and delivery/error states.
-6. **Hardening:** revocation policy, backfill, drift repair, alerts, and staging.
+1. **Read-only admin:** paginated DB list and combined user detail.
+2. **Entitlements:** typed DTOs, desired-state transaction, outbox status,
+   reconciliation, expiry guard, and delivery status UI.
+3. **Ban/revoke:** disable/unban/revoke endpoints, temporary-ban worker, audit.
+4. **Credits + UI:** reuse grants, availability claim, detail drawer, claim
+   editor, ban controls, and delivery/error states.
+5. **Hardening:** revocation policy, drift repair, alerts, and staging proof.
 
 ## Acceptance tests
 

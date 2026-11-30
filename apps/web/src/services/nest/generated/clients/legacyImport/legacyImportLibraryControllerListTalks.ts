@@ -22,7 +22,7 @@ export function legacyImportLibraryControllerListTalks<ThrowOnError extends bool
     apiClient<LegacyImportLibraryControllerListTalksResponses, ThrowOnError>({
       method: "GET",
       url: "/legacy-import/talks",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

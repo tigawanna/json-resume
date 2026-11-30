@@ -32,30 +32,4 @@ export type ViewerResponseDto = {
      */
     updatedAt: string;
   };
-  session: {
-    id: string;
-    userId: string;
-    /**
-     * @description
-     * Format: `date-time`
-     * @type string
-     */
-    expiresAt: string;
-    /**
-     * @description
-     * Format: `date-time`
-     * @type string
-     */
-    createdAt: string;
-    /**
-     * @description
-     * Format: `date-time`
-     * @type string
-     */
-    updatedAt: string;
-    ipAddress: string | null;
-    userAgent: string | null;
-    impersonatedBy: string | null;
-    activeOrganizationId: string | null;
-  } | null;
 };

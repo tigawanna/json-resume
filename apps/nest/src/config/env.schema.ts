@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { validateEnvRelationships } from "./env.validation.js";
-import { splitOrigins, uniqueOrigins } from "./origins.js";
+import { uniqueOrigins } from "./origins.js";
 
 const POSTGRES_URL = /^postgres(?:ql)?:\/\//;
 
@@ -17,23 +17,21 @@ const defaultFrontendPort = 3040;
 
 const testDefaults = {
   POSTGRES_URL: "postgresql://postgres:postgres@127.0.0.1:5432/agentic_json_resume_nest_test",
-  BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret",
+  FIREBASE_PROJECT_ID: "test-firebase",
 };
 
 const EnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-    AUTH_PROVIDER: z.enum(["better-auth", "firebase"]).default("better-auth"),
-    FIREBASE_PROJECT_ID: z.string().trim().min(1).optional(),
+    FIREBASE_PROJECT_ID: z.string().trim().min(1),
     FIREBASE_AUTH_EMULATOR_HOST: z.string().trim().min(1).optional(),
+    GATEWAY_BACKEND_AUDIENCE: z.string().trim().min(1).optional(),
+    GATEWAY_SERVICE_ACCOUNT_EMAIL: z.string().trim().min(1).optional(),
     PORT: z.coerce.number().default(defaultPort),
     SERVER_URL: z.url().default(`http://localhost:${defaultPort}`),
     POSTGRES_URL: z.string().min(1),
     POSTGRES_POOL_MAX: z.coerce.number().int().min(1).max(20).default(2),
-    BETTER_AUTH_SECRET: z.string().min(1),
-    BETTER_AUTH_URL: z.url().default(`http://localhost:${defaultPort}`),
     FRONTEND_URL: z.url().default(`http://localhost:${defaultFrontendPort}`),
-    BETTER_AUTH_TRUSTED_ORIGINS: z.string().optional(),
     GITHUB_CLIENT_ID: optionalSecret(),
     GITHUB_CLIENT_SECRET: optionalSecret(),
     GITHUB_API_BASE_URL: z.url().default("https://api.github.com"),
@@ -58,12 +56,7 @@ const EnvSchema = z
   .transform((env) => ({
     ...env,
     TRUSTED_ORIGINS: uniqueOrigins({
-      origins: [
-        env.FRONTEND_URL,
-        env.SERVER_URL,
-        env.BETTER_AUTH_URL,
-        ...splitOrigins({ value: env.BETTER_AUTH_TRUSTED_ORIGINS }),
-      ],
+      origins: [env.FRONTEND_URL, env.SERVER_URL],
     }),
   }));
 

@@ -23,7 +23,7 @@ export function adminCreditsControllerGrant<ThrowOnError extends boolean = true>
     apiClient<AdminCreditsControllerGrantResponses, ThrowOnError>({
       method: "POST",
       url: "/admin/credits/{userId}/grants",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

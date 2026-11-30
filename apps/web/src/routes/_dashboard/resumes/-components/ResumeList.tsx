@@ -45,7 +45,7 @@ import {
   totalPagesFromCount,
 } from "../../-utils/list-query";
 import { usePersistedListTablePrefs } from "../../-utils/use-persisted-list-table-prefs";
-import { ResumeCreateForm, ResumeCreateFormDialog } from "./ResumeCreateForm";
+import { ResumeCreateFormDialog } from "./ResumeCreateForm";
 import { ResumeEditForm } from "./ResumeEditForm";
 import { Route } from "..";
 
@@ -343,18 +343,7 @@ export function ResumeList() {
       )}
 
       {jsonDialog}
-
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>New Résumé</DialogTitle>
-            <DialogDescription>
-              Create a résumé, then fill it with entries from your library.
-            </DialogDescription>
-          </DialogHeader>
-          <ResumeCreateForm onSuccess={() => setCreateOpen(false)} />
-        </DialogContent>
-      </Dialog>
+      <ResumeCreateFormDialog open={createOpen} setOpen={setCreateOpen} />
 
       <Dialog open={Boolean(editing)} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="sm:max-w-lg">

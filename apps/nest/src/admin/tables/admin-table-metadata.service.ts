@@ -12,7 +12,11 @@ type Row = Record<string, unknown>;
 
 @Injectable()
 export class AdminTableMetadataService {
-  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
+  constructor(@Inject(DRIZZLE) private readonly db: Pick<DrizzleDB, "execute">) {}
+
+  forTransaction({ db }: { db: Pick<DrizzleDB, "execute"> }) {
+    return new AdminTableMetadataService(db);
+  }
 
   async tables() {
     const names = await this.tableNames();
@@ -105,14 +109,14 @@ export class AdminTableMetadataService {
 
   async referencingForeignKeys({ table }: { table: string }) {
     const names = await this.tableNames();
-    const lists = await Promise.all(
-      names.map(async (name) =>
-        (await this.foreignKeys({ table: name }))
-          .filter((key) => key.table === table)
-          .map((key) => ({ ...key, table: name })),
-      ),
-    );
-    return lists.flat();
+    const references: AdminForeignKey[] = [];
+    for (const name of names) {
+      const keys = await this.foreignKeys({ table: name });
+      references.push(
+        ...keys.filter((key) => key.table === table).map((key) => ({ ...key, table: name })),
+      );
+    }
+    return references;
   }
 
   async rowKeyWhere({ table, rowKey }: { table: string; rowKey: string }) {

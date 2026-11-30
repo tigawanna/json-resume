@@ -1,17 +1,12 @@
-import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
-import { eq, getTableColumns } from 'drizzle-orm';
-import type { DrizzleDB } from '../../database/database.module.js';
-import {
-  tableForCollection,
-  type CollectionId,
-} from './admin-table-registry.js';
-import { toPayload } from './admin-sync-payload.js';
+import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
+import { eq, getTableColumns } from "drizzle-orm";
+import type { DrizzleDB } from "../../database/database.module.js";
+import { tableForCollection, type CollectionId } from "./admin-table-registry.js";
+import { toPayload } from "./admin-sync-payload.js";
 
 type Row = Record<string, unknown>;
-type Reader = Pick<DrizzleDB, 'select'>;
-export type AdminTransaction = Parameters<
-  Parameters<DrizzleDB['transaction']>[0]
->[0];
+type Reader = Pick<DrizzleDB, "select">;
+export type AdminTransaction = Parameters<Parameters<DrizzleDB["transaction"]>[0]>[0];
 
 export async function readSyncedRow({
   db,
@@ -44,7 +39,7 @@ export async function appendAdminEvent({
   tx: AdminTransaction;
   collectionId: CollectionId;
   userId: string;
-  type: 'update' | 'delete';
+  type: "update" | "delete";
   row: Row;
   txId?: string;
 }) {
@@ -58,7 +53,7 @@ export async function appendAdminEvent({
     payload: toPayload({ row }),
     previous: null,
     txId: txId ?? `admin-${crypto.randomUUID()}`,
-    clientId: 'server-admin',
+    clientId: "server-admin",
     schemaVersion: 1,
     clientTimestamp: now.getTime(),
     projectedAt: now,

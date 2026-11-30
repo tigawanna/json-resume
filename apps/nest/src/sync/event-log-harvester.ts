@@ -1,7 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
-import { z } from 'zod';
-import { DRIZZLE, type DrizzleDB } from '../database/database.module.js';
+import { Inject, Injectable } from "@nestjs/common";
+import { sql } from "drizzle-orm";
+import { z } from "zod";
+import { DRIZZLE, type DrizzleDB } from "../database/database.module.js";
 
 const harvestResultSchema = z.object({
   processed: z.number().int().nonnegative(),
@@ -10,14 +10,20 @@ const harvestResultSchema = z.object({
 });
 
 export type HarvestResult = z.infer<typeof harvestResultSchema>;
-export type DrizzleExecutor = Pick<DrizzleDB, 'execute'>;
+export type DrizzleExecutor = Pick<DrizzleDB, "execute">;
 
 /** Thin client for the Postgres harvester/materializer installed by migration 0003. */
 @Injectable()
 export class EventLogHarvester {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async run({ limit, db = this.db }: { limit: number; db?: DrizzleExecutor }): Promise<HarvestResult> {
+  async run({
+    limit,
+    db = this.db,
+  }: {
+    limit: number;
+    db?: DrizzleExecutor;
+  }): Promise<HarvestResult> {
     const result = await db.execute<{ harvest_pending: unknown }>(
       sql`select harvest_pending(${limit}::int) as harvest_pending`,
     );

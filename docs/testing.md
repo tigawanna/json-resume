@@ -145,25 +145,28 @@ pnpm --filter web dev
 | `POSTGRES_URL`      | Dev server and migrations; E2E wrappers override it |
 
 Do not commit or print PGBoxDB connection URLs. The wrappers read them from
-`pgboxdb --json` and pass them through the environment only.
+`pgboxdb --json` and pass them through the environment only. Playwright also
+requires the Firebase CLI; its config starts a dedicated Auth Emulator on
+`:9199` using the root `firebase.e2e.json`, with no live Firebase credentials.
 
 ---
 
 ## Values injected by Playwright
 
-The Playwright config sets these for spawned servers and workers:
+Relevant values for Playwright-spawned servers and workers:
 
-| Variable               | Value                   |
-| ---------------------- | ----------------------- |
-| `POSTGRES_URL`         | derived from the E2E DB |
-| `BETTER_AUTH_SECRET`   | fixed test secret       |
-| `BETTER_AUTH_URL`      | Nest origin             |
-| `FRONTEND_URL`         | web origin              |
-| `GITHUB_CLIENT_ID`     | fixed test id           |
-| `GITHUB_CLIENT_SECRET` | fixed test secret       |
-| `GITHUB_API_BASE_URL`  | mock GitHub origin      |
-| `VITE_NEST_API_URL`    | Nest origin             |
-| `VITE_E2E`             | `true`                  |
+| Variable                           | Value                   |
+| ---------------------------------- | ----------------------- |
+| `POSTGRES_URL`                     | derived from the E2E DB |
+| `FRONTEND_URL`                     | web origin              |
+| `GITHUB_CLIENT_ID`                 | fixed test id           |
+| `GITHUB_CLIENT_SECRET`             | fixed test secret       |
+| `GITHUB_API_BASE_URL`              | mock GitHub origin      |
+| `VITE_NEST_API_URL`                | Nest origin             |
+| `VITE_E2E`                         | `true`                  |
+| `VITE_FIREBASE_AUTH_EMULATOR_HOST` | dedicated Auth Emulator |
+| `VITE_FIREBASE_PROJECT_ID`         | `test-firebase`         |
+| `FIREBASE_AUTH_EMULATOR_HOST`      | Nest uses the emulator  |
 
 Ports can be overridden if busy:
 
@@ -175,6 +178,21 @@ Ports can be overridden if busy:
 | `PGBOXDB_PORT`                | `55430` |
 
 ---
+
+## Authentication test policy
+
+- Use fake Firebase principals/verifiers, `MOCK_AUTH`, or the Auth Emulator. Never
+  use live Firebase credentials in ordinary tests.
+- Cover direct Firebase bearer auth and gateway auth separately. Gateway tests
+  must reject missing, malformed, expired, wrong-audience, or forged user info and
+  require the expected Google backend token/service account.
+- Cover identity mapping, cross-user access, bans, roles, entitlements, claim
+  upgrade/downgrade, outbox retry/reconciliation, and cache isolation.
+- Gateway staging tests must prove invalid Firebase tokens never reach Cloud Run,
+  direct `run.app` is denied, and public method policy is explicit.
+- The Floci REST deploy script is a local smoke path only; it does not replace
+  real staging proof. External agentic API-key callers are expected to be rejected
+  until a replacement key system is designed.
 
 ## Test policy
 

@@ -39,9 +39,8 @@ export class AppAuthGuard implements CanActivate {
       });
     }
 
-    const current = await this.users.resolve({ request });
+    const current = await this.users.resolve({ request, allowGateway: !isPublic });
     if (current.user) request.user = current.user;
-    if (current.session) request.session = current.session;
     if (current.error) request.authError = current.error;
     if (isPublic) return true;
     if (current.error) throw current.error;

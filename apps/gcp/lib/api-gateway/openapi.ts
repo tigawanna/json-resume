@@ -26,7 +26,7 @@ export function transformOpenApi({
     backends: {
       nest: {
         address: backendAddress,
-        jwtAudience: backendAddress,
+        jwtAudience: config.gatewayBackendAudience,
         pathTranslation: "APPEND_PATH_TO_ADDRESS",
         protocol: "http/1.1",
         deadline: config.nestTimeoutSeconds,

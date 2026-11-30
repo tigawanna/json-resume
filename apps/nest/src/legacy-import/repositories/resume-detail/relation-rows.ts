@@ -1,5 +1,5 @@
-import type { ResumeLayout } from '@repo/isomorphic/resume/layout';
-import { job } from '@repo/db/postgres/schema/job-schema';
+import type { ResumeLayout } from "@repo/isomorphic/resume/layout";
+import { job } from "@repo/db/postgres/schema/job-schema";
 import {
   resumeEducation,
   resumeEducationBullet,
@@ -7,10 +7,10 @@ import {
   resumeExperienceBullet,
   resumeSkill,
   resumeSkillGroup,
-} from '@repo/db/postgres/schema/resume';
-import { and, eq, inArray } from 'drizzle-orm';
-import type { DrizzleDB } from '../../../database/database.module.js';
-import { byIds } from '../../queries/common.js';
+} from "@repo/db/postgres/schema/resume";
+import { and, eq, inArray } from "drizzle-orm";
+import type { DrizzleDB } from "../../../database/database.module.js";
+import { byIds } from "../../queries/common.js";
 import {
   educationBulletColumns,
   educationColumns,
@@ -19,8 +19,8 @@ import {
   jobColumns,
   skillColumns,
   skillGroupColumns,
-} from './columns.js';
-import { toJobSnapshot, toSnapshotRow } from './snapshot.js';
+} from "./columns.js";
+import { toJobSnapshot, toSnapshotRow } from "./snapshot.js";
 
 export async function loadRelationRows({
   db,
@@ -40,12 +40,7 @@ export async function loadRelationRows({
         db
           .select(experienceColumns)
           .from(resumeExperience)
-          .where(
-            and(
-              eq(resumeExperience.userId, userId),
-              inArray(resumeExperience.id, ids),
-            ),
-          ),
+          .where(and(eq(resumeExperience.userId, userId), inArray(resumeExperience.id, ids))),
     }),
     byIds({
       ids: layout.education,
@@ -53,12 +48,7 @@ export async function loadRelationRows({
         db
           .select(educationColumns)
           .from(resumeEducation)
-          .where(
-            and(
-              eq(resumeEducation.userId, userId),
-              inArray(resumeEducation.id, ids),
-            ),
-          ),
+          .where(and(eq(resumeEducation.userId, userId), inArray(resumeEducation.id, ids))),
     }),
     byIds({
       ids: layout.skillGroups.map((entry) => entry.id),
@@ -66,12 +56,7 @@ export async function loadRelationRows({
         db
           .select(skillGroupColumns)
           .from(resumeSkillGroup)
-          .where(
-            and(
-              eq(resumeSkillGroup.userId, userId),
-              inArray(resumeSkillGroup.id, ids),
-            ),
-          ),
+          .where(and(eq(resumeSkillGroup.userId, userId), inArray(resumeSkillGroup.id, ids))),
     }),
     byIds({
       ids: jobId ? [jobId] : [],
@@ -85,18 +70,12 @@ export async function loadRelationRows({
 
   const [experienceBullets, educationBullets, skills] = await Promise.all([
     byIds({
-      ids:
-        experiences.length === 0
-          ? []
-          : layout.experiences.flatMap((entry) => entry.bullets),
+      ids: experiences.length === 0 ? [] : layout.experiences.flatMap((entry) => entry.bullets),
       load: (ids) =>
         db
           .select(experienceBulletColumns)
           .from(resumeExperienceBullet)
-          .innerJoin(
-            resumeExperience,
-            eq(resumeExperienceBullet.experienceId, resumeExperience.id),
-          )
+          .innerJoin(resumeExperience, eq(resumeExperienceBullet.experienceId, resumeExperience.id))
           .where(
             and(
               eq(resumeExperience.userId, userId),
@@ -114,10 +93,7 @@ export async function loadRelationRows({
         db
           .select(educationBulletColumns)
           .from(resumeEducationBullet)
-          .innerJoin(
-            resumeEducation,
-            eq(resumeEducationBullet.educationId, resumeEducation.id),
-          )
+          .innerJoin(resumeEducation, eq(resumeEducationBullet.educationId, resumeEducation.id))
           .where(
             and(
               eq(resumeEducation.userId, userId),
@@ -131,9 +107,7 @@ export async function loadRelationRows({
         db
           .select(skillColumns)
           .from(resumeSkill)
-          .where(
-            and(eq(resumeSkill.userId, userId), inArray(resumeSkill.id, ids)),
-          ),
+          .where(and(eq(resumeSkill.userId, userId), inArray(resumeSkill.id, ids))),
     }),
   ]);
 

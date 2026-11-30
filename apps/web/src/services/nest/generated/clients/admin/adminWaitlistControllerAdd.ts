@@ -23,7 +23,7 @@ export function adminWaitlistControllerAdd<ThrowOnError extends boolean = true>(
     apiClient<AdminWaitlistControllerAddResponses, ThrowOnError>({
       method: "POST",
       url: "/admin/waitlist",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

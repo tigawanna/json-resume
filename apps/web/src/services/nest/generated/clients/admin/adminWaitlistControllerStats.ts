@@ -23,7 +23,7 @@ export function adminWaitlistControllerStats<ThrowOnError extends boolean = true
     apiClient<AdminWaitlistControllerStatsResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/waitlist/stats",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

@@ -1,10 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
-import type { ThrottlerStorage } from '@nestjs/throttler';
-import { rateLimitCounter } from '@repo/db/postgres/schema/rate-limit-schema';
-import { eq, sql } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../database/database.module.js';
+import { Inject, Injectable } from "@nestjs/common";
+import type { ThrottlerStorage } from "@nestjs/throttler";
+import { rateLimitCounter } from "@repo/db/postgres/schema/rate-limit-schema";
+import { eq, sql } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../database/database.module.js";
 
-type StorageRecord = Awaited<ReturnType<ThrottlerStorage['increment']>>;
+type StorageRecord = Awaited<ReturnType<ThrottlerStorage["increment"]>>;
 
 /** Throttler counters in the shared database, not per-process memory. */
 @Injectable()
@@ -49,9 +49,7 @@ export class DbThrottlerStorage implements ThrottlerStorage {
       totalHits: hits,
       timeToExpire: Math.max(0, Math.ceil((expiresAt - now) / 1000)),
       isBlocked,
-      timeToBlockExpire: isBlocked
-        ? Math.max(0, Math.ceil((blockedUntil - now) / 1000))
-        : 0,
+      timeToBlockExpire: isBlocked ? Math.max(0, Math.ceil((blockedUntil - now) / 1000)) : 0,
     };
   }
 }

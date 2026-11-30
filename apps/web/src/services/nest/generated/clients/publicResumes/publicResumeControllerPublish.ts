@@ -22,7 +22,7 @@ export function publicResumeControllerPublish<ThrowOnError extends boolean = tru
     apiClient<PublicResumeControllerPublishResponses, ThrowOnError>({
       method: "POST",
       url: "/public-resumes",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

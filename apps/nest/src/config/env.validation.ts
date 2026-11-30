@@ -1,17 +1,16 @@
 import type { RefinementCtx } from "zod";
-import { validateProductionUrls, validateTrustedOrigins } from "./env.urls.js";
+import { validateProductionUrls } from "./env.urls.js";
 
 type EnvRelationships = {
   NODE_ENV: string;
-  AUTH_PROVIDER: string;
-  FIREBASE_PROJECT_ID?: string;
+  FIREBASE_PROJECT_ID: string;
+  FIREBASE_AUTH_EMULATOR_HOST?: string;
+  GATEWAY_BACKEND_AUDIENCE?: string;
+  GATEWAY_SERVICE_ACCOUNT_EMAIL?: string;
   POSTGRES_URL: string;
   SERVER_URL: string;
-  BETTER_AUTH_URL: string;
   FRONTEND_URL: string;
   GITHUB_API_BASE_URL: string;
-  BETTER_AUTH_SECRET: string;
-  BETTER_AUTH_TRUSTED_ORIGINS?: string;
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
   HOSTED_AI_ALLOW_ANONYMOUS?: string;
@@ -42,26 +41,28 @@ export function validateEnvRelationships({
     secondPath: "OBSERVE_APP_SECRET",
     ctx,
   });
-  validateTrustedOrigins({
-    value: env.BETTER_AUTH_TRUSTED_ORIGINS,
-    isProduction: env.NODE_ENV === "production",
-    ctx,
-  });
-  if (env.AUTH_PROVIDER === "firebase" && !env.FIREBASE_PROJECT_ID) {
-    addIssue({
-      ctx,
-      path: "FIREBASE_PROJECT_ID",
-      message: "must be set when AUTH_PROVIDER=firebase",
-    });
-  }
   if (env.NODE_ENV !== "production") return;
 
   validateProductionUrls({ env, ctx });
-  if (env.BETTER_AUTH_SECRET.trim().length < 32) {
+  if (env.FIREBASE_AUTH_EMULATOR_HOST) {
     addIssue({
       ctx,
-      path: "BETTER_AUTH_SECRET",
-      message: "must be at least 32 characters",
+      path: "FIREBASE_AUTH_EMULATOR_HOST",
+      message: "must not be set in production",
+    });
+  }
+  if (!env.GATEWAY_BACKEND_AUDIENCE) {
+    addIssue({
+      ctx,
+      path: "GATEWAY_BACKEND_AUDIENCE",
+      message: "is required in production",
+    });
+  }
+  if (!env.GATEWAY_SERVICE_ACCOUNT_EMAIL) {
+    addIssue({
+      ctx,
+      path: "GATEWAY_SERVICE_ACCOUNT_EMAIL",
+      message: "is required in production",
     });
   }
   if (env.HOSTED_AI_ALLOW_ANONYMOUS) {

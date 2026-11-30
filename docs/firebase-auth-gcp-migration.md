@@ -1,50 +1,56 @@
 # Firebase Auth + Google Cloud migration
 
-Status: implementation plan for `feat/firebase-auth-gcp` (2026-11-29).
-Scope: client auth portability, NestJS bearer auth, claims, and GCP infrastructure.
-No production cutover or deployment until the required inputs are supplied.
+Status (2026-11-30): Firebase-only auth and the mock-tested GCP Pulumi topology
+are implemented. No GCP deployment, scheduled job, or production cutover has been
+performed; production deployment is not authorized.
 
 ## Decisions and constraints
 
-- `apps/nest` is the product/auth backend; `apps/api` is legacy Hono. Keep Better
-  Auth as the temporary default behind ports. Do not add product auth to Hono.
-- The browser authenticates with Firebase and sends `Authorization: Bearer` to
-  Nest. Product API requests stop using Better Auth cookies at Firebase cutover.
-- Custom claims do **not** require Cloud Functions. Trusted NestJS code or a job
-  sets them with the modular Firebase Admin SDK.
-- API Gateway validates Firebase JWT signature, issuer, audience, and expiry
-  before Cloud Run. Its documented security scheme does **not** authorize custom
-  claims; premium/waitlist/admin checks stay in Nest. A valid free token can
-  still start Cloud Run.
-- Gateway quotas are per consumer project/API key, not Firebase UID. Do not embed
-  a privileged browser API key as a quota solution.
-- Cloud Armor requires the preview API Gateway load-balancer integration, and
-  the gateway URL remains reachable. It is not an initial hard abuse boundary.
-- Postgres remains authoritative for profiles, credits, waitlist, purchases, and
-  bans. Claims are a derived authorization projection, never profile storage.
-- Firebase web config is public. Admin credentials, DB URLs, OAuth secrets, and
-  Pulumi secrets are not; Cloud Run uses ADC and Secret Manager.
+- Better Auth is removed from web and Nest. Its dataset was development-only;
+  there are no Better Auth users to import, link, or backfill. All accounts start
+  fresh in Firebase and receive a stable application user ID on first use.
+- The browser sends a Firebase ID token to Nest. Direct/local requests use
+  `Authorization: Bearer <Firebase ID token>`.
+- Behind API Gateway, `Authorization` is a Google-signed backend ID token and
+  base64url `X-Apigateway-Api-Userinfo` holds gateway-validated Firebase claims.
+  Nest verifies `GATEWAY_BACKEND_AUDIENCE` and `GATEWAY_SERVICE_ACCOUNT_EMAIL`
+  before parsing user info; user info alone is never trusted. Public routes
+  ignore forwarded identity and accept only directly verified Firebase tokens.
+- API Gateway OpenAPI sets a fixed backend `jwtAudience`, defaulting to
+  `https://ajr-nest`. It must match `GATEWAY_BACKEND_AUDIENCE`.
+- Gateway validation covers Firebase signature, issuer, audience, and expiry. It
+  does **not** authorize custom claims; premium, waitlist, ban, and admin checks
+  stay in Nest. A valid free token can still start Cloud Run.
+- Postgres remains authoritative for profiles, credits, waitlist, purchases,
+  roles, and bans. Firebase custom claims are a derived authorization projection.
+- External agentic API keys are disabled. Agentic procedures currently reject
+  API-key callers until a post-Better-Auth key system is designed.
+- Firebase web config is public. Admin credentials, database URLs, OAuth secrets,
+  and Pulumi secrets are not; Cloud Run uses ADC and Secret Manager.
 
-## Target request path
+## Request paths
 
 ```text
-Browser → Firebase Auth → API Gateway (JWT + public-route allowlist)
-        → Cloud Run/NestJS (IAM, token verification, claim guards) → Postgres
-Cloud Scheduler → Cloud Run Job (weekly event-log compaction)
+Direct/local:
+Browser → Firebase Auth → Nest (Firebase ID-token verification) → Postgres
+
+Gateway:
+Browser → Firebase Auth → API Gateway (Firebase JWT + public-route allowlist)
+        → Cloud Run/NestJS (Google backend IAM + claim guards) → Postgres
+
+Cloud Scheduler → Cloud Run Job (weekly compaction; configured to start paused)
 ```
 
-Only the gateway service account gets `run.invoker` on Nest; remove `allUsers`.
-Gateway backend auth replaces `Authorization` with a Google identity token, so
-Nest reads the client token from `X-Forwarded-Authorization` (or `Authorization`
-locally). Never trust client-supplied identity headers. Generate gateway routes
-from Nest OpenAPI instead of maintaining a second hand-written API surface.
+Only the gateway service account receives `run.invoker` on Nest; never bind
+`allUsers`. Gateway routes come from Nest OpenAPI with explicit public method
+policy. Hosted AI and agentic routes are currently absent from that document and
+from the Gateway.
 
-## Client authentication service
+## Client authentication
 
-Create `apps/web/src/services/auth/` with `AuthService`, `AuthSnapshot`, and
-`AuthUser`; wrap the SDK in `apps/web/src/lib/firebase/`. Adapters live in
-`services/auth/better-auth/` and `services/auth/firebase/`. Select one at startup
-with `VITE_AUTH_PROVIDER`; never silently fall back to a weaker provider.
+`apps/web/src/services/auth/` exposes `AuthService`; SDK wrappers live in
+`apps/web/src/lib/firebase/`. The singleton is Firebase-only, with no switch or
+fallback.
 
 | Operation                                   | Contract                                                  |
 | ------------------------------------------- | --------------------------------------------------------- |
@@ -55,61 +61,31 @@ with `VITE_AUTH_PROVIDER`; never silently fall back to a weaker provider.
 | `getIdToken`                                | Fresh bearer token or `null`; never in snapshots/SSR HTML |
 | `refreshClaims`                             | Force refresh after entitlement changes                   |
 
-The API client gets a token per call and retries once after forced refresh only
-for token-expiry failures. Configure CORS for `Authorization` and App Check.
-Audit SSR loaders, GitHub access tokens, organizations, multi-session, API keys,
-and admin features before removing Better Auth. GitHub email is not trusted
-account-linking proof; never auto-link existing users by email alone.
+The Nest client omits cookies and gets a Firebase token per request. Sync uses an
+identity-keyed cache with no fallback; SSR cannot automatically read browser tokens.
 
-Parity requirements:
-
-- Add `deleteAccount`; Better Auth multi-session/device metadata has no direct
-  Firebase equivalent, so feature-gate it or design an application session registry.
-- Replace the identity-unsafe global sync-token cache and fail closed in bearer
-  mode. Today sync sends a Better Auth JWT, but Nest still authorizes the cookie;
-  never let the gateway accept that JWT before server verification exists.
-- Define GitHub OAuth access-token storage/exchange; Firebase sign-in does not
-  populate Better Auth's `account.accessToken` row.
-- Clear both web QueryClient instances and all identity-scoped caches/local sync
-  state on account changes. Add `Authorization` to AI SSE CORS.
-
-## Firebase Auth setup
-
-Console toggles, emulator commands, environment values and verified emulator
-behavior live in [Firebase Auth setup (web)](web/firebase-auth-setup.md). Keep
-that runbook authoritative for configuration; this document owns migration
-sequencing only. A `firebase deploy --only auth` attempt fails with "Failed to
-authenticate" until the CLI is logged in, and that command cannot target the
-emulator at all. Static web hosting (required rewrite rules and emulator deploy
-behavior) is in [Firebase Hosting (web)](web/firebase-hosting.md); it is separate
-from this auth migration.
-
-Nest on `localhost:5040` remains required for `/api/credits`; it is unrelated to
-Firebase session switching and is untouched by this configuration pass.
+Remaining client parity work: coordinate Firebase/server account deletion;
+define GitHub OAuth token exchange/storage (Firebase sign-in does not provide the
+GitHub REST token); verify identity-scoped cache clearing; and add forced token
+refresh/retry only for token-expiry failures where needed.
 
 ## Server identity and claims
 
-- Verify the original ID token with `verifyIdToken`. Use `checkRevoked` only on
-  sensitive routes because it adds a Firebase Auth request.
-- Load identity, stable user, ban, and authoritative role/entitlement state in
-  one joined SQL statement where needed; do not add a query per relationship.
-- Keep agentic API keys distinct from Firebase bearer tokens (prefer `x-api-key`)
-  and enforce mapped-user existence/bans. Never infer public gateway policy from
-  `@Public()` alone: AI/agentic handlers authenticate internally, and test-user
-  routes are non-production only.
-- Map `(provider, subject)` to the application user through Drizzle. Preserve
-  existing user IDs where possible; do not assume Firebase UID equals DB ID.
-- Use the versioned access projection below. Keep premium, waitlist, admin role,
-  and consumable credits separate; exact balances and reset dates stay in SQL.
-- Merge existing claims before `setCustomUserClaims` (it replaces the object),
-  stay below 1,000 bytes, record pending changes transactionally, retry
-  idempotently, and reconcile DB entitlements with Firebase on a schedule.
-- After upgrade/downgrade, call `getIdToken(true)`. Firebase includes current
-  claims in newly issued tokens; the client never appends them. Document the
-  up-to-one-hour staleness window and revocation behavior.
-
-- Disable Better Auth's public mount only after Firebase parity; retain modules
-  for rollback during the migration window.
+- Direct requests use Firebase Admin `verifyIdToken`. Gateway requests verify the
+  Google backend token/service-account email, then user-info audience, issuer,
+  and expiry.
+- Map `(firebase, uid)` to a stable application `user.id`; never assume the UID is
+  the DB ID. New subjects create fresh users; email collisions fail closed with
+  `IDENTITY_LINK_REQUIRED` rather than auto-linking.
+- Load identity, ban, role, and entitlement state in one joined SQL statement
+  where needed. Keep replacement agentic keys separate from Firebase tokens and
+  enforce mapped-user existence, scopes, and bans.
+- Use `checkRevoked` only where immediate denial justifies the extra Firebase
+  request; revocation freshness remains a cutover decision.
+- Keep premium, waitlist, admin role, and credits separate; balances/reset dates
+  stay in SQL. Merge claims before `setCustomUserClaims`, stay below 1,000 bytes,
+  deliver transactional outbox changes idempotently, reconcile drift, and refresh
+  client tokens after entitlement changes.
 
 ### Premium access claim contract v1
 
@@ -124,18 +100,14 @@ Firebase session switching and is untouched by this configuration pass.
 }
 ```
 
-Free users have `entitlements: []`, `premium: null`, and
-`creditsAvailable: false`. `waitlist` remains separate so the profile can show
-membership before a promotion is active. `creditsAvailable` is a display/gating
-hint only: Nest always checks the SQL wallet before accepting paid work. Do not
-add monthly/bonus balances, ledger entries, reset dates, profile data, or prices
-to the token.
+Free users have `entitlements: []`, `premium: null`, and `creditsAvailable: false`.
+`waitlist` stays separate from promotion. `creditsAvailable` is only a UX hint;
+Nest checks SQL before paid work. Balances, ledger entries, reset dates, profile
+data, and prices never enter the token.
 
-Joining or claiming the waitlist grants an active `premium` entitlement with
-`source: "waitlist"` and `tier: "pro"`. Future paid purchases use
-`source: "purchase"` and the purchased tier. Postgres entitlement rows and the
-wallet remain authoritative; Firebase receives the compact projection through
-the transactional claim outbox.
+Joining or claiming the waitlist grants active premium with `source: "waitlist"`
+and `tier: "pro"`. Future paid purchases use `source: "purchase"` and the
+purchased tier. Postgres entitlement rows and the wallet remain authoritative.
 
 ### Premium and credits request policy
 
@@ -148,100 +120,56 @@ the transactional claim outbox.
 | Premium, credits zero     | Allowed for dashboard       | 402 `INSUFFICIENT_CREDITS`           | Reset date + dashboard CTA |
 
 AI requires premium and a positive wallet but does not debit per message under
-the current policy. Résumé creation remains the credit-spending action. The
-browser gate is only an optimization; Nest and Postgres enforce the boundary.
+current policy. Résumé creation remains the credit-spending action. Browser
+gating is only an optimization; Nest and Postgres enforce the boundary.
 
-Future payment flow: the credits dashboard will call a Nest checkout/session
-endpoint, redirect to the payment provider, and rely on a verified webhook to
-write the purchase entitlement and credit ledger idempotently. Only then does
-the server enqueue refreshed claims and the client call `getIdToken(true)`.
-Never mark a user premium from a browser success callback alone.
+Future payments use a Nest checkout redirect and verified idempotent webhook for
+entitlement/ledger writes. Only then enqueue claims and call `getIdToken(true)`;
+never grant premium from a browser callback alone.
 
-## Implementation phases
+## Cutover gates
 
-### 0. Housekeeping and inventory
+### Local and emulator
 
-- [x] Create the feature branch and preserve existing worktree changes.
-- [x] Quarantine stale Markdown with non-authoritative headers; fix active links.
-- [ ] Inventory auth calls, Better Auth features, public/SSR/SSE routes, and IDs.
+- [x] Suites pass with fake verifiers/Auth Emulator, never live credentials.
+- [x] Prove malformed/expired/wrong-audience/forged-header, banned/free/premium,
+      admin, and cross-user behavior.
+- [x] Run the Floci REST deploy script for the local Cloud Run smoke path. This
+      does not replace a real staging deployment.
 
-### 1. Client auth service
+### Staging
 
-- [x] Add `AuthService` and the Firebase-only adapter with fake-based contract tests.
-- [ ] Move remaining device-session/GitHub/settings calls behind `AuthService`;
-      sign-in/up/logout/sync/waitlist and auth-route gating are done.
-- [x] Read public Firebase config and emulator settings from validated web env.
-- [ ] Decide whether a Better Auth browser adapter is still required for rollback;
-      do not silently fall back to a weaker provider.
+- [ ] Supply real GCP/Firebase/Postgres inputs, immutable image digests, URLs,
+      billing account, and Secret Manager values.
+- [ ] Prove invalid Firebase tokens never reach Cloud Run, direct `run.app` is
+      denied, only the gateway SA can invoke Nest, and forged user-info headers
+      are rejected without a valid Google backend token.
+- [ ] Verify backend audience/service-account configuration and explicit public
+      routes, including health, waitlist join, public résumé read, docs, and
+      preflight.
+- [ ] Exercise fresh Firebase sign-up/sign-in, résumé create/edit, sync, waitlist,
+      credits, and public résumé through Gateway; test AI/agentic separately until
+      Gateway/SSE support exists.
+- [ ] Prove claim changes, ban/revoke, outbox recovery, and cache isolation;
+      complete admin controls required for production support.
 
-### 2. NestJS Firebase authentication
+### Production
 
-- [x] Add Firebase Admin verifier, stable identity mapping, premium guard, and
-      provider-neutral principal; preserve `@Public()` and test bypasses.
-- [x] Select server provider independently; mismatches fail closed with 401.
-- [ ] Verify Gateway-forwarded identity before trusting
-      `X-Forwarded-Authorization`; direct local bearer auth is implemented.
-- [ ] Test malformed/expired/wrong-audience/revoked/banned/free/premium/admin
-      and cross-user cases without live Firebase. Fake-token mapping and
-      free/premium HTTP tests exist; full verifier/revocation coverage remains.
+- [ ] Obtain explicit deployment approval after staging proof and security review.
+- [ ] Confirm the six required Nest production values are present and the Auth
+      Emulator host is unset.
+- [ ] Confirm budget alerts, instance/pool caps, logs, alert routing, and paused
+      dry-run compaction. Alerts are not hard spend caps.
+- [ ] Use forward fixes or a compatible Firebase-only image for recovery. There
+      is no Better Auth runtime or provider rollback.
 
-### 3. Claims and account migration
+## Required Nest production environment
 
-Admin listing/detail, entitlements, bans, and credit grants are planned in
-`docs/nestjs/firebase-admin-user-management-plan.md`.
-
-- [x] Add Drizzle identity mapping, entitlement rows, and a versioned
-      transactional claim outbox with retry worker.
-- [x] Grant waitlist promotional premium and project compact claims; force
-      refresh after join/claim and test the fake-Firebase HTTP flow.
-- [ ] Add explicit existing-user linking/backfill; never auto-link by email.
-- [ ] Set/remove claims after admin role/ban/entitlement transitions and test
-      downgrade, revocation, expiry, and full drift reconciliation.
-- [ ] Choose provider re-link, temporary custom-token bridge, or password
-      import/reset for existing users; never bulk-import blindly.
-
-### 4. GCP Pulumi package
-
-- [x] Add `apps/gcp` with API, gateway, scheduler/job, IAM, secrets, registry,
-      and budget modules; mark AWS legacy only. Ordinary builds typecheck/test with
-      Pulumi mocks; never run preview/up from Turbo. Exclude `apps/gcp` from images.
-- [x] Reuse the Nest image for service/job. Use one region, `min=0`, bounded
-      instances/concurrency/pools, and no compaction retries; dry-run before weekly.
-- [ ] Generate gateway OpenAPI with Firebase issuer/JWKS/audience, method-level
-      security, public exceptions, backend IAM, CORS, timeouts, and size limits.
-      `apps/gcp` imports/augments Nest OpenAPI and starts with explicit public
-      method policy. AI is absent from Swagger and `@Public()` is not gateway
-      policy: add explicit route metadata and verify SSE. Add App Check verification
-      later in Nest.
-
-### 5. Staged cutover and rollback
-
-- [ ] Test emulator/local, then staging with supplied credentials.
-- [ ] Prove invalid tokens never reach Cloud Run, direct `run.app` is denied,
-      public routes work, and free tokens fail before costly entitlement work.
-- [ ] Canary the client flag; monitor 401/403/429/cold starts/DB connections.
-- [ ] Remove obsolete Better Auth routes/dependencies only after parity and
-      successful reconciliation/backfill.
-
-## Acceptance gates
-
-- Anonymous SSR HTML/state contains no protected data; APIs enforce auth
-  independently of route guards.
-- Gateway rejects absent/invalid/expired/wrong-project tokens before Cloud Run.
-- Nest rejects forged headers, wrong-provider tokens, cross-user access, missing
-  entitlements, and banned/revoked users according to the agreed SLA.
-- Upgrade/downgrade/ban flows refresh claims and recover from partial failures.
-- Public health, waitlist join, and public résumé routes retain explicit policy.
-- Budget alerts, instance/pool caps, and logs exist; alerts are not hard caps.
-
-## Inputs required before staging
-
-- Firebase project ID/web config, provider toggles and OAuth callbacks (see
-  [Firebase Auth setup (web)](web/firebase-auth-setup.md)).
-- GCP project, region, domain, and deployment service account/ADC setup.
-- Secret Manager names and least-privilege runtime/gateway/scheduler accounts.
-- Existing-user migration choice and entitlement/revocation freshness policy.
-- Cloud Run instance/concurrency, DB pool, and monthly budget limits.
+`FIREBASE_PROJECT_ID`, `GATEWAY_BACKEND_AUDIENCE`,
+`GATEWAY_SERVICE_ACCOUNT_EMAIL`, `POSTGRES_URL`, `SERVER_URL`, and `FRONTEND_URL`
+are required. `FIREBASE_AUTH_EMULATOR_HOST` is local-only. `BETTER_AUTH_*` values
+and routes no longer exist. See
+[Cloud Run staging](nestjs/cloud-run-staging.md) for the full runbook.
 
 ## Validation
 
@@ -252,6 +180,7 @@ pnpm exec vp fmt <changed-paths> --check
 pnpm check-types
 pnpm --filter web test
 pnpm --filter nest test
+pnpm --filter @repo/gcp test
 pnpm --filter web build
 pnpm --filter nest build
 ```

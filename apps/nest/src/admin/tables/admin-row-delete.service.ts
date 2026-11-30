@@ -42,11 +42,12 @@ export class AdminRowDeleteService {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ajr:event-log'))`);
       await this.projection.catchUp({ db: tx, requireDrained: true });
+      const metadata = this.metadata.forTransaction({ db: tx });
       const target =
         mode === "synced"
           ? await resolveSyncedTarget({
               db: tx,
-              metadata: this.metadata,
+              metadata,
               table: name,
               rowKey,
             })
@@ -60,6 +61,7 @@ export class AdminRowDeleteService {
         : [];
       if (target)
         await this.assertNoChildren({
+          metadata,
           table: name,
           rowKey,
           handled: dependentTables({ collectionId: target.collectionId }),
@@ -83,7 +85,7 @@ export class AdminRowDeleteService {
           });
         }
       }
-      const where = await this.metadata.rowKeyWhere({ table: name, rowKey });
+      const where = await metadata.rowKeyWhere({ table: name, rowKey });
       const result = await tx.execute(sql`delete from ${sql.identifier(name)} where ${where}`);
       if ((result.rowCount ?? 0) === 0)
         throw new NotFoundException(`Row no longer exists in ${name}`);
@@ -134,20 +136,22 @@ export class AdminRowDeleteService {
   }
 
   private async assertNoChildren({
+    metadata,
     table,
     rowKey,
     handled,
   }: {
+    metadata: AdminTableMetadataService;
     table: string;
     rowKey: string;
     handled: Set<string>;
   }) {
-    const row = await this.metadata.readRawRow({ table, rowKey });
-    for (const key of await this.metadata.referencingForeignKeys({ table })) {
+    const row = await metadata.readRawRow({ table, rowKey });
+    for (const key of await metadata.referencingForeignKeys({ table })) {
       if (handled.has(key.table) || SET_NULL_ON_DELETE.has(`${key.table}.${key.from}`)) continue;
       const value = row[key.to || "id"];
       if (value == null || value instanceof Uint8Array) continue;
-      const counted = await this.metadata.count({
+      const counted = await metadata.count({
         table: key.table,
         where: sql`${sql.identifier(key.from)} = ${value}`,
       });
