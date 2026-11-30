@@ -23,7 +23,7 @@ export function adminStatsControllerRead<ThrowOnError extends boolean = true>(
     apiClient<AdminStatsControllerReadResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/stats",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

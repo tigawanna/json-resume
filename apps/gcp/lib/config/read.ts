@@ -51,6 +51,15 @@ export function readHttpsUrl({ config, key }: { config: pulumi.Config; key: stri
   return url.toString().replace(/\/$/, "");
 }
 
+export function readHttpUrl({ config, key }: { config: pulumi.Config; key: string }) {
+  const value = readString({ config, key });
+  const url = new URL(value);
+  if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password) {
+    throw new Error(`gcp:${key} must be an HTTP(S) URL without credentials`);
+  }
+  return url.toString().replace(/\/$/, "");
+}
+
 export function readPathPrefix({ config, key }: { config: pulumi.Config; key: string }) {
   const value = readOptionalString({ config, key });
   if (!value) return undefined;

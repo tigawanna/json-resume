@@ -22,7 +22,7 @@ export function adminLibraryControllerCompact<ThrowOnError extends boolean = tru
     apiClient<AdminLibraryControllerCompactResponses, ThrowOnError>({
       method: "POST",
       url: "/admin/library/compact",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

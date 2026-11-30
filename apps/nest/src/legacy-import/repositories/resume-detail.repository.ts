@@ -1,15 +1,12 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { resume } from '@repo/db/postgres/schema/resume/resume';
-import {
-  assembleResumeDetail,
-  resumeLayoutOf,
-} from '@repo/isomorphic/resume/assemble-detail';
-import { and, eq } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import { resumeColumns } from './resume-detail/columns.js';
-import { loadLibraryRows } from './resume-detail/library-rows.js';
-import { loadRelationRows } from './resume-detail/relation-rows.js';
-import { toResumeSnapshot } from './resume-detail/snapshot.js';
+import { Inject, Injectable } from "@nestjs/common";
+import { resume } from "@repo/db/postgres/schema/resume/resume";
+import { assembleResumeDetail, resumeLayoutOf } from "@repo/isomorphic/resume/assemble-detail";
+import { and, eq } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import { resumeColumns } from "./resume-detail/columns.js";
+import { loadLibraryRows } from "./resume-detail/library-rows.js";
+import { loadRelationRows } from "./resume-detail/relation-rows.js";
+import { toResumeSnapshot } from "./resume-detail/snapshot.js";
 
 @Injectable()
 export class LegacyResumeDetailRepository {

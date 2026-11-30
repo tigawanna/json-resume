@@ -5,7 +5,7 @@ export function toPayload({ row }: { row: Row }): Row {
   return Object.fromEntries(
     Object.entries(row).map(([key, value]) => {
       let payloadValue = value;
-      if (key === 'embedding') payloadValue = null;
+      if (key === "embedding") payloadValue = null;
       else if (value instanceof Date) payloadValue = value.getTime();
       return [key, payloadValue];
     }),

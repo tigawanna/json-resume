@@ -26,7 +26,7 @@ export function legacyImportLibraryControllerListCertifications<
     apiClient<LegacyImportLibraryControllerListCertificationsResponses, ThrowOnError>({
       method: "GET",
       url: "/legacy-import/certifications",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

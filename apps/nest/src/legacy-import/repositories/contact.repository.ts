@@ -1,30 +1,22 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { resumeContact } from '@repo/db/postgres/schema/resume/resume-contact';
-import { and, asc, desc, eq } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import type { LegacyImportListQueryDto } from '../dto/query.dto.js';
-import { pageRows, searchCondition } from '../queries/common.js';
-import { newestByKey } from '../queries/group-rows.js';
+import { Inject, Injectable } from "@nestjs/common";
+import { resumeContact } from "@repo/db/postgres/schema/resume/resume-contact";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import type { LegacyImportListQueryDto } from "../dto/query.dto.js";
+import { pageRows, searchCondition } from "../queries/common.js";
+import { newestByKey } from "../queries/group-rows.js";
 
 function contactIdentity(row: { type: string; value: string; label: string }) {
-  return [
-    row.type.trim().toLowerCase(),
-    row.value.trim().toLowerCase(),
-    row.label.trim(),
-  ].join('\u001f');
+  return [row.type.trim().toLowerCase(), row.value.trim().toLowerCase(), row.label.trim()].join(
+    "\u001f",
+  );
 }
 
 @Injectable()
 export class LegacyContactRepository {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async list({
-    userId,
-    query,
-  }: {
-    userId: string;
-    query: LegacyImportListQueryDto;
-  }) {
+  async list({ userId, query }: { userId: string; query: LegacyImportListQueryDto }) {
     const rows = await this.db
       .select({
         id: resumeContact.id,
@@ -41,26 +33,16 @@ export class LegacyContactRepository {
           eq(resumeContact.userId, userId),
           searchCondition({
             keyword: query.keyword,
-            columns: [
-              resumeContact.type,
-              resumeContact.value,
-              resumeContact.label,
-            ],
+            columns: [resumeContact.type, resumeContact.value, resumeContact.label],
           }),
         ),
       )
-      .orderBy(
-        query.direction === 'before'
-          ? desc(resumeContact.id)
-          : asc(resumeContact.id),
-      );
+      .orderBy(query.direction === "before" ? desc(resumeContact.id) : asc(resumeContact.id));
 
     const grouped = newestByKey({ rows, key: contactIdentity });
     const cursor = query.cursor;
     const filtered = cursor
-      ? grouped.filter((row) =>
-          query.direction === 'before' ? row.id < cursor : row.id > cursor,
-        )
+      ? grouped.filter((row) => (query.direction === "before" ? row.id < cursor : row.id > cursor))
       : grouped;
 
     return pageRows({

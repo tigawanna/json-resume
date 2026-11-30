@@ -23,7 +23,7 @@ export function adminTablesControllerPreviewTruncate<ThrowOnError extends boolea
     apiClient<AdminTablesControllerPreviewTruncateResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/tables/{table}/truncate",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

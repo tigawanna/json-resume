@@ -1,5 +1,5 @@
-import { createZodDto } from 'nestjs-zod';
-import { z } from 'zod';
+import { createZodDto } from "nestjs-zod";
+import { z } from "zod";
 
 export const githubRepoSchema = z.object({
   id: z.number(),
@@ -22,16 +22,16 @@ export const githubRepoSchema = z.object({
 export type GithubRepo = z.infer<typeof githubRepoSchema>;
 
 const githubSearchQuery = z.object({
-  query: z.string().trim().max(500).default(''),
-  language: z.string().trim().max(100).default(''),
-  topic: z.string().trim().max(100).default(''),
+  query: z.string().trim().max(500).default(""),
+  language: z.string().trim().max(100).default(""),
+  topic: z.string().trim().max(100).default(""),
   minStars: z.coerce.number().int().nonnegative().optional(),
-  fork: z.enum(['source', 'all', 'fork']).default('source'),
-  archived: z.enum(['any', 'active', 'archived']).default('active'),
+  fork: z.enum(["source", "all", "fork"]).default("source"),
+  archived: z.enum(["any", "active", "archived"]).default("active"),
   sort: z
-    .enum(['updated', 'stars', 'forks', 'help-wanted-issues', 'best-match'])
-    .default('updated'),
-  order: z.enum(['desc', 'asc']).default('desc'),
+    .enum(["updated", "stars", "forks", "help-wanted-issues", "best-match"])
+    .default("updated"),
+  order: z.enum(["desc", "asc"]).default("desc"),
 });
 
 export type GithubSearchParams = z.infer<typeof githubSearchQuery>;
@@ -49,6 +49,4 @@ const githubSearchResponse = githubReposResponse.extend({
   totalCount: z.number(),
   incompleteResults: z.boolean(),
 });
-export class GithubSearchResponseDto extends createZodDto(
-  githubSearchResponse,
-) {}
+export class GithubSearchResponseDto extends createZodDto(githubSearchResponse) {}

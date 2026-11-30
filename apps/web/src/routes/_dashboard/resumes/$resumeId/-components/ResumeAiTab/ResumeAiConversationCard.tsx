@@ -77,7 +77,8 @@ export function ResumeAiConversationCard({
           ) : null}
           <div
             className="flex w-full max-w-3xl flex-col items-center gap-2 text-center"
-            data-test="resume-ai-intro">
+            data-test="resume-ai-intro"
+          >
             <h2 className="text-3xl font-semibold tracking-tight">
               How can I help with your resume?
             </h2>
@@ -88,7 +89,8 @@ export function ResumeAiConversationCard({
           </div>
           <div
             className="flex w-full max-w-3xl flex-wrap justify-center gap-2"
-            data-test="resume-ai-suggestions">
+            data-test="resume-ai-suggestions"
+          >
             {DIRECTIVES.map((directive) => (
               <button
                 key={directive.command}
@@ -96,7 +98,8 @@ export function ResumeAiConversationCard({
                 disabled={!isReady}
                 onClick={() => attachDirective(directive.command)}
                 className="rounded-full border border-border bg-base-200/50 px-4 py-1.5 text-xs text-base-content/70 transition-colors hover:bg-base-200 hover:text-base-content disabled:pointer-events-none disabled:opacity-50"
-                data-test={`resume-ai-directive-${directive.command.slice(1)}`}>
+                data-test={`resume-ai-directive-${directive.command.slice(1)}`}
+              >
                 {directive.command} · {directive.label}
               </button>
             ))}
@@ -112,7 +115,8 @@ export function ResumeAiConversationCard({
       <div
         ref={scrollRef}
         className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1 pr-3 pb-2"
-        data-test="resume-ai-messages">
+        data-test="resume-ai-messages"
+      >
         {answeredBrief ? <PlacementBriefCard text={answeredBrief} /> : null}
         {isEmpty && historyPending ? (
           <ConversationSkeleton />
@@ -124,7 +128,8 @@ export function ResumeAiConversationCard({
               inProgressUserMessageId,
               onEdit: onEditPastPrompt,
               onResend: onResendPastPrompt,
-            }}>
+            }}
+          >
             <ResumeAiChatUI.Provider chat={chat}>
               <ResumeAiVirtualMessages
                 scrollRef={scrollRef}

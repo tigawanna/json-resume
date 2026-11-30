@@ -23,7 +23,7 @@ export function adminEventLogControllerEmpty<ThrowOnError extends boolean = true
     apiClient<AdminEventLogControllerEmptyResponses, ThrowOnError>({
       method: "POST",
       url: "/admin/event-log/empty",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

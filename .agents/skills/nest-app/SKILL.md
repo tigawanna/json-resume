@@ -36,11 +36,14 @@ export class WaitlistEntryDto extends createZodDto(waitlistEntryZod.select) {}
 
 ## Authentication and authorization
 
-The Better Auth behavior below is the current runtime. Firebase bearer auth and
-custom-claim work must follow `docs/firebase-auth-gcp-migration.md`; do not add a
-new Better Auth controller or cookie-based product surface.
+Firebase bearer identity is the only product auth runtime. Direct/local requests
+send a Firebase ID token in `Authorization`; Gateway requests carry a verified
+Google backend token plus `X-Apigateway-Api-Userinfo`. Follow
+`docs/firebase-auth-gcp-migration.md`; do not add Better Auth controllers,
+cookies, or a provider fallback.
 
-Better Auth via `@thallesp/nestjs-better-auth` (`src/auth/authentication.module.ts`). The library guard is disabled; `AppAuthGuard` (`src/auth/helpers/app-auth.guard.ts`) is the global `APP_GUARD`. Every route is **authenticated by default**.
+`AppAuthGuard` (`src/auth/helpers/app-auth.guard.ts`) is the global `APP_GUARD`.
+Every route is **authenticated by default**.
 
 Guard order: resolve user → `@Public()` passes (user still attached if present) → no user 401 → `banned` 403 → `@Roles` mismatch 403.
 
@@ -69,4 +72,4 @@ Tune per feature with a constant in `<feature>.constants.ts`; never add another 
 @Controller("waitlist")
 ```
 
-Class `@Throttle` covers all handlers, method `@Throttle` overrides one, `@SkipThrottle()` opts out. `/api/auth/*` and `/api/docs` are not Nest handlers and are not counted. E2e uses `createTestApp({ throttle: true })` only when asserting 429.
+Class `@Throttle` covers all handlers, method `@Throttle` overrides one, `@SkipThrottle()` opts out. `/api/docs` is not a Nest handler and is not counted. E2e uses `createTestApp({ throttle: true })` only when asserting 429.

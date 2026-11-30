@@ -12,12 +12,14 @@ const envSchema = z.object({
   VITE_SENTRY_DSN: z.url().optional(),
   /** Legacy projected read models and maintenance actions. Off for event-log-only launch. */
   VITE_SYNC_PROJECTION_ENABLED: z.enum(["true", "false"]).default("false"),
-  /** Master switch for résumé credits, mirrored client-side. */
-  VITE_CREDITS_ENABLED: z.enum(["true"]).optional(),
+  /** Master switch for résumé credits, mirrored client-side. Explicit false disables it. */
+  VITE_CREDITS_ENABLED: z.enum(["true", "false"]).optional(),
   /** Desktop builds keep local, un-metered use. */
   VITE_DESKTOP: z.enum(["true"]).optional(),
   /** `host:port` of a local Firebase Auth emulator. Unset uses the live service. */
   VITE_FIREBASE_AUTH_EMULATOR_HOST: z.string().trim().min(1).optional(),
+  /** Optional project ID override for local Firebase Auth emulators. */
+  VITE_FIREBASE_PROJECT_ID: z.string().trim().min(1).optional(),
   /** Firebase Analytics runs in production; set "true" to opt in locally. */
   VITE_FIREBASE_ANALYTICS_ENABLED: z
     .enum(["true", "false"])
@@ -34,6 +36,7 @@ const raw = {
   VITE_CREDITS_ENABLED: import.meta.env.VITE_CREDITS_ENABLED,
   VITE_DESKTOP: import.meta.env.VITE_DESKTOP,
   VITE_FIREBASE_AUTH_EMULATOR_HOST: import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_HOST,
+  VITE_FIREBASE_PROJECT_ID: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   VITE_FIREBASE_ANALYTICS_ENABLED: import.meta.env.VITE_FIREBASE_ANALYTICS_ENABLED,
 };
 

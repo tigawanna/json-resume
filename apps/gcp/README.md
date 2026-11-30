@@ -4,18 +4,19 @@ Pulumi TypeScript for the Firebase/API Gateway/Cloud Run target topology. This
 package is implemented and tested with Pulumi runtime mocks; no GCP deployment,
 scheduler execution, or production migration has been run.
 
-> **Firebase cutover is not ready yet.** API Gateway can validate Firebase ID
-> tokens and `apps/nest` now has direct bearer verification, identity mapping,
-> premium guards, and claim projection. Gateway-forwarded identity verification,
-> revocation policy, existing-user linking, and staging proof remain pending.
-> Gateway validation is not a replacement for Nest authorization.
+> **Firebase cutover is implemented but not production-ready.** API Gateway
+> validates Firebase ID tokens, and Nest verifies Google backend identity before
+> trusting forwarded claims. Revocation policy, real staging proof, and final
+> production inputs remain pending. Gateway validation is not a replacement for
+> Nest authorization.
 
 ## Managed resources
 
 - Required Google Cloud APIs, Artifact Registry, and separate runtime identities
   for Nest, compaction, Scheduler, Gateway, Pub/Sub push, and the spend guard.
 - IAM-private Cloud Run v2 Nest service (`min=0`, bounded instances/concurrency/pool).
-  Only the Gateway service account receives `roles/run.invoker`. Network ingress
+  Its custom audience matches the Gateway backend `jwtAudience`. Only the Gateway
+  service account receives `roles/run.invoker`. Network ingress
   is `all` because API Gateway cannot reach internal-only Cloud Run; direct
   `run.app` requests still require the Gateway identity.
 - The frontend is external to this package. It is not built with
@@ -61,8 +62,8 @@ managed here; `gcp:frontendUrl` is used only for Nest CORS/trusted origins.
   grant the Cloud Billing service agent Pub/Sub Publisher on the budget topic.
 - Firebase Authentication configured in `gcp:firebaseProjectId`.
 - Reachable Postgres and committed migrations applied from the control plane.
-- Existing Secret Manager secrets for Postgres and the transitional Better Auth
-  secret. Configure both names or neither for the optional GitHub and Observe pairs.
+- An existing Secret Manager secret for Postgres. Configure both names or neither
+  for the optional GitHub and Observe pairs.
 - Immutable Nest/guard image digests in Artifact Registry.
 
 The CLI, local backend, and `dev` stack are initialized. ADC is available, but
@@ -81,19 +82,51 @@ pnpm gcp:pulumi stack init dev
 
 ### Floci emulator profile
 
-A separate `emulator` stack targets the local Floci GCP emulator at
-`http://localhost:4588`:
+The local smoke topology keeps the external identities separate:
+
+- Firebase Auth project: `mkulima-mdogo-92c1b` (official Auth Emulator on `:9099`).
+- GCP resource project in Floci: `cravfted`.
+- Postgres: a local database reached from the Cloud Run container through a host
+  TCP proxy. Floci injects `host.docker.internal` into workload containers.
+
+Start the emulators and build the image:
 
 ```bash
 floci gcp start --pull always
-pnpm gcp:pulumi preview --stack emulator --non-interactive
+firebase emulators:start --only auth --project mkulima-mdogo-92c1b
+docker build -f apps/nest/Dockerfile -t ajr-nest:local .
 ```
 
-That stack sets `gcp:emulatorEndpoint`, points the Pulumi Google provider at
-Floci's Cloud Run, Scheduler, Pub/Sub, IAM, Secret Manager, Resource Manager,
-Service Usage, and billing endpoints, and deliberately skips API Gateway and
-Artifact Registry, which Floci does not expose. Use the real `dev` stack for a
-full-fidelity plan.
+Seed Floci Secret Manager with the local `POSTGRES_URL`, then deploy only Nest
+through Floci's Cloud Run v2 REST API:
+
+```bash
+pnpm --filter @repo/gcp emulator:deploy:nest
+```
+
+The script reads the local Postgres secret, uses literal container env values
+because Floci Cloud Run does not support `env.valueSource`, and defaults to
+service `projects/cravfted/locations/us-central1/services/ajr-nest-emulator`.
+Override `FLOCI_GCP_PROJECT`, `FLOCI_NEST_SERVICE_ID`, `FLOCI_FRONTEND_URL`,
+`FLOCI_FIREBASE_AUTH_EMULATOR_HOST`, or `FLOCI_NEST_IMAGE` when needed. Floci
+does not expose the Cloud Run custom-audience field; the local path uses direct
+Firebase bearer auth. Pulumi mock tests assert the fixed audience, and staging
+must verify Cloud Run accepts it with the Gateway service-account token.
+
+For browser smoke testing, run web with:
+
+```ini
+VITE_NEST_API_URL=http://localhost:4588/run/v2/projects/cravfted/locations/us-central1/services/ajr-nest-emulator
+VITE_FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099
+VITE_FIREBASE_PROJECT_ID=mkulima-mdogo-92c1b
+VITE_CREDITS_ENABLED=true
+```
+
+`pnpm gcp:pulumi preview --stack emulator --non-interactive` remains useful for
+infrastructure planning. The current Pulumi Google provider still calls live
+IAM/Service Usage endpoints for some resources, and Floci rejects secret env
+references, so the Nest-only REST script is the reliable runtime smoke path.
+Use the real `dev` stack for a full-fidelity cloud plan.
 
 Export the running Nest document, then deploy with the `/api` server base path
 made explicit:
@@ -105,11 +138,10 @@ curl -fsS "$NEST_OPENAPI_URL/api/docs-json" > apps/gcp/gateway.openapi.yaml
 ```
 
 `lib/api-gateway/openapi.ts` prefixes Nest paths, adds health/docs/preflight
-operations, replaces cookie security with Firebase security, and routes every
-operation through the private IAM-authenticated Nest backend. In Firebase mode it
-removes Better Auth `/api/auth/*` routes; non-production `/api/test-users` is
-always removed. AI/agentic routes are absent from the main Nest document and are
-not exposed by this Gateway.
+operations, emits Firebase security, and routes every operation through the
+private IAM-authenticated Nest backend. Better Auth routes no longer exist.
+AI/agentic routes are absent from the main Nest document and are not exposed by
+this Gateway.
 
 Review `lib/api-gateway/policy.ts` whenever public endpoints change. Public policy
 is method-specific: `GET /api/public-resumes/{id}` is anonymous, while `PATCH` on
@@ -117,18 +149,21 @@ the same path still requires Firebase. CORS preflight is forwarded to Nest, whic
 reflects the configured trusted origin and requested headers.
 
 Backend authentication replaces `Authorization` with a Google identity token and
-moves the client token to `X-Forwarded-Authorization`. Nest must verify the Google
-identity before trusting that forwarded header (or verified user-info payload);
-client-supplied identity headers are never authority. Direct `run.app` access is
-blocked by IAM, not by trusting header names.
+sends the validated Firebase claims in `X-Apigateway-Api-Userinfo` as base64url
+JSON. Nest verifies the Google token against `GATEWAY_BACKEND_AUDIENCE` and
+`GATEWAY_SERVICE_ACCOUNT_EMAIL` before parsing that user-info payload. Direct
+local requests instead send the Firebase ID token in `Authorization`. Public Nest
+routes ignore forwarded identity and accept only direct Firebase bearer auth.
+Direct `run.app` access is blocked by IAM, not by trusting header names.
 
 ## Gateway auth, premium, and rate limits
 
 The generated OpenAPI is default-deny: every operation requires Firebase unless
 `PUBLIC_OPERATIONS` explicitly exempts that method. API Gateway validates the
 Firebase signature, issuer, audience, and expiry. It does **not** evaluate custom
-claims such as `entitlements: ["premium"]`; Nest must verify the bearer token and
-enforce premium, waitlist, ban, and admin policy before doing costly work.
+claims such as `entitlements: ["premium"]`; Nest verifies the gateway identity,
+maps the Firebase subject, and enforces premium, waitlist, ban, and admin policy
+before doing costly work.
 
 For an aggressive premium limit such as five requests per hour, use Nest's
 shared Postgres throttler on the expensive premium handlers, for example

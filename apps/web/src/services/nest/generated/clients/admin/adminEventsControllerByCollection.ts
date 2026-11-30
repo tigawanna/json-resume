@@ -22,7 +22,7 @@ export function adminEventsControllerByCollection<ThrowOnError extends boolean =
     apiClient<AdminEventsControllerByCollectionResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/events/collections",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

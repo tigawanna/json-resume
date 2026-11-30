@@ -1,4 +1,5 @@
 import {
+  claimWaitlistMutationOptions,
   joinWaitlistMutationOptions,
   type WaitlistSource,
 } from "@/data-access-layer/waitlist/waitlist-query-options";
@@ -35,6 +36,7 @@ export function WaitlistJoinForm({ source }: { source: WaitlistSource }) {
   const [joined, setJoined] = useState(false);
   const websiteRef = useRef<HTMLInputElement>(null);
   const auth = useAuth();
+  const claimMutation = useMutation(claimWaitlistMutationOptions);
 
   const joinMutation = useMutation({
     ...joinWaitlistMutationOptions,
@@ -42,6 +44,7 @@ export function WaitlistJoinForm({ source }: { source: WaitlistSource }) {
       setJoined(true);
       if (auth.status !== "authenticated" || !auth.user) return;
       try {
+        await claimMutation.mutateAsync();
         await authService.refreshClaims();
       } catch (error: unknown) {
         toast.error("Joined, but premium access could not be refreshed", {

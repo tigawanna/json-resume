@@ -1,27 +1,21 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { resumeSkillGroup } from '@repo/db/postgres/schema/resume/resume-skill';
-import { and, asc, desc, eq } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import type { LegacyImportListQueryDto } from '../dto/query.dto.js';
+import { Inject, Injectable } from "@nestjs/common";
+import { resumeSkillGroup } from "@repo/db/postgres/schema/resume/resume-skill";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import type { LegacyImportListQueryDto } from "../dto/query.dto.js";
 import {
   DEFAULT_PAGE_SIZE,
   idCursorCondition,
   pageRows,
   searchCondition,
-} from '../queries/common.js';
-import { skillNamesByGroup } from '../queries/skill-groups.js';
+} from "../queries/common.js";
+import { skillNamesByGroup } from "../queries/skill-groups.js";
 
 @Injectable()
 export class LegacySkillGroupRepository {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async list({
-    userId,
-    query,
-  }: {
-    userId: string;
-    query: LegacyImportListQueryDto;
-  }) {
+  async list({ userId, query }: { userId: string; query: LegacyImportListQueryDto }) {
     const [groups, namesByGroup] = await Promise.all([
       this.db
         .select({
@@ -47,9 +41,7 @@ export class LegacySkillGroupRepository {
           ),
         )
         .orderBy(
-          query.direction === 'before'
-            ? desc(resumeSkillGroup.id)
-            : asc(resumeSkillGroup.id),
+          query.direction === "before" ? desc(resumeSkillGroup.id) : asc(resumeSkillGroup.id),
         )
         .limit(DEFAULT_PAGE_SIZE + 1),
       skillNamesByGroup({ db: this.db, userId }),

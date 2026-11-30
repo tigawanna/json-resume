@@ -1,9 +1,6 @@
-import { ORPCError, os } from '@orpc/server';
-import type {
-  AgenticCurrentContext,
-  AgenticInitialContext,
-} from './agentic-context.js';
-import type { ApiKeyPermissionCheck } from './agentic-auth.service.js';
+import { ORPCError, os } from "@orpc/server";
+import type { AgenticCurrentContext, AgenticInitialContext } from "./agentic-context.js";
+import type { ApiKeyPermissionCheck } from "./agentic-auth.service.js";
 
 const agenticBase = os
   .$config({
@@ -18,7 +15,7 @@ export function createAgenticProcedure(permissions: ApiKeyPermissionCheck) {
       headers: context.headers,
       permissions,
     });
-    if (!auth) throw new ORPCError('UNAUTHORIZED', { message: 'Unauthorized' });
+    if (!auth) throw new ORPCError("UNAUTHORIZED", { message: "Unauthorized" });
     return next({
       context: {
         headers: context.headers,
@@ -29,5 +26,5 @@ export function createAgenticProcedure(permissions: ApiKeyPermissionCheck) {
 }
 
 export const resumeReadProcedure = createAgenticProcedure({
-  resumes: ['read'],
+  resumes: ["read"],
 });

@@ -23,7 +23,7 @@ export function syncControllerCompact<ThrowOnError extends boolean = true>(
     apiClient<SyncControllerCompactResponses, ThrowOnError>({
       method: "POST",
       url: "/sync/compact",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

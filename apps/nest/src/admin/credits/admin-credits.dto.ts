@@ -1,6 +1,6 @@
-import { creditLedgerZod, creditWalletZod, userZod } from '@repo/db/postgres/zod';
-import { createZodDto } from 'nestjs-zod';
-import { z } from 'zod';
+import { creditLedgerZod, creditWalletZod, userZod } from "@repo/db/postgres/zod";
+import { createZodDto } from "nestjs-zod";
+import { z } from "zod";
 
 const userIdParam = z.object({ userId: z.string().min(1).max(64) });
 export class CreditsUserIdParamDto extends createZodDto(userIdParam) {}
@@ -15,7 +15,7 @@ const adjustCredits = z.object({
   amount: z
     .number()
     .int()
-    .refine((value) => value !== 0, 'Amount must not be zero'),
+    .refine((value) => value !== 0, "Amount must not be zero"),
   reason: z.string().trim().min(1).max(500),
   idempotencyKey: z.string().trim().min(1).max(200),
 });
@@ -30,8 +30,11 @@ export class AdminGrantDto extends createZodDto(
 
 export class AdminAdjustDto extends createZodDto(
   z.object({
-    bucket: z.enum(['monthly', 'bonus']),
-    amount: z.number().int().refine((value) => value !== 0, 'Amount must not be zero'),
+    bucket: z.enum(["monthly", "bonus"]),
+    amount: z
+      .number()
+      .int()
+      .refine((value) => value !== 0, "Amount must not be zero"),
     reason: z.string().trim().min(1).max(500),
   }),
 ) {}

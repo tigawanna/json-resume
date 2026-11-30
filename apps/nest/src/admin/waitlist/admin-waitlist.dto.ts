@@ -1,12 +1,10 @@
-import { waitlistEntryZod } from '@repo/db/postgres/zod';
-import { createZodDto } from 'nestjs-zod';
-import { z } from 'zod';
+import { waitlistEntryZod } from "@repo/db/postgres/zod";
+import { createZodDto } from "nestjs-zod";
+import { z } from "zod";
 
-const addWaitlistEntry = waitlistEntryZod.insert
-  .pick({ name: true, notes: true })
-  .extend({
-    email: z.string().trim().toLowerCase().pipe(z.email().max(320)),
-  });
+const addWaitlistEntry = waitlistEntryZod.insert.pick({ name: true, notes: true }).extend({
+  email: z.string().trim().toLowerCase().pipe(z.email().max(320)),
+});
 export class AddWaitlistEntryDto extends createZodDto(addWaitlistEntry) {}
 
 const waitlistIdParam = z.object({ id: z.uuid() });
@@ -18,8 +16,8 @@ export class WaitlistEntryIdParamDto extends createZodDto(waitlistEntryIdParam) 
 export class WaitlistListQueryDto extends createZodDto(
   z.object({
     q: z.string().trim().max(200).optional(),
-    status: z.enum(['joined', 'removed']).optional(),
-    hasAccount: z.enum(['true', 'false']).optional(),
+    status: z.enum(["joined", "removed"]).optional(),
+    hasAccount: z.enum(["true", "false"]).optional(),
     page: z.coerce.number().int().min(1).default(1),
     perPage: z.coerce.number().int().min(1).max(100).default(20),
   }),
@@ -73,7 +71,7 @@ export class WaitlistStatsDto extends createZodDto(
 
 export class UpdateWaitlistEntryDto extends createZodDto(
   z.object({
-    status: z.enum(['joined', 'removed']).optional(),
+    status: z.enum(["joined", "removed"]).optional(),
     userId: z.string().min(1).nullable().optional(),
     notes: z.string().max(2000).nullable().optional(),
   }),

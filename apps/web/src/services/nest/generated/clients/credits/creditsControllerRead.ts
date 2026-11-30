@@ -23,7 +23,7 @@ export function creditsControllerRead<ThrowOnError extends boolean = true>(
     apiClient<CreditsControllerReadResponses, ThrowOnError>({
       method: "GET",
       url: "/credits",
-      security: [securitySchemes.bearer, securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

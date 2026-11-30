@@ -23,7 +23,7 @@ export function adminTablesControllerReadRow<ThrowOnError extends boolean = true
     apiClient<AdminTablesControllerReadRowResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/tables/{table}/rows/{rowKey}",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

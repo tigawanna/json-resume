@@ -1,54 +1,46 @@
-import { ConsoleLogger, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { NestFactory } from '@nestjs/core';
-import type { NestNodeApplication } from '@nestjs/platform-node';
-import { AppModule, ObserveInstrument } from './app.module.js';
-import { configureApp } from './bootstrap/configure-app.js';
-import {
-  createHttpAdapter,
-  nestHttpOptions,
-} from './bootstrap/http-adapter.js';
-import { drainAndClose } from './bootstrap/shutdown.js';
-import type { AppEnv } from './config/env.schema.js';
-import { ReadinessService } from './health/readiness.service.js';
+import { ConsoleLogger, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { NestFactory } from "@nestjs/core";
+import type { NestNodeApplication } from "@nestjs/platform-node";
+import { AppModule, ObserveInstrument } from "./app.module.js";
+import { configureApp } from "./bootstrap/configure-app.js";
+import { createHttpAdapter, nestHttpOptions } from "./bootstrap/http-adapter.js";
+import { drainAndClose } from "./bootstrap/shutdown.js";
+import type { AppEnv } from "./config/env.schema.js";
+import { ReadinessService } from "./health/readiness.service.js";
 
 const logger = new ConsoleLogger({
   json: true,
-  logLevels: ['log', 'warn', 'error', 'fatal'],
+  logLevels: ["log", "warn", "error", "fatal"],
   redact: [
-    'password',
-    'authorization',
-    'cookie',
-    'set-cookie',
-    'secret',
-    'token',
-    'apiKey',
-    'api_key',
-    'api-key',
-    'clientSecret',
-    'accessToken',
-    'refreshToken',
-    'sessionToken',
-    'connectionString',
-    'x-admin',
-    'ADMIN_BYPASS_SECRET',
-    'BETTER_AUTH_SECRET',
-    'GITHUB_CLIENT_SECRET',
-    'OBSERVE_APP_SECRET',
-    'POSTGRES_URL',
+    "password",
+    "authorization",
+    "cookie",
+    "set-cookie",
+    "secret",
+    "token",
+    "apiKey",
+    "api_key",
+    "api-key",
+    "clientSecret",
+    "accessToken",
+    "refreshToken",
+    "sessionToken",
+    "connectionString",
+    "x-admin",
+    "ADMIN_BYPASS_SECRET",
+    "GITHUB_CLIENT_SECRET",
+    "OBSERVE_APP_SECRET",
+    "POSTGRES_URL",
   ],
 });
 
 async function bootstrap({ logger }: { logger: ConsoleLogger }) {
-  const app = await NestFactory.create<NestNodeApplication>(
-    AppModule,
-    createHttpAdapter(),
-    {
-      instrument: ObserveInstrument,
-      logger,
-      ...nestHttpOptions,
-    },
-  );
+  const app = await NestFactory.create<NestNodeApplication>(AppModule, createHttpAdapter(), {
+    instrument: ObserveInstrument,
+    logger,
+    ...nestHttpOptions,
+  });
   await configureApp({ app });
   const readiness = app.get(ReadinessService);
 
@@ -65,7 +57,7 @@ async function bootstrap({ logger }: { logger: ConsoleLogger }) {
       markShuttingDown: () => readiness.markShuttingDown(),
       close: () => app.close(),
     });
-    const bootstrapLogger = new Logger('Bootstrap');
+    const bootstrapLogger = new Logger("Bootstrap");
     const forceExit = setTimeout(() => {
       bootstrapLogger.error(`${signal} shutdown timed out`);
       process.exit(1);
@@ -78,26 +70,26 @@ async function bootstrap({ logger }: { logger: ConsoleLogger }) {
       process.exitCode = 0;
     } catch (error: unknown) {
       clearTimeout(forceExit);
-      bootstrapLogger.error('Shutdown failed', { error });
+      bootstrapLogger.error("Shutdown failed", { error });
       process.exit(1);
     }
   };
-  process.once('SIGTERM', () => void shutdown({ signal: 'SIGTERM' }));
-  process.once('SIGINT', () => void shutdown({ signal: 'SIGINT' }));
+  process.once("SIGTERM", () => void shutdown({ signal: "SIGTERM" }));
+  process.once("SIGINT", () => void shutdown({ signal: "SIGINT" }));
 
   const config = app.get(ConfigService<AppEnv, true>);
   if (
-    config.get('NODE_ENV', { infer: true }) === 'production' &&
-    config.get('CREDITS_ENABLED', { infer: true }) !== 'true'
+    config.get("NODE_ENV", { infer: true }) === "production" &&
+    config.get("CREDITS_ENABLED", { infer: true }) !== "true"
   )
-    new Logger('Bootstrap').warn(
+    new Logger("Bootstrap").warn(
       'CREDITS_ENABLED is not "true": resume charges are disabled in production',
     );
 
-  await app.listen(config.get('PORT', { infer: true }));
+  await app.listen(config.get("PORT", { infer: true }));
 }
 
 await bootstrap({ logger }).catch((error: unknown) => {
-  logger.error('Application failed to start', { error });
+  logger.error("Application failed to start", { error });
   process.exitCode = 1;
 });

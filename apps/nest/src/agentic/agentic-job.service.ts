@@ -1,12 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { job } from '@repo/db/postgres/schema/job-schema';
-import { resume } from '@repo/db/postgres/schema/resume';
-import {
-  jobDetailView,
-  jobRowView,
-  linkedResumesByJob,
-} from '@repo/isomorphic/agentic/job-view';
-import { nextOffset, searchTerms } from '@repo/isomorphic/agentic/search-page';
+import { Inject, Injectable } from "@nestjs/common";
+import { job } from "@repo/db/postgres/schema/job-schema";
+import { resume } from "@repo/db/postgres/schema/resume";
+import { jobDetailView, jobRowView, linkedResumesByJob } from "@repo/isomorphic/agentic/job-view";
+import { nextOffset, searchTerms } from "@repo/isomorphic/agentic/search-page";
 import {
   getJobToolInputSchema,
   listJobsToolInputSchema,
@@ -14,19 +10,10 @@ import {
   type GetJobToolOutput,
   type ListJobsToolInput,
   type ListJobsToolOutput,
-} from '@repo/isomorphic/agentic/tool-schemas/resume/job';
-import {
-  and,
-  count,
-  desc,
-  eq,
-  ilike,
-  inArray,
-  or,
-  type SQL,
-} from 'drizzle-orm';
-import { ORPCError } from '@orpc/server';
-import { DRIZZLE, type DrizzleDB } from '../database/database.module.js';
+} from "@repo/isomorphic/agentic/tool-schemas/resume/job";
+import { and, count, desc, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
+import { ORPCError } from "@orpc/server";
+import { DRIZZLE, type DrizzleDB } from "../database/database.module.js";
 
 @Injectable()
 export class AgenticJobService {
@@ -90,7 +77,7 @@ export class AgenticJobService {
       .select()
       .from(job)
       .where(and(eq(job.id, jobId), eq(job.userId, userId)));
-    if (!row) throw new ORPCError('NOT_FOUND', { message: 'Job not found' });
+    if (!row) throw new ORPCError("NOT_FOUND", { message: "Job not found" });
     const links = await this.linkedResumeIds({ userId, jobIds: [row.id] });
     return { job: jobDetailView(row, links.get(row.id) ?? []) };
   }
@@ -106,13 +93,13 @@ export class AgenticJobService {
     jobText?: string;
     resumeId?: string;
   }) {
-    if (jobText) return { id: null, title: '', description: jobText };
+    if (jobText) return { id: null, title: "", description: jobText };
     const resolved = await this.resolveJobId({ userId, jobId, resumeId });
     const [row] = await this.db
       .select({ id: job.id, title: job.title, description: job.description })
       .from(job)
       .where(and(eq(job.id, resolved), eq(job.userId, userId)));
-    if (!row) throw new ORPCError('NOT_FOUND', { message: 'Job not found' });
+    if (!row) throw new ORPCError("NOT_FOUND", { message: "Job not found" });
     return row;
   }
 
@@ -127,28 +114,22 @@ export class AgenticJobService {
   }) {
     if (jobId) return jobId;
     if (!resumeId)
-      throw new ORPCError('BAD_REQUEST', {
-        message: 'Pass jobId, or resumeId to read the job a résumé targets.',
+      throw new ORPCError("BAD_REQUEST", {
+        message: "Pass jobId, or resumeId to read the job a résumé targets.",
       });
     const [row] = await this.db
       .select({ jobId: resume.jobId })
       .from(resume)
       .where(and(eq(resume.id, resumeId), eq(resume.userId, userId)));
-    if (!row) throw new ORPCError('NOT_FOUND', { message: 'Resume not found' });
+    if (!row) throw new ORPCError("NOT_FOUND", { message: "Resume not found" });
     if (!row.jobId)
-      throw new ORPCError('BAD_REQUEST', {
-        message: 'This résumé has no target job.',
+      throw new ORPCError("BAD_REQUEST", {
+        message: "This résumé has no target job.",
       });
     return row.jobId;
   }
 
-  private async linkedResumeIds({
-    userId,
-    jobIds,
-  }: {
-    userId: string;
-    jobIds: string[];
-  }) {
+  private async linkedResumeIds({ userId, jobIds }: { userId: string; jobIds: string[] }) {
     if (jobIds.length === 0) return new Map<string, string[]>();
     const links = await this.db
       .select({ id: resume.id, jobId: resume.jobId })

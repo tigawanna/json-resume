@@ -23,7 +23,7 @@ export function adminSessionControllerProbe<ThrowOnError extends boolean = true>
     apiClient<AdminSessionControllerProbeResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/session",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

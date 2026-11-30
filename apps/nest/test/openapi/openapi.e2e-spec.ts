@@ -21,6 +21,7 @@ type OpenApiDocument = {
   servers: Array<{ url: string }>;
   paths: Record<string, Record<string, Operation>>;
   tags: Array<{ name: string }>;
+  components: { securitySchemes: Record<string, { type: string }> };
 };
 
 describe("Nest OpenAPI contract", () => {
@@ -63,13 +64,18 @@ describe("Nest OpenAPI contract", () => {
     expect(paths["/sync"]).toBeUndefined();
   });
 
-  it("serves the configured API server and Better Auth operations", () => {
+  it("serves the configured API server with bearer auth only", () => {
     const serverUrl = app.get(ConfigService<AppEnv, true>).get("SERVER_URL", { infer: true });
     expect(document.servers).toEqual([{ url: `${serverUrl}/api` }]);
     expect(document.paths["/me"]).toBeDefined();
-    expect(document.paths["/auth/sign-in/email"]).toBeDefined();
+    expect(document.paths["/auth/sign-in/email"]).toBeUndefined();
+    expect(document.components.securitySchemes.bearer).toMatchObject({
+      type: "http",
+      scheme: "bearer",
+    });
+    expect(document.components.securitySchemes.cookie).toBeUndefined();
     const tags = document.tags.map((tag) => tag.name);
-    expect(tags).toContain("Better Auth");
+    expect(tags).not.toContain("Better Auth");
     expect(tags).not.toContain("Default");
   });
 });

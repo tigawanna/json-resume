@@ -2,11 +2,8 @@ import { pluginFetch } from "@kubb/plugin-fetch";
 import { pluginTs } from "@kubb/plugin-ts";
 import { defineConfig } from "kubb/config";
 
-// Better Auth routes stay out of Kubb on purpose: `authClient` in
-// `lib/better-auth/client.ts` is already generated and typed by Better Auth.
-// The Better Auth organization schema also documents a deprecated singular
-// `permission` field that is still accepted, so Kubb's deprecation notice is
-// expected third-party noise rather than an action item.
+// Kubb consumes Nest's bearer-authenticated OpenAPI contract. Firebase client
+// auth is implemented separately in `services/auth/firebase`.
 const include = [
   "meta",
   "auth",

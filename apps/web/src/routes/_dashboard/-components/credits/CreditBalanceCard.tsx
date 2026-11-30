@@ -1,4 +1,5 @@
 import { creditWalletQueryOptions } from "@/data-access-layer/credits/credits-query-options";
+import { useViewer } from "@/data-access-layer/auth/viewer";
 import { clientEnv } from "@/lib/env/client-env";
 import { classifyCreditsAccess } from "@/modules/credits/access";
 import { useAuth } from "@/services/auth/use-auth";
@@ -18,10 +19,11 @@ export function CreditBalanceCard() {
 
 function CreditBalanceCardContent() {
   const auth = useAuth();
+  const { viewer } = useViewer();
   const access = classifyCreditsAccess({ snapshot: auth });
 
-  if (access === "premium" && auth.user) {
-    return <PremiumCreditBalance userId={auth.user.id} />;
+  if (access === "premium" && viewer.user) {
+    return <PremiumCreditBalance userId={viewer.user.id} />;
   }
 
   const message = accessMessage({ access, waitlisted: auth.claims.waitlist });

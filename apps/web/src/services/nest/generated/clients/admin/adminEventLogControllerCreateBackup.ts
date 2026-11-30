@@ -23,7 +23,7 @@ export function adminEventLogControllerCreateBackup<ThrowOnError extends boolean
     apiClient<AdminEventLogControllerCreateBackupResponses, ThrowOnError>({
       method: "POST",
       url: "/admin/event-log/backups",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

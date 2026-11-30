@@ -93,9 +93,9 @@ export type AuthViewerUser = {
   emailVerified: boolean;
   image: string | null;
   role: string | null;
-  banned: null;
-  banReason: null;
-  banExpires: null;
+  banned: boolean | null;
+  banReason: string | null;
+  banExpires: string | null;
   createdAt: string;
   updatedAt: string;
 };

@@ -23,7 +23,7 @@ export function adminWaitlistControllerFindAll<ThrowOnError extends boolean = tr
     apiClient<AdminWaitlistControllerFindAllResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/waitlist",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

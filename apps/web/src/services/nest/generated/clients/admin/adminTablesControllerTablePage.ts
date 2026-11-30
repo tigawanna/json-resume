@@ -23,7 +23,7 @@ export function adminTablesControllerTablePage<ThrowOnError extends boolean = tr
     apiClient<AdminTablesControllerTablePageResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/tables/{table}",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

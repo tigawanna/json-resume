@@ -23,7 +23,7 @@ export function adminEventLogControllerDropBackup<ThrowOnError extends boolean =
     apiClient<AdminEventLogControllerDropBackupResponses, ThrowOnError>({
       method: "POST",
       url: "/admin/event-log/backups/{table}/drop",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

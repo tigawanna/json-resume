@@ -14,7 +14,6 @@
   },
   "dependencies": {
     "@tanstack/ai": "1.0.0",
-    "better-auth": "^1.7.18",
     "zod": "^4.6.7"
   },
   "devDependencies": {

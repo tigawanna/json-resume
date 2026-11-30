@@ -22,7 +22,7 @@ export function legacyImportLibraryControllerListLanguages<ThrowOnError extends 
     apiClient<LegacyImportLibraryControllerListLanguagesResponses, ThrowOnError>({
       method: "GET",
       url: "/legacy-import/languages",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

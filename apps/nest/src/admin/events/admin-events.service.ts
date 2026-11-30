@@ -1,7 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ADMIN_EVENT_SORT_COLUMNS } from '@repo/isomorphic/admin/event-filters';
-import { user } from '@repo/db/postgres/schema/auth-schema';
-import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
+import { Inject, Injectable } from "@nestjs/common";
+import { ADMIN_EVENT_SORT_COLUMNS } from "@repo/isomorphic/admin/event-filters";
+import { user } from "@repo/db/postgres/schema/auth-schema";
+import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
 import {
   and,
   asc,
@@ -15,13 +15,10 @@ import {
   sql,
   type AnyColumn,
   type SQL,
-} from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import { escapeLike } from '../tables/admin-table-metadata-helpers.js';
-import type {
-  AdminEventFilterDto,
-  AdminEventListQueryDto,
-} from './admin-events.dto.js';
+} from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import { escapeLike } from "../tables/admin-table-metadata-helpers.js";
+import type { AdminEventFilterDto, AdminEventListQueryDto } from "./admin-events.dto.js";
 
 function contains(column: AnyColumn, needle: string): SQL {
   return sql`cast(${column} as text) ilike ${`%${escapeLike({ value: needle })}%`} escape '\\'`;
@@ -32,24 +29,18 @@ function eventWhere(filter: AdminEventFilterDto): SQL | undefined {
   return and(
     filter.userId ? eq(syncEvent.userId, filter.userId) : undefined,
     q
-      ? or(
-          contains(user.email, q),
-          contains(syncEvent.collectionId, q),
-          contains(syncEvent.key, q),
-        )
+      ? or(contains(user.email, q), contains(syncEvent.collectionId, q), contains(syncEvent.key, q))
       : undefined,
     filter.type ? eq(syncEvent.type, filter.type) : undefined,
-    filter.applied === 'yes'
+    filter.applied === "yes"
       ? and(isNotNull(syncEvent.projectedAt), isNull(syncEvent.projectionFailedAt))
       : undefined,
-    filter.applied === 'no' ? isNull(syncEvent.projectedAt) : undefined,
+    filter.applied === "no" ? isNull(syncEvent.projectedAt) : undefined,
   );
 }
 
-function eventOrder(sort: AdminEventListQueryDto['sort']): SQL[] {
-  const name =
-    ADMIN_EVENT_SORT_COLUMNS.find((column) => sort.startsWith(`${column}-`)) ??
-    'seq';
+function eventOrder(sort: AdminEventListQueryDto["sort"]): SQL[] {
+  const name = ADMIN_EVENT_SORT_COLUMNS.find((column) => sort.startsWith(`${column}-`)) ?? "seq";
   const columns = {
     seq: syncEvent.globalSeq,
     when: syncEvent.serverTimestamp,
@@ -59,7 +50,7 @@ function eventOrder(sort: AdminEventListQueryDto['sort']): SQL[] {
     applied: syncEvent.projectedAt,
   };
   const column = columns[name];
-  const by = sort.endsWith('-asc') ? asc : desc;
+  const by = sort.endsWith("-asc") ? asc : desc;
   return [by(column), by(syncEvent.globalSeq)];
 }
 

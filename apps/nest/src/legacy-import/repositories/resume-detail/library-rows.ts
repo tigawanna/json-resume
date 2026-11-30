@@ -1,4 +1,4 @@
-import type { ResumeLayout } from '@repo/isomorphic/resume/layout';
+import type { ResumeLayout } from "@repo/isomorphic/resume/layout";
 import {
   resumeCertification,
   resumeContact,
@@ -9,10 +9,10 @@ import {
   resumeSummary,
   resumeTalk,
   resumeVolunteer,
-} from '@repo/db/postgres/schema/resume';
-import { and, eq, inArray } from 'drizzle-orm';
-import type { DrizzleDB } from '../../../database/database.module.js';
-import { byIds } from '../../queries/common.js';
+} from "@repo/db/postgres/schema/resume";
+import { and, eq, inArray } from "drizzle-orm";
+import type { DrizzleDB } from "../../../database/database.module.js";
+import { byIds } from "../../queries/common.js";
 import {
   certificationColumns,
   contactColumns,
@@ -23,8 +23,8 @@ import {
   summaryColumns,
   talkColumns,
   volunteerColumns,
-} from './columns.js';
-import { toSnapshotRow } from './snapshot.js';
+} from "./columns.js";
+import { toSnapshotRow } from "./snapshot.js";
 
 export async function loadLibraryRows({
   db,
@@ -52,12 +52,7 @@ export async function loadLibraryRows({
         db
           .select(contactColumns)
           .from(resumeContact)
-          .where(
-            and(
-              eq(resumeContact.userId, userId),
-              inArray(resumeContact.id, ids),
-            ),
-          ),
+          .where(and(eq(resumeContact.userId, userId), inArray(resumeContact.id, ids))),
     }),
     byIds({
       ids: layout.links,
@@ -65,9 +60,7 @@ export async function loadLibraryRows({
         db
           .select(linkColumns)
           .from(resumeLink)
-          .where(
-            and(eq(resumeLink.userId, userId), inArray(resumeLink.id, ids)),
-          ),
+          .where(and(eq(resumeLink.userId, userId), inArray(resumeLink.id, ids))),
     }),
     byIds({
       ids: layout.summaries,
@@ -75,12 +68,7 @@ export async function loadLibraryRows({
         db
           .select(summaryColumns)
           .from(resumeSummary)
-          .where(
-            and(
-              eq(resumeSummary.userId, userId),
-              inArray(resumeSummary.id, ids),
-            ),
-          ),
+          .where(and(eq(resumeSummary.userId, userId), inArray(resumeSummary.id, ids))),
     }),
     byIds({
       ids: layout.notes,
@@ -88,9 +76,7 @@ export async function loadLibraryRows({
         db
           .select(noteColumns)
           .from(resumeNote)
-          .where(
-            and(eq(resumeNote.userId, userId), inArray(resumeNote.id, ids)),
-          ),
+          .where(and(eq(resumeNote.userId, userId), inArray(resumeNote.id, ids))),
     }),
     byIds({
       ids: layout.projects,
@@ -98,12 +84,7 @@ export async function loadLibraryRows({
         db
           .select(projectColumns)
           .from(resumeProject)
-          .where(
-            and(
-              eq(resumeProject.userId, userId),
-              inArray(resumeProject.id, ids),
-            ),
-          ),
+          .where(and(eq(resumeProject.userId, userId), inArray(resumeProject.id, ids))),
     }),
     byIds({
       ids: layout.talks,
@@ -111,9 +92,7 @@ export async function loadLibraryRows({
         db
           .select(talkColumns)
           .from(resumeTalk)
-          .where(
-            and(eq(resumeTalk.userId, userId), inArray(resumeTalk.id, ids)),
-          ),
+          .where(and(eq(resumeTalk.userId, userId), inArray(resumeTalk.id, ids))),
     }),
     byIds({
       ids: layout.certifications,
@@ -121,12 +100,7 @@ export async function loadLibraryRows({
         db
           .select(certificationColumns)
           .from(resumeCertification)
-          .where(
-            and(
-              eq(resumeCertification.userId, userId),
-              inArray(resumeCertification.id, ids),
-            ),
-          ),
+          .where(and(eq(resumeCertification.userId, userId), inArray(resumeCertification.id, ids))),
     }),
     byIds({
       ids: layout.volunteers,
@@ -134,12 +108,7 @@ export async function loadLibraryRows({
         db
           .select(volunteerColumns)
           .from(resumeVolunteer)
-          .where(
-            and(
-              eq(resumeVolunteer.userId, userId),
-              inArray(resumeVolunteer.id, ids),
-            ),
-          ),
+          .where(and(eq(resumeVolunteer.userId, userId), inArray(resumeVolunteer.id, ids))),
     }),
     byIds({
       ids: layout.languages,
@@ -147,12 +116,7 @@ export async function loadLibraryRows({
         db
           .select(languageColumns)
           .from(resumeLanguage)
-          .where(
-            and(
-              eq(resumeLanguage.userId, userId),
-              inArray(resumeLanguage.id, ids),
-            ),
-          ),
+          .where(and(eq(resumeLanguage.userId, userId), inArray(resumeLanguage.id, ids))),
     }),
   ]);
 

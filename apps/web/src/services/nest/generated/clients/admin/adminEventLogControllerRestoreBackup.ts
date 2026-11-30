@@ -23,7 +23,7 @@ export function adminEventLogControllerRestoreBackup<ThrowOnError extends boolea
     apiClient<AdminEventLogControllerRestoreBackupResponses, ThrowOnError>({
       method: "POST",
       url: "/admin/event-log/backups/{table}/restore",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

@@ -1,4 +1,4 @@
-export type AuthProvider = "better-auth" | "firebase";
+export type AuthProvider = "firebase";
 
 export type GcpConfig = {
   project: string;
@@ -8,11 +8,12 @@ export type GcpConfig = {
   nestImage: string;
   spendGuardImage: string;
   firebaseProjectId: string;
+  firebaseAuthEmulatorHost?: string;
   authProvider: AuthProvider;
   apiSpecPath: string;
   nestOpenApiPathPrefix?: string;
   postgresSecretName: string;
-  betterAuthSecretName: string;
+  gatewayBackendAudience: string;
   githubClientIdSecretName?: string;
   githubClientSecretSecretName?: string;
   observeAppKeySecretName?: string;

@@ -1,5 +1,5 @@
 import { apiKey } from "@better-auth/api-key";
-import { organizationAc, organizationRoles } from "@repo/isomorphic/auth-roles";
+import { organizationAc, organizationRoles } from "./auth-roles.js";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { AccessControl } from "better-auth/plugins/access";
@@ -12,9 +12,8 @@ import { jwtPlugin } from "@api/auth/jwt";
 import { env } from "@api/env";
 
 /**
- * Better Auth instance owned by the API. Mirrors the transitional instance in
- * `apps/web/src/lib/auth.ts` (same tables, same secret) minus the TanStack Start
- * cookie plugin, which only exists to forward Set-Cookie headers in Start.
+ * Legacy Better Auth instance owned by Hono. The product web app and Nest are
+ * Firebase-only and do not share this runtime.
  *
  * Desktop clients are not wired yet. When they are, add the `electron`/`bearer`
  * plugins here and register the desktop origin in `TRUSTED_ORIGINS`.

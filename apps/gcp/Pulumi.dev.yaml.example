@@ -13,7 +13,7 @@ config:
   gcp:apiSpecPath: ./gateway.openapi.yaml
   gcp:nestOpenApiPathPrefix: /api
   gcp:postgresSecretName: ajr-postgres-url
-  gcp:betterAuthSecretName: ajr-better-auth-secret
+  gcp:gatewayBackendAudience: https://ajr-nest
   # Optional pair: set both names or leave both empty.
   gcp:githubClientIdSecretName: ""
   gcp:githubClientSecretSecretName: ""

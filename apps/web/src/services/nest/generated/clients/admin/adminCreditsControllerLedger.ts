@@ -23,7 +23,7 @@ export function adminCreditsControllerLedger<ThrowOnError extends boolean = true
     apiClient<AdminCreditsControllerLedgerResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/credits/{userId}/ledger",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

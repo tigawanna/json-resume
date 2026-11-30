@@ -22,7 +22,7 @@ export function legacyImportLibraryControllerListSkillGroups<ThrowOnError extend
     apiClient<LegacyImportLibraryControllerListSkillGroupsResponses, ThrowOnError>({
       method: "GET",
       url: "/legacy-import/skill-groups",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

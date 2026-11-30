@@ -22,7 +22,7 @@ export function legacyImportLibraryControllerListVolunteers<ThrowOnError extends
     apiClient<LegacyImportLibraryControllerListVolunteersResponses, ThrowOnError>({
       method: "GET",
       url: "/legacy-import/volunteers",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

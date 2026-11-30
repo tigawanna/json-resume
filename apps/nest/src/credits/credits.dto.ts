@@ -1,6 +1,6 @@
-import { creditLedgerZod } from '@repo/db/postgres/zod';
-import { createZodDto } from 'nestjs-zod';
-import { z } from 'zod';
+import { creditLedgerZod } from "@repo/db/postgres/zod";
+import { createZodDto } from "nestjs-zod";
+import { z } from "zod";
 
 const creditPolicy = z.object({
   monthlyCredits: z.number().int(),
@@ -22,7 +22,7 @@ export class CreditsResponseDto extends createZodDto(walletResponse) {}
 export type WalletResponse = z.infer<typeof walletResponse>;
 
 export class WalletCheckDto extends createZodDto(
-  z.object({ action: z.enum(['create', 'clone', 'import', 'tailor']) }),
+  z.object({ action: z.enum(["create", "clone", "import", "tailor"]) }),
 ) {}
 
 export class WalletCheckResponseDto extends createZodDto(

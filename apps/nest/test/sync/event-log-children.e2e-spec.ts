@@ -1,18 +1,18 @@
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication } from "@nestjs/common";
 import {
   resumeEducationBullet,
   resumeExperience,
   resumeExperienceBullet,
-} from '@repo/db/postgres/schema/resume';
-import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
-import { desc, eq } from 'drizzle-orm';
-import request from 'supertest';
-import type { App } from 'supertest/types.js';
-import type { DrizzleDB } from '../../src/database/database.module.js';
-import { createTestApp } from '../support/create-test-app.js';
-import { personas } from '../support/personas.js';
+} from "@repo/db/postgres/schema/resume";
+import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
+import { desc, eq } from "drizzle-orm";
+import request from "supertest";
+import type { App } from "supertest/types.js";
+import type { DrizzleDB } from "../../src/database/database.module.js";
+import { createTestApp } from "../support/create-test-app.js";
+import { personas } from "../support/personas.js";
 
-describe('Child collection projection (e2e)', () => {
+describe("Child collection projection (e2e)", () => {
   let app: INestApplication<App>;
   let db: DrizzleDB;
   let closeDatabase: () => Promise<void>;
@@ -29,21 +29,39 @@ describe('Child collection projection (e2e)', () => {
     await closeDatabase();
   });
 
-  it('projects child rows, partial updates and deletes through parent ownership', async () => {
-    const parentId = 'owned-experience';
-    const bulletId = 'owned-experience-bullet';
+  it("projects child rows, partial updates and deletes through parent ownership", async () => {
+    const parentId = "owned-experience";
+    const bulletId = "owned-experience-bullet";
     await push(personas.member.id, [
-      event({ collectionId: 'resumeExperience', key: parentId, payload: {
-        id: parentId, userId: personas.member.id, company: 'Owned Co', role: 'Engineer',
-      } }),
-      event({ collectionId: 'resumeExperienceBullet', key: bulletId, payload: {
-        id: bulletId, experienceId: parentId, text: 'Shipped a feature',
-      } }),
+      event({
+        collectionId: "resumeExperience",
+        key: parentId,
+        payload: {
+          id: parentId,
+          userId: personas.member.id,
+          company: "Owned Co",
+          role: "Engineer",
+        },
+      }),
+      event({
+        collectionId: "resumeExperienceBullet",
+        key: bulletId,
+        payload: {
+          id: bulletId,
+          experienceId: parentId,
+          text: "Shipped a feature",
+        },
+      }),
     ]);
     await push(personas.member.id, [
-      event({ type: 'update', collectionId: 'resumeExperienceBullet', key: bulletId, payload: {
-        text: 'Shipped two features',
-      } }),
+      event({
+        type: "update",
+        collectionId: "resumeExperienceBullet",
+        key: bulletId,
+        payload: {
+          text: "Shipped two features",
+        },
+      }),
     ]);
 
     const [updated] = await db
@@ -58,10 +76,10 @@ describe('Child collection projection (e2e)', () => {
       .orderBy(desc(syncEvent.globalSeq))
       .limit(1);
     expect(updateEvent?.error).toBeNull();
-    expect(updated).toMatchObject({ experienceId: parentId, text: 'Shipped two features' });
+    expect(updated).toMatchObject({ experienceId: parentId, text: "Shipped two features" });
 
     await push(personas.member.id, [
-      event({ type: 'delete', collectionId: 'resumeExperienceBullet', key: bulletId, payload: {} }),
+      event({ type: "delete", collectionId: "resumeExperienceBullet", key: bulletId, payload: {} }),
     ]);
     const [deleted] = await db
       .select()
@@ -71,16 +89,29 @@ describe('Child collection projection (e2e)', () => {
     expect(deleted).toBeUndefined();
   });
 
-  it('retries a child that arrives before its parent in the same push', async () => {
-    const parentId = 'later-education';
-    const bulletId = 'later-education-bullet';
+  it("retries a child that arrives before its parent in the same push", async () => {
+    const parentId = "later-education";
+    const bulletId = "later-education-bullet";
     await push(personas.member.id, [
-      event({ collectionId: 'resumeEducationBullet', key: bulletId, payload: {
-        id: bulletId, educationId: parentId, text: 'Retried child',
-      } }),
-      event({ collectionId: 'resumeEducation', key: parentId, payload: {
-        id: parentId, userId: personas.member.id, school: 'State University', degree: 'BSc',
-      } }),
+      event({
+        collectionId: "resumeEducationBullet",
+        key: bulletId,
+        payload: {
+          id: bulletId,
+          educationId: parentId,
+          text: "Retried child",
+        },
+      }),
+      event({
+        collectionId: "resumeEducation",
+        key: parentId,
+        payload: {
+          id: parentId,
+          userId: personas.member.id,
+          school: "State University",
+          degree: "BSc",
+        },
+      }),
     ]);
 
     const [row] = await db
@@ -94,16 +125,23 @@ describe('Child collection projection (e2e)', () => {
       .where(eq(syncEvent.key, bulletId))
       .limit(1);
     expect(childEvent?.error).toBeNull();
-    expect(row).toMatchObject({ educationId: parentId, text: 'Retried child' });
+    expect(row).toMatchObject({ educationId: parentId, text: "Retried child" });
   });
 
-  it('does not allow a child to reference another user parent', async () => {
-    const parentId = 'admin-experience';
-    const bulletId = 'cross-owner-bullet';
+  it("does not allow a child to reference another user parent", async () => {
+    const parentId = "admin-experience";
+    const bulletId = "cross-owner-bullet";
     await push(personas.admin.id, [
-      event({ collectionId: 'resumeExperience', key: parentId, payload: {
-        id: parentId, userId: personas.admin.id, company: 'Admin Co', role: 'Admin',
-      } }),
+      event({
+        collectionId: "resumeExperience",
+        key: parentId,
+        payload: {
+          id: parentId,
+          userId: personas.admin.id,
+          company: "Admin Co",
+          role: "Admin",
+        },
+      }),
     ]);
     const [parent] = await db
       .select({ userId: resumeExperience.userId })
@@ -112,9 +150,15 @@ describe('Child collection projection (e2e)', () => {
       .limit(1);
     expect(parent?.userId).toBe(personas.admin.id);
     await push(personas.member.id, [
-      event({ collectionId: 'resumeExperienceBullet', key: bulletId, payload: {
-        id: bulletId, experienceId: parentId, text: 'Forbidden child',
-      } }),
+      event({
+        collectionId: "resumeExperienceBullet",
+        key: bulletId,
+        payload: {
+          id: bulletId,
+          experienceId: parentId,
+          text: "Forbidden child",
+        },
+      }),
     ]);
 
     const [row] = await db
@@ -128,14 +172,14 @@ describe('Child collection projection (e2e)', () => {
       .where(eq(syncEvent.key, bulletId))
       .limit(1);
     expect(failedEvent?.userId).toBe(personas.member.id);
-    expect(failedEvent?.error).toContain('owner mismatch');
+    expect(failedEvent?.error).toContain("owner mismatch");
     expect(row).toBeUndefined();
   });
 
   function push(userId: string, events: Array<Record<string, unknown>>) {
     return request(app.getHttpServer())
-      .post('/api/sync/events')
-      .set('x-mock-user', userId)
+      .post("/api/sync/events")
+      .set("x-mock-user", userId)
       .send(events)
       .expect(200);
   }
@@ -144,12 +188,12 @@ describe('Child collection projection (e2e)', () => {
     collectionId,
     key,
     payload,
-    type = 'insert',
+    type = "insert",
   }: {
     collectionId: string;
     key: string;
     payload: Record<string, unknown>;
-    type?: 'insert' | 'update' | 'delete';
+    type?: "insert" | "update" | "delete";
   }) {
     return {
       eventId: crypto.randomUUID(),
@@ -158,7 +202,7 @@ describe('Child collection projection (e2e)', () => {
       key,
       payload,
       txId: crypto.randomUUID(),
-      clientId: 'test-client',
+      clientId: "test-client",
       schemaVersion: 1,
       timestamp: Date.now(),
     };

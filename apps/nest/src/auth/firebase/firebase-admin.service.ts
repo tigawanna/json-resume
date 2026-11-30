@@ -38,6 +38,10 @@ export class FirebaseAdminService {
     if (getApps().length > 0) return getApp();
     const projectId = this.config.get("FIREBASE_PROJECT_ID", { infer: true });
     if (!projectId) throw new Error("FIREBASE_PROJECT_ID is required for Firebase Admin");
-    return initializeApp({ credential: applicationDefault(), projectId });
+    const emulatorHost = this.config.get("FIREBASE_AUTH_EMULATOR_HOST", { infer: true });
+    return initializeApp({
+      projectId,
+      ...(emulatorHost ? {} : { credential: applicationDefault() }),
+    });
   }
 }

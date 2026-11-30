@@ -1,5 +1,5 @@
 import { Controller, Get, Query, UseGuards } from "@nestjs/common";
-import { ApiCookieAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/helpers/auth.decorators.js";
 import type { UserWithRole } from "../auth/helpers/utils.js";
 import { ApiAuthResponses } from "../shared/openapi/auth-responses.decorator.js";
@@ -22,7 +22,7 @@ import { ProjectionReadModelGuard } from "../sync/projection-read-model.guard.js
 
 @ApiTags("legacy-import")
 @UseGuards(ProjectionReadModelGuard)
-@ApiCookieAuth()
+@ApiBearerAuth()
 @ApiAuthResponses()
 @Controller("legacy-import")
 export class LegacyImportLibraryController {

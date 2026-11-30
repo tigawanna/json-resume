@@ -22,7 +22,7 @@ export function adminEventsControllerList<ThrowOnError extends boolean = true>(
     apiClient<AdminEventsControllerListResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/events",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

@@ -23,7 +23,7 @@ export function adminEventLogControllerRebuildUser<ThrowOnError extends boolean 
     apiClient<AdminEventLogControllerRebuildUserResponses, ThrowOnError>({
       method: "POST",
       url: "/admin/event-log/rebuild/{userId}",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

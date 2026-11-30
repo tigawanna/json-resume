@@ -9,7 +9,8 @@
     "gcp:pulumi": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi",
     "preview": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi preview",
     "up": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi up",
-    "destroy": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi destroy"
+    "destroy": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi destroy",
+    "emulator:deploy:nest": "node scripts/deploy-emulator-nest.mjs"
   },
   "dependencies": {
     "@pulumi/gcp": "^10.5.0",

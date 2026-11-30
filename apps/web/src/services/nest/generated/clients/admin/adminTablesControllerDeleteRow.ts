@@ -23,7 +23,7 @@ export function adminTablesControllerDeleteRow<ThrowOnError extends boolean = tr
     apiClient<AdminTablesControllerDeleteRowResponses, ThrowOnError>({
       method: "DELETE",
       url: "/admin/tables/{table}/rows/{rowKey}",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

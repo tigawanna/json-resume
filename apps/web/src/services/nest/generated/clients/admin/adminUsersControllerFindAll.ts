@@ -23,7 +23,7 @@ export function adminUsersControllerFindAll<ThrowOnError extends boolean = true>
     apiClient<AdminUsersControllerFindAllResponses, ThrowOnError>({
       method: "GET",
       url: "/admin/users",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

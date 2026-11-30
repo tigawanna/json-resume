@@ -1,3 +1,4 @@
+import { useViewer } from "@/data-access-layer/auth/viewer";
 import { clientEnv } from "@/lib/env/client-env";
 import { classifyCreditsAccess } from "@/modules/credits/access";
 import { useAuth } from "@/services/auth/use-auth";
@@ -21,8 +22,9 @@ export const Route = createFileRoute("/_dashboard/credits/")({
 /** Premium-only wallet and ledger. Ineligible sessions never mount credit queries. */
 function CreditsPage() {
   const auth = useAuth();
+  const { viewer } = useViewer();
   const access = classifyCreditsAccess({ snapshot: auth });
-  const userId = auth.user?.id ?? null;
+  const userId = viewer.user?.id ?? null;
 
   if (clientEnv.VITE_CREDITS_ENABLED !== "true") {
     return (

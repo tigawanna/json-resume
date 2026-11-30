@@ -12,9 +12,9 @@ have a signed-in session.
 
 ## Managed sync
 
-- Current transport sends `POST` / `GET` `/api/sync/events` with cookies plus a
-  provider-derived Bearer token. Nest currently authorizes the Better Auth
-  cookie; Firebase bearer auth is the migration target.
+- Transport sends `POST` / `GET` `/api/sync/events` with a Firebase ID token in
+  `Authorization: Bearer`. The client cache is keyed by authenticated user and
+  expiry; there is no cookie or alternate-provider fallback.
 - No session → **401**. The client must not enable sync in that case.
 - The server **ignores** any user id on the payload and writes
   `sync_event.user_id` from the authenticated principal.
@@ -23,7 +23,7 @@ have a signed-in session.
 - Local collection rows are not rewritten with a user id for ownership; on the
   client, whatever is in OPFS is yours.
 
-See `docs/firebase-auth-gcp-migration.md` for the bearer-auth cutover.
+See `docs/firebase-auth-gcp-migration.md` for direct/gateway auth and cutover gates.
 
 ## Projection
 

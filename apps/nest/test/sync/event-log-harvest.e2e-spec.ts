@@ -1,15 +1,15 @@
-import type { INestApplication } from '@nestjs/common';
-import { resume } from '@repo/db/postgres/schema/resume';
-import { syncEvent } from '@repo/db/postgres/schema/sync-schema';
-import { eq, sql } from 'drizzle-orm';
-import request from 'supertest';
-import type { App } from 'supertest/types.js';
-import type { DrizzleDB } from '../../src/database/database.module.js';
-import { EventLogProjectionService } from '../../src/sync/event-log-projection.service.js';
-import { createTestApp } from '../support/create-test-app.js';
-import { personas } from '../support/personas.js';
+import type { INestApplication } from "@nestjs/common";
+import { resume } from "@repo/db/postgres/schema/resume";
+import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
+import { eq, sql } from "drizzle-orm";
+import request from "supertest";
+import type { App } from "supertest/types.js";
+import type { DrizzleDB } from "../../src/database/database.module.js";
+import { EventLogProjectionService } from "../../src/sync/event-log-projection.service.js";
+import { createTestApp } from "../support/create-test-app.js";
+import { personas } from "../support/personas.js";
 
-describe('Postgres event-log harvester (e2e)', () => {
+describe("Postgres event-log harvester (e2e)", () => {
   let app: INestApplication<App>;
   let db: DrizzleDB;
   let closeDatabase: () => Promise<void>;
@@ -26,49 +26,45 @@ describe('Postgres event-log harvester (e2e)', () => {
     await closeDatabase();
   });
 
-  it('materializes pushed events through the harvester', async () => {
+  it("materializes pushed events through the harvester", async () => {
     await request(app.getHttpServer())
-      .post('/api/sync/events')
-      .set('x-mock-user', personas.member.id)
+      .post("/api/sync/events")
+      .set("x-mock-user", personas.member.id)
       .send([
         {
           eventId: crypto.randomUUID(),
-          collectionId: 'resume',
-          type: 'insert',
-          key: 'harvested-resume',
+          collectionId: "resume",
+          type: "insert",
+          key: "harvested-resume",
           payload: {
-            id: 'harvested-resume',
+            id: "harvested-resume",
             userId: personas.member.id,
-            name: 'Harvested resume',
+            name: "Harvested resume",
           },
           previous: null,
-          txId: 'harvest-tx-1',
-          clientId: 'test-client',
+          txId: "harvest-tx-1",
+          clientId: "test-client",
           schemaVersion: 1,
           timestamp: Date.now(),
         },
       ])
       .expect(200);
 
-    const [row] = await db
-      .select()
-      .from(resume)
-      .where(eq(resume.id, 'harvested-resume'))
-      .limit(1);
-    expect(row).toMatchObject({ userId: personas.member.id, name: 'Harvested resume' });
+    const [row] = await db.select().from(resume).where(eq(resume.id, "harvested-resume")).limit(1);
+    expect(row).toMatchObject({ userId: personas.member.id, name: "Harvested resume" });
   });
 
-  it('records unmapped collections in the outbox and requeues them', async () => {
+  it("records unmapped collections in the outbox and requeues them", async () => {
     const eventId = crypto.randomUUID();
     await db.insert(syncEvent).values({
       eventId,
       userId: personas.member.id,
-      collectionId: 'notATable',
-      type: 'insert',
-      key: 'bad-row',
-      payload: { id: 'bad-row' },
-      txId: 'bad-tx',
-      clientId: 'test-client',
+      collectionId: "notATable",
+      type: "insert",
+      key: "bad-row",
+      payload: { id: "bad-row" },
+      txId: "bad-tx",
+      clientId: "test-client",
       clientTimestamp: Date.now(),
     });
 
@@ -90,7 +86,7 @@ describe('Postgres event-log harvester (e2e)', () => {
       event_id: eventId,
       projection_attempts: 3,
     });
-    expect(failed?.projection_error).toContain('unmapped collection');
+    expect(failed?.projection_error).toContain("unmapped collection");
 
     const requeued = await app
       .get(EventLogProjectionService)

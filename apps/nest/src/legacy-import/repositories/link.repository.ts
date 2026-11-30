@@ -1,34 +1,24 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { resumeLink } from '@repo/db/postgres/schema/resume/resume-link';
-import { and, asc, desc, eq } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import type { LegacyImportListQueryDto } from '../dto/query.dto.js';
-import { pageRows, searchCondition } from '../queries/common.js';
-import { newestByKey } from '../queries/group-rows.js';
+import { Inject, Injectable } from "@nestjs/common";
+import { resumeLink } from "@repo/db/postgres/schema/resume/resume-link";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import type { LegacyImportListQueryDto } from "../dto/query.dto.js";
+import { pageRows, searchCondition } from "../queries/common.js";
+import { newestByKey } from "../queries/group-rows.js";
 
-function linkIdentity(row: {
-  label: string;
-  url: string;
-  icon: string | null;
-}) {
+function linkIdentity(row: { label: string; url: string; icon: string | null }) {
   return [
     row.label.trim().toLowerCase(),
     row.url.trim().toLowerCase(),
-    row.icon?.trim() ?? '',
-  ].join('\u001f');
+    row.icon?.trim() ?? "",
+  ].join("\u001f");
 }
 
 @Injectable()
 export class LegacyLinkRepository {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async list({
-    userId,
-    query,
-  }: {
-    userId: string;
-    query: LegacyImportListQueryDto;
-  }) {
+  async list({ userId, query }: { userId: string; query: LegacyImportListQueryDto }) {
     const rows = await this.db
       .select({
         id: resumeLink.id,
@@ -49,16 +39,12 @@ export class LegacyLinkRepository {
           }),
         ),
       )
-      .orderBy(
-        query.direction === 'before' ? desc(resumeLink.id) : asc(resumeLink.id),
-      );
+      .orderBy(query.direction === "before" ? desc(resumeLink.id) : asc(resumeLink.id));
 
     const grouped = newestByKey({ rows, key: linkIdentity });
     const cursor = query.cursor;
     const filtered = cursor
-      ? grouped.filter((row) =>
-          query.direction === 'before' ? row.id < cursor : row.id > cursor,
-        )
+      ? grouped.filter((row) => (query.direction === "before" ? row.id < cursor : row.id > cursor))
       : grouped;
 
     return pageRows({

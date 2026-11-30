@@ -19,7 +19,7 @@ export function meControllerMe<ThrowOnError extends boolean = true>(
     apiClient<MeControllerMeResponses, ThrowOnError>({
       method: "GET",
       url: "/me",
-      security: [securitySchemes.bearer, securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

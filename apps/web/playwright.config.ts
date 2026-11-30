@@ -7,6 +7,7 @@ const githubMockPort = Number(process.env.PLAYWRIGHT_GITHUB_MOCK_PORT ?? 3052);
 const baseURL = `http://127.0.0.1:${port}`;
 const nestOrigin = `http://127.0.0.1:${nestPort}`;
 const githubMockURL = `http://127.0.0.1:${githubMockPort}`;
+const firebaseAuthOrigin = "http://127.0.0.1:9199";
 
 function e2ePostgresUrl() {
   const explicit = process.env.E2E_POSTGRES_URL ?? process.env.TEST_DATABASE_URL;
@@ -54,6 +55,13 @@ export default defineConfig({
     testIdAttribute: "data-test",
   },
   webServer: [
+    {
+      command:
+        "firebase emulators:start --only auth --project test-firebase --config ../../firebase.e2e.json",
+      url: firebaseAuthOrigin,
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
     ...(smoke
       ? []
       : [
@@ -82,8 +90,8 @@ export default defineConfig({
         POSTGRES_URL: postgresUrl,
         POSTGRES_POOL_MAX: "2",
         SYNC_PROJECTION_ENABLED: "true",
-        BETTER_AUTH_SECRET: "playwright-test-secret-at-least-32-characters",
-        BETTER_AUTH_URL: nestOrigin,
+        FIREBASE_PROJECT_ID: "test-firebase",
+        FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9199",
         FRONTEND_URL: baseURL,
         GITHUB_CLIENT_ID: "playwright-github-client-id",
         GITHUB_CLIENT_SECRET: "playwright-github-client-secret",
@@ -100,7 +108,10 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         VITE_NEST_API_URL: nestOrigin,
+        VITE_FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9199",
+        VITE_FIREBASE_PROJECT_ID: "test-firebase",
         VITE_SYNC_PROJECTION_ENABLED: "true",
+        VITE_CREDITS_ENABLED: "false",
         VITE_E2E: "true",
       },
     },

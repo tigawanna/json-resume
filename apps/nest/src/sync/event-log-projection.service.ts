@@ -1,5 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { EventLogHarvester, type DrizzleExecutor } from './event-log-harvester.js';
+import { Injectable, Logger } from "@nestjs/common";
+import { EventLogHarvester, type DrizzleExecutor } from "./event-log-harvester.js";
 
 const BATCH_SIZE = 500;
 const MAX_ROUNDS = 50;
@@ -13,7 +13,7 @@ export type CatchUpResult = {
 export class ProjectionBacklogError extends Error {
   constructor({ pending }: { pending: number }) {
     super(`Projection backlog remains (${pending} events); refusing destructive maintenance`);
-    this.name = 'ProjectionBacklogError';
+    this.name = "ProjectionBacklogError";
   }
 }
 
@@ -52,7 +52,9 @@ export class EventLogProjectionService {
   async requeueFailed({ userId }: { userId?: string } = {}): Promise<number> {
     const requeued = await this.harvester.requeueFailed({ userId });
     if (requeued > 0)
-      this.logger.warn(`sync.projection_requeued ${JSON.stringify({ requeued, userId: userId ?? null })}`);
+      this.logger.warn(
+        `sync.projection_requeued ${JSON.stringify({ requeued, userId: userId ?? null })}`,
+      );
     return requeued;
   }
 }

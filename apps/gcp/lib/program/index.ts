@@ -20,7 +20,7 @@ export async function createProgram() {
   const config = loadConfig();
   const provider = createProvider({ config });
   const platform = new pulumi.ComponentResource("ajr:gcp:Platform", "agentic-json-resume");
-  const apis = enableApis({ config, provider, parent: platform });
+  const apis = config.emulatorEndpoint ? [] : enableApis({ config, provider, parent: platform });
   const accounts = createServiceAccounts({ config, provider, parent: platform, dependsOn: apis });
   const repository = config.emulatorEndpoint
     ? undefined

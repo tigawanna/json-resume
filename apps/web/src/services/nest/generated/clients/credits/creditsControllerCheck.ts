@@ -23,7 +23,7 @@ export function creditsControllerCheck<ThrowOnError extends boolean = true>(
     apiClient<CreditsControllerCheckResponses, ThrowOnError>({
       method: "POST",
       url: "/credits/checks",
-      security: [securitySchemes.bearer, securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

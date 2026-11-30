@@ -1,4 +1,4 @@
-import { sessionZod, userZod } from "@repo/db/postgres/zod";
+import { userZod } from "@repo/db/postgres/zod";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
@@ -20,27 +20,8 @@ const viewerUser = userZod.select
     banExpires: z.iso.datetime().nullable(),
   });
 
-const viewerSession = sessionZod.select
-  .pick({
-    id: true,
-    userId: true,
-    expiresAt: true,
-    createdAt: true,
-    updatedAt: true,
-    ipAddress: true,
-    userAgent: true,
-    impersonatedBy: true,
-    activeOrganizationId: true,
-  })
-  .extend({
-    expiresAt: z.iso.datetime(),
-    createdAt: z.iso.datetime(),
-    updatedAt: z.iso.datetime(),
-  });
-
 const viewerResponse = z.object({
   user: viewerUser,
-  session: viewerSession.nullable(),
 });
 
 export class ViewerResponseDto extends createZodDto(viewerResponse) {}

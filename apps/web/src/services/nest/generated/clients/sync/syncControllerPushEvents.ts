@@ -23,7 +23,7 @@ export function syncControllerPushEvents<ThrowOnError extends boolean = true>(
     apiClient<SyncControllerPushEventsResponses, ThrowOnError>({
       method: "POST",
       url: "/sync/events",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

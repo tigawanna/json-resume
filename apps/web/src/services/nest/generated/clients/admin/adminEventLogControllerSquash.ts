@@ -23,7 +23,7 @@ export function adminEventLogControllerSquash<ThrowOnError extends boolean = tru
     apiClient<AdminEventLogControllerSquashResponses, ThrowOnError>({
       method: "POST",
       url: "/admin/event-log/squash",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

@@ -1,8 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import type { AppEnv } from '../config/env.schema.js';
-import { InsufficientCreditsError } from './credits-errors.js';
-import { ResumeCreditSpendService } from './resume-credit-spend.service.js';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import type { AppEnv } from "../config/env.schema.js";
+import { InsufficientCreditsError } from "./credits-errors.js";
+import { ResumeCreditSpendService } from "./resume-credit-spend.service.js";
 
 @Injectable()
 export class ResumeCreditChargeService {
@@ -23,8 +23,8 @@ export class ResumeCreditChargeService {
     resumeId: string;
     createdAt: Date | undefined;
   }): Promise<void> {
-    if (this.config.get('CREDITS_ENABLED', { infer: true }) !== 'true') return;
-    const startAtValue = this.config.get('CREDITS_START_AT', { infer: true });
+    if (this.config.get("CREDITS_ENABLED", { infer: true }) !== "true") return;
+    const startAtValue = this.config.get("CREDITS_START_AT", { infer: true });
     const startAt = startAtValue ? new Date(startAtValue) : undefined;
     const grandfathered = Boolean(startAt && createdAt && createdAt < startAt);
 
@@ -33,7 +33,7 @@ export class ResumeCreditChargeService {
         userId,
         resumeId,
         grandfathered,
-        reason: grandfathered ? 'legacy-import' : undefined,
+        reason: grandfathered ? "legacy-import" : undefined,
       });
     } catch (error: unknown) {
       if (error instanceof InsufficientCreditsError) {

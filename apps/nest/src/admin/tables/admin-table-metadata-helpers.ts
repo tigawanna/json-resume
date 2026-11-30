@@ -1,11 +1,11 @@
-import type { AdminCell } from './admin-tables.dto.js';
+import type { AdminCell } from "./admin-tables.dto.js";
 
 export type AdminForeignKey = { table: string; from: string; to: string };
 
 const SECRET_COLUMN = /password|token|secret|private_?key/i;
 const SECRET_COLUMNS_BY_TABLE: Record<string, readonly string[]> = {
-  apikey: ['key'],
-  verification: ['value'],
+  apikey: ["key"],
+  verification: ["value"],
 };
 const MAX_CELL_CHARS = 1_000;
 
@@ -18,10 +18,7 @@ export function escapeLike({ value }: { value: string }) {
 }
 
 export function isSecret({ table, column }: { table: string; column: string }) {
-  return (
-    SECRET_COLUMN.test(column) ||
-    (SECRET_COLUMNS_BY_TABLE[table] ?? []).includes(column)
-  );
+  return SECRET_COLUMN.test(column) || (SECRET_COLUMNS_BY_TABLE[table] ?? []).includes(column);
 }
 
 export function toCell({
@@ -34,12 +31,12 @@ export function toCell({
   value: unknown;
 }): AdminCell {
   if (value == null) return null;
-  if (isSecret({ table, column })) return '••••••';
+  if (isSecret({ table, column })) return "••••••";
   if (value instanceof Uint8Array) return `<binary ${value.byteLength} bytes>`;
-  if (typeof value === 'bigint') return value.toString();
-  if (typeof value === 'number' || typeof value === 'boolean') return value;
+  if (typeof value === "bigint") return value.toString();
+  if (typeof value === "number" || typeof value === "boolean") return value;
   if (value instanceof Date) return value.toISOString();
-  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  const text = typeof value === "string" ? value : JSON.stringify(value);
   return text.length > MAX_CELL_CHARS
     ? `${text.slice(0, MAX_CELL_CHARS)}… (${text.length.toLocaleString()} chars)`
     : text;

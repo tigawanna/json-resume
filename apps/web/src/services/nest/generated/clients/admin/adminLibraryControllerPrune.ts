@@ -22,7 +22,7 @@ export function adminLibraryControllerPrune<ThrowOnError extends boolean = true>
     apiClient<AdminLibraryControllerPruneResponses, ThrowOnError>({
       method: "POST",
       url: "/admin/library/prune",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       contentType: { request: "application/json" },
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),

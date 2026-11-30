@@ -97,15 +97,16 @@ export class AdminRowService {
       const ident = sql.raw(quoteIdent({ name: "updated_at" }));
       assignments.push(sql`${ident} = current_timestamp`);
     }
-    const where = await this.metadata.rowKeyWhere({ table: name, rowKey });
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ajr:event-log'))`);
       await this.projection.catchUp({ db: tx, requireDrained: true });
+      const metadata = this.metadata.forTransaction({ db: tx });
+      const where = await metadata.rowKeyWhere({ table: name, rowKey });
       const target =
         mode === "synced"
           ? await resolveSyncedTarget({
               db: tx,
-              metadata: this.metadata,
+              metadata,
               table: name,
               rowKey,
             })

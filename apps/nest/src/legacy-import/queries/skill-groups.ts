@@ -1,7 +1,7 @@
-import { resumeLayoutSchema } from '@repo/isomorphic/resume/layout';
-import type { DrizzleDB } from '../../database/database.module.js';
-import { resume, resumeSkill } from '@repo/db/postgres/schema/resume';
-import { desc, eq } from 'drizzle-orm';
+import { resumeLayoutSchema } from "@repo/isomorphic/resume/layout";
+import type { DrizzleDB } from "../../database/database.module.js";
+import { resume, resumeSkill } from "@repo/db/postgres/schema/resume";
+import { desc, eq } from "drizzle-orm";
 
 export function collectSkillNames({
   resumes,

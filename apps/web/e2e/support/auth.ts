@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 export async function signUp(page: Page) {
   await page.addInitScript(() => {
@@ -16,16 +16,14 @@ export async function signUp(page: Page) {
   const email = `e2e-${uniqueId}@example.com`;
   const password = "test-password-123";
 
-  const nestPort = Number(process.env.PLAYWRIGHT_NEST_PORT ?? 5041);
-  const nestOrigin = `http://127.0.0.1:${nestPort}`;
-  const signupResponse = await page.request.post(`${nestOrigin}/api/auth/sign-up/email`, {
-    data: {
-      email,
-      password,
-      name: `E2E User ${uniqueId}`,
-    },
-  });
-  expect(signupResponse.ok()).toBeTruthy();
+  await page.goto("/auth/signup");
+  await page.getByLabel("First name", { exact: true }).fill("E2E");
+  await page.getByLabel("Last name", { exact: true }).fill("User");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.waitForURL("**/dashboard");
 
   return { email, password, uniqueId };
 }

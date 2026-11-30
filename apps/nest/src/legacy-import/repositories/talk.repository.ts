@@ -1,26 +1,20 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { resumeTalk } from '@repo/db/postgres/schema/resume/resume-talk';
-import { and, asc, desc, eq } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import type { LegacyImportListQueryDto } from '../dto/query.dto.js';
+import { Injectable, Inject } from "@nestjs/common";
+import { resumeTalk } from "@repo/db/postgres/schema/resume/resume-talk";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import type { LegacyImportListQueryDto } from "../dto/query.dto.js";
 import {
   DEFAULT_PAGE_SIZE,
   idCursorCondition,
   pageRows,
   searchCondition,
-} from '../queries/common.js';
+} from "../queries/common.js";
 
 @Injectable()
 export class LegacyTalkRepository {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async list({
-    userId,
-    query,
-  }: {
-    userId: string;
-    query: LegacyImportListQueryDto;
-  }) {
+  async list({ userId, query }: { userId: string; query: LegacyImportListQueryDto }) {
     const rows = await this.db
       .select({
         id: resumeTalk.id,
@@ -39,11 +33,7 @@ export class LegacyTalkRepository {
           eq(resumeTalk.userId, userId),
           searchCondition({
             keyword: query.keyword,
-            columns: [
-              resumeTalk.title,
-              resumeTalk.event,
-              resumeTalk.description,
-            ],
+            columns: [resumeTalk.title, resumeTalk.event, resumeTalk.description],
           }),
           idCursorCondition({
             column: resumeTalk.id,
@@ -52,9 +42,7 @@ export class LegacyTalkRepository {
           }),
         ),
       )
-      .orderBy(
-        query.direction === 'before' ? desc(resumeTalk.id) : asc(resumeTalk.id),
-      )
+      .orderBy(query.direction === "before" ? desc(resumeTalk.id) : asc(resumeTalk.id))
       .limit(DEFAULT_PAGE_SIZE + 1);
 
     return pageRows({

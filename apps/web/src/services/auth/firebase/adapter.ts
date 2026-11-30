@@ -161,7 +161,10 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
       }
     },
     readViewer() {
-      return readAuthViewer({ observe: (input) => auth.observe(input) });
+      return readAuthViewer({
+        getIdToken: () => auth.getIdToken(),
+        observe: (input) => auth.observe(input),
+      });
     },
   };
   return auth;

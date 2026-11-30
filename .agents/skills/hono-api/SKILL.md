@@ -164,7 +164,7 @@ export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
 });
 ```
 
-Web and API share the database and `BETTER_AUTH_SECRET`. The API `baseURL` is its own public origin; `trustedOrigins` includes the web origin. Better Auth is only at `/api/auth/*`. `tanstackStartCookies()` is web-only. Desktop is not wired: keep `@better-auth/electron` and `bearer` out until that work is in scope, then add them in `auth.ts` and register the desktop origin in `TRUSTED_ORIGINS`.
+This is legacy Hono-only auth. The product web app and Nest are Firebase-only and do not share this Better Auth runtime or secret. The API `baseURL` is its own public origin; `trustedOrigins` is for legacy Hono clients. Better Auth is only at `/api/auth/*`. Desktop is not wired: keep `@better-auth/electron` and `bearer` out until that work is in scope, then add them in `auth.ts` and register the desktop origin in `TRUSTED_ORIGINS`.
 
 ## Client boundary
 

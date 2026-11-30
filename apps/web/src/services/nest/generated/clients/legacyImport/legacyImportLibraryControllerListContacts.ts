@@ -22,7 +22,7 @@ export function legacyImportLibraryControllerListContacts<ThrowOnError extends b
     apiClient<LegacyImportLibraryControllerListContactsResponses, ThrowOnError>({
       method: "GET",
       url: "/legacy-import/contacts",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

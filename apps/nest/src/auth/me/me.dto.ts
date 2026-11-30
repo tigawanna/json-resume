@@ -10,5 +10,3 @@ const meSchema = userZod.select.pick({
 });
 
 export class MeResponseDto extends createZodDto(meSchema) {}
-
-

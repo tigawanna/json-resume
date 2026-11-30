@@ -22,7 +22,7 @@ export function legacyImportLibraryControllerListExperiences<ThrowOnError extend
     apiClient<LegacyImportLibraryControllerListExperiencesResponses, ThrowOnError>({
       method: "GET",
       url: "/legacy-import/experiences",
-      security: [securitySchemes.cookie],
+      security: [securitySchemes.bearer],
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

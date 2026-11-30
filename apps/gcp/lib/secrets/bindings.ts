@@ -37,7 +37,6 @@ export function grantSecretAccess({
 export function nestSecretNames({ config }: { config: GcpConfig }) {
   return [
     config.postgresSecretName,
-    config.betterAuthSecretName,
     ...(config.githubClientIdSecretName && config.githubClientSecretSecretName
       ? [config.githubClientIdSecretName, config.githubClientSecretSecretName]
       : []),

@@ -38,10 +38,9 @@ pnpm --dir apps/web gen:api:check
 Nest's Swagger/OpenAPI document is the API contract. `kubb.config.ts` derives
 the web-only types and Fetch client into `src/services/nest/generated/`; there
 is no hand-maintained interface package. Set `NEST_OPENAPI_URL` to generate from
-another Nest origin. `VITE_NEST_API_URL` is the public Nest origin and is required: the generated product client uses `${origin}/api`,
-while Better Auth's `authClient` uses the origin and appends `/api/auth` itself.
-Both send cookies. SSR
-forwards the incoming cookie to Nest because server-side fetch has no cookie jar.
+another Nest origin. `VITE_NEST_API_URL` is the public Nest/Gateway origin. The
+generated product client uses `${origin}/api` and sends a fresh Firebase ID token
+with `credentials: "omit"`; there are no auth cookies or SSR token fallback.
 
 Viewer/auth, GitHub search/list, public-résumé snapshots, credits and waitlist,
 admin tables/events/library actions, event-log maintenance, and managed sync all
@@ -54,10 +53,10 @@ This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
 
 ## Auth and database ownership
 
-Nest owns Better Auth, Postgres access, and API secrets. Configure `apps/nest/.env`
-from `apps/nest/.env.example`; the web app only uses the Better Auth browser
-client and the generated product client. Web must not create a server-side
-Drizzle/Pool client.
+Nest owns Firebase identity mapping, Postgres access, authorization, and API
+secrets. Configure `apps/nest/.env` from `apps/nest/.env.example`; the web app
+uses `services/auth/firebase` and the generated product client. Web must not
+create a server-side Drizzle/Pool client.
 
 Apply Postgres migrations from the repository root:
 

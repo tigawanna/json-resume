@@ -1,19 +1,14 @@
-import {
-  adminEventFilterSchema,
-  adminEventListSchema,
-} from '@repo/isomorphic/admin/event-filters';
-import { createZodDto } from 'nestjs-zod';
-import { z } from 'zod';
+import { adminEventFilterSchema, adminEventListSchema } from "@repo/isomorphic/admin/event-filters";
+import { createZodDto } from "nestjs-zod";
+import { z } from "zod";
 
 export class AdminEventFilterDto extends createZodDto(adminEventFilterSchema) {}
-export class AdminEventListQueryDto extends createZodDto(
-  adminEventListSchema,
-) {}
+export class AdminEventListQueryDto extends createZodDto(adminEventListSchema) {}
 
 const adminEvent = z.object({
   globalSeq: z.number(),
   collectionId: z.string(),
-  type: z.enum(['insert', 'update', 'delete']),
+  type: z.enum(["insert", "update", "delete"]),
   key: z.string(),
   clientId: z.string(),
   serverTimestamp: z.number(),

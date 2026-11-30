@@ -1,7 +1,51 @@
-import type { AuthService, AuthSnapshot, AuthViewerUser } from "./types";
+import { NEST_API_ORIGIN } from "@/lib/env/client-env";
+import { client } from "@/services/nest/generated/.kubb/client";
+import { viewerControllerViewer } from "@/services/nest/generated/clients/auth/viewerControllerViewer";
+import type { AuthService, AuthViewerUser } from "./types";
+
+client.setConfig({ baseURL: `${NEST_API_ORIGIN}/api`, credentials: "omit" });
+
+/**
+ * Read the Postgres-backed viewer through Nest. Firebase claims populate the
+ * client snapshot, but the application user ID, role, and ban state come from
+ * Nest so Firebase UIDs never become application identities in the UI.
+ */
+export async function readAuthViewer({
+  getIdToken,
+  observe,
+}: {
+  getIdToken: AuthService["getIdToken"];
+  observe: AuthService["observe"];
+}): Promise<AuthViewerUser | null> {
+  if (typeof window === "undefined") return null;
+  const snapshot = await waitForSession({ observe });
+  if (snapshot.error) throw snapshot.error;
+  if (!snapshot.user) return null;
+
+  const { user } = await viewerControllerViewer({
+    auth: async () => {
+      const token = await getIdToken();
+      if (!token) throw new Error("Firebase session has no ID token");
+      return token;
+    },
+  });
+  return {
+    id: user.id,
+    name: user.name ?? "",
+    email: user.email ?? "",
+    emailVerified: user.emailVerified,
+    image: user.image ?? null,
+    role: user.role ?? null,
+    banned: user.banned,
+    banReason: user.banReason,
+    banExpires: user.banExpires,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  };
+}
 
 function waitForSession({ observe }: { observe: AuthService["observe"] }) {
-  return new Promise<AuthSnapshot>((resolve) => {
+  return new Promise<Awaited<ReturnType<AuthService["getSnapshot"]>>>((resolve) => {
     const unsubscribe = observe({
       onChange(snapshot) {
         if (snapshot.status === "loading") return;
@@ -10,29 +54,4 @@ function waitForSession({ observe }: { observe: AuthService["observe"] }) {
       },
     });
   });
-}
-
-export async function readAuthViewer({
-  observe,
-}: {
-  observe: AuthService["observe"];
-}): Promise<AuthViewerUser | null> {
-  if (typeof window === "undefined") return null;
-  const snapshot = await waitForSession({ observe });
-  if (snapshot.error) throw snapshot.error;
-  const user = snapshot.user;
-  if (!user) return null;
-  return {
-    id: user.id,
-    name: user.name ?? "",
-    email: user.email ?? "",
-    emailVerified: user.emailVerified,
-    image: user.image,
-    role: snapshot.claims.appRole,
-    banned: null,
-    banReason: null,
-    banExpires: null,
-    createdAt: "",
-    updatedAt: "",
-  };
 }

@@ -1,9 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDB } from '../../database/database.module.js';
-import { encodeAdminRowKeyFromRow } from './admin-row-key.js';
-import { escapeLike, toCell } from './admin-table-metadata-helpers.js';
-import { AdminTableMetadataService } from './admin-table-metadata.service.js';
+import { Inject, Injectable } from "@nestjs/common";
+import { sql } from "drizzle-orm";
+import { DRIZZLE, type DrizzleDB } from "../../database/database.module.js";
+import { encodeAdminRowKeyFromRow } from "./admin-row-key.js";
+import { escapeLike, toCell } from "./admin-table-metadata-helpers.js";
+import { AdminTableMetadataService } from "./admin-table-metadata.service.js";
 
 @Injectable()
 export class AdminTableBrowserService {
@@ -48,9 +48,7 @@ export class AdminTableBrowserService {
         : undefined;
     // Stable paging: PK desc, or the first column when the table has no PK.
     const orderColumns =
-      primaryKeys.length > 0
-        ? primaryKeys
-        : columns.slice(0, 1).map(({ name }) => name);
+      primaryKeys.length > 0 ? primaryKeys : columns.slice(0, 1).map(({ name }) => name);
     const order = sql.join(
       orderColumns.map((column) => sql`${sql.identifier(column)} desc`),
       sql`, `,

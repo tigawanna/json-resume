@@ -1,5 +1,5 @@
-import { getTableColumns } from 'drizzle-orm';
-import { job } from '@repo/db/postgres/schema/job-schema';
+import { getTableColumns } from "drizzle-orm";
+import { job } from "@repo/db/postgres/schema/job-schema";
 import {
   resume,
   resumeCertification,
@@ -17,7 +17,7 @@ import {
   resumeSummary,
   resumeTalk,
   resumeVolunteer,
-} from '@repo/db/postgres/schema/resume';
+} from "@repo/db/postgres/schema/resume";
 
 const {
   embedding: _resumeEmbedding,

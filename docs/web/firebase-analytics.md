@@ -6,16 +6,16 @@ service-account JSON is involved.
 
 ## What is wired
 
-| File                                              | Role                                                                       |
-| ------------------------------------------------- | -------------------------------------------------------------------------- |
-| `apps/web/src/lib/firebase/app.ts`                | Shared named Firebase app, used by Auth and Analytics                       |
-| `apps/web/src/lib/firebase/analytics.ts`          | Browser-only SDK wrapper: `page_view`, user identity, and `app_error`        |
-| `apps/web/src/modules/analytics/consent.ts`       | Accept/decline state, banner visibility, localStorage persistence           |
-| `apps/web/src/modules/analytics/runtime.ts`       | Starts/stops analytics wiring as consent changes                             |
-| `apps/web/src/modules/analytics/register.ts`      | Subscribes to router navigations and auth snapshots                         |
-| `apps/web/src/modules/analytics/error-signals.ts` | Global error listeners, message scrubbing, render-error bridge              |
-| `apps/web/src/components/consent/`                | Cookie banner shown to first-time visitors                                   |
-| `apps/web/src/router.tsx`                         | Client-only entry point that starts the analytics runtime                   |
+| File                                              | Role                                                                  |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| `apps/web/src/lib/firebase/app.ts`                | Shared named Firebase app, used by Auth and Analytics                 |
+| `apps/web/src/lib/firebase/analytics.ts`          | Browser-only SDK wrapper: `page_view`, user identity, and `app_error` |
+| `apps/web/src/modules/analytics/consent.ts`       | Accept/decline state, banner visibility, localStorage persistence     |
+| `apps/web/src/modules/analytics/runtime.ts`       | Starts/stops analytics wiring as consent changes                      |
+| `apps/web/src/modules/analytics/register.ts`      | Subscribes to router navigations and auth snapshots                   |
+| `apps/web/src/modules/analytics/error-signals.ts` | Global error listeners, message scrubbing, render-error bridge        |
+| `apps/web/src/components/consent/`                | Cookie banner shown to first-time visitors                            |
+| `apps/web/src/router.tsx`                         | Client-only entry point that starts the analytics runtime             |
 
 On every resolved client navigation the app logs GA4 `page_view` with
 `page_path` (route pathname) and `page_location` (full browser URL). When the
