@@ -2,7 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 
+import { clientEnv } from "@/lib/env/client-env";
 import { useTheme } from "@/lib/tanstack/router/use-theme";
+import { openConsentSettings } from "@/modules/analytics/consent";
 import { AppConfig } from "@/utils/system";
 
 import { BRAND, NAV_LINKS } from "./content";
@@ -37,11 +39,29 @@ export function LandingNavbar() {
             <a
               key={item.label}
               href={item.href}
-              className="px-3 py-2 font-mono text-xs text-muted-foreground transition-colors hover:text-base-content"
+              className="px-2 py-2 font-mono text-xs text-muted-foreground transition-colors hover:text-base-content"
             >
               {item.label}
             </a>
           ))}
+        </nav>
+
+        <nav
+          aria-label="Legal"
+          className="hidden items-center gap-1 border-l border-border/50 pl-2 lg:flex"
+        >
+          <Link
+            to="/privacy"
+            className="px-2 py-2 font-mono text-[11px] text-muted-foreground transition-colors hover:text-base-content"
+          >
+            Privacy
+          </Link>
+          <Link
+            to="/terms"
+            className="px-2 py-2 font-mono text-[11px] text-muted-foreground transition-colors hover:text-base-content"
+          >
+            Terms
+          </Link>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -55,7 +75,7 @@ export function LandingNavbar() {
           </button>
           <a
             href="#pricing"
-            className="hidden border border-border/60 px-4 py-2 font-mono text-xs text-base-content transition-colors hover:border-primary/40 md:block"
+            className="hidden border border-border/60 px-4 py-2 font-mono text-xs text-base-content transition-colors hover:border-primary/40 xl:block"
           >
             Talk to us
           </a>
@@ -92,6 +112,25 @@ export function LandingNavbar() {
                 {item.label}
               </a>
             ))}
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/50 px-2 pt-3 font-mono text-xs text-muted-foreground">
+              <Link to="/privacy" onClick={() => setMobileOpen(false)}>
+                Privacy
+              </Link>
+              <Link to="/terms" onClick={() => setMobileOpen(false)}>
+                Terms
+              </Link>
+              {clientEnv.VITE_FIREBASE_ANALYTICS_ENABLED === "true" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    openConsentSettings();
+                    setMobileOpen(false);
+                  }}
+                >
+                  Cookie settings
+                </button>
+              ) : null}
+            </div>
             <div className="mt-2 flex gap-2">
               <button
                 type="button"

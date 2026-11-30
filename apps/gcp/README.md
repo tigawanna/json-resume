@@ -78,6 +78,22 @@ pnpm gcp:pulumi stack init dev
 `pnpm gcp:pulumi ...` works from the repo root or `apps/gcp`. From inside
 `apps/gcp`, `pnpm preview --stack dev` also carries the passphrase automatically.
 
+### Floci emulator profile
+
+A separate `emulator` stack targets the local Floci GCP emulator at
+`http://localhost:4588`:
+
+```bash
+floci gcp start --pull always
+pnpm gcp:pulumi preview --stack emulator --non-interactive
+```
+
+That stack sets `gcp:emulatorEndpoint`, points the Pulumi Google provider at
+Floci's Cloud Run, Scheduler, Pub/Sub, IAM, Secret Manager, Resource Manager,
+Service Usage, and billing endpoints, and deliberately skips API Gateway and
+Artifact Registry, which Floci does not expose. Use the real `dev` stack for a
+full-fidelity plan.
+
 Export the running Nest document, then deploy with the `/api` server base path
 made explicit:
 

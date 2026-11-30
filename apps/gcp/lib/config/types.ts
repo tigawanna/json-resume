@@ -3,6 +3,7 @@ export type AuthProvider = "better-auth" | "firebase";
 export type GcpConfig = {
   project: string;
   region: string;
+  emulatorEndpoint?: string;
   nestImage: string;
   spendGuardImage: string;
   firebaseProjectId: string;

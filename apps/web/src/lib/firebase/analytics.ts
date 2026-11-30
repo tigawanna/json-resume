@@ -1,4 +1,10 @@
-import { type Analytics, getAnalytics, logEvent, setUserId } from "@firebase/analytics";
+import {
+  type Analytics,
+  getAnalytics,
+  logEvent,
+  setAnalyticsCollectionEnabled,
+  setUserId,
+} from "@firebase/analytics";
 import { getFirebaseApp } from "./app";
 import type { FirebaseConfig } from "./config";
 
@@ -7,6 +13,10 @@ export interface AnalyticsGateway {
   trackPageView(input: { path: string; location: string }): void;
   /** Attach the Firebase uid to later events; `null` clears it on sign-out. */
   identify(input: { userId: string | null }): void;
+  /** Log a coarse error signal for volume tracking; never send PII here. */
+  logError(input: { screenName: string; errorType: string; message: string }): void;
+  /** Turn collection on or off without tearing down the SDK instance. */
+  setEnabled(input: { enabled: boolean }): void;
 }
 
 /**
@@ -45,6 +55,20 @@ export function createFirebaseAnalyticsGateway({
       const analytics = current();
       if (!analytics) return;
       setUserId(analytics, userId);
+    },
+    logError({ screenName, errorType, message }) {
+      const analytics = current();
+      if (!analytics) return;
+      logEvent(analytics, "app_error", {
+        screen_name: screenName.slice(0, 100),
+        error_type: errorType.slice(0, 100),
+        error_msg: message.slice(0, 100),
+      });
+    },
+    setEnabled({ enabled }) {
+      const analytics = current();
+      if (!analytics) return;
+      setAnalyticsCollectionEnabled(analytics, enabled);
     },
   };
 }

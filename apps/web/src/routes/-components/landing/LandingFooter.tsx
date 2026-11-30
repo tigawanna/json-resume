@@ -1,6 +1,7 @@
-import { Link } from "@tanstack/react-router";
-
+import { clientEnv } from "@/lib/env/client-env";
+import { openConsentSettings } from "@/modules/analytics/consent";
 import { AppConfig } from "@/utils/system";
+import { Link } from "@tanstack/react-router";
 
 import { BRAND, FOOTER_COLUMNS } from "./content";
 
@@ -48,18 +49,27 @@ export function LandingFooter() {
           ))}
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-border/50 px-6 py-4 font-mono text-[10px] text-muted-foreground md:flex-row md:items-center md:justify-between md:px-12">
+        <div className="flex flex-col gap-3 border-t border-border/50 px-6 py-4 font-mono text-xs text-muted-foreground md:flex-row md:items-center md:justify-between md:px-12">
           <span>
             © {new Date().getFullYear()} {BRAND}
           </span>
-          <span className="flex gap-4">
+          <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link to="/privacy" className="transition-colors hover:text-base-content">
-              Privacy
+              Privacy policy
             </Link>
             <Link to="/terms" className="transition-colors hover:text-base-content">
-              Terms
+              Terms of service
             </Link>
-          </span>
+            {clientEnv.VITE_FIREBASE_ANALYTICS_ENABLED === "true" ? (
+              <button
+                type="button"
+                onClick={openConsentSettings}
+                className="transition-colors hover:text-base-content"
+              >
+                Cookie settings
+              </button>
+            ) : null}
+          </nav>
         </div>
       </div>
     </footer>
