@@ -67,15 +67,20 @@ const VIEW_META = {
 
 export function LandingWorkbench() {
   return (
-    <Section id="workbench" dataTest="landing-workbench">
+    <Section id="workbench" dataTest="landing-workbench" className="bg-primary/40">
       <div className="px-6 pt-14 pb-4 md:px-12 md:pt-20">
         <SectionIntro
           title={
             <>
-              An ergonomic iteration <span className="text-primary">workbench</span>
+              From context to <span className="text-primary">something concrete.</span>
             </>
           }
-        />
+        >
+          <p>
+            CraVfted assembles a first draft around the posting. Review the changes, refine the
+            wording and export when it reads like you.
+          </p>
+        </SectionIntro>
         <p className="mt-4 font-mono text-[11px] text-muted-foreground">
           Rough demo. Scripted, no API calls.
         </p>

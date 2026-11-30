@@ -1,5 +1,7 @@
 config:
   gcp:project: your-gcp-project
+  # Optional; omit to look up the project number from GCP.
+  # gcp:projectNumber: "123456789"
   gcp:region: us-central1
   # Optional local Floci GCP emulator endpoint; leave unset for real GCP.
   # gcp:emulatorEndpoint: http://localhost:4588

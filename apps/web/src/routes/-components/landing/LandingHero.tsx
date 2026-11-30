@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { BRAND, STATS } from "./content";
+
+import { BRAND, HERO_STEPS } from "./content";
+import { CareerGraph } from "./CareerGraph";
 import { Section } from "./primitives";
-import { CabinetDocuments } from "@/components/icon/CabinetDocuments";
 
 export function LandingHero() {
   return (
@@ -12,42 +13,28 @@ export function LandingHero() {
           aria-hidden
           className="pointer-events-none absolute inset-0 flex items-center justify-end"
         >
-          {/* <Terrain
-            play
-            intensity={0.7}
-            theme="auto"
-            label=""
-            className="w-[min(40rem,92%)] mask-[linear-gradient(90deg,transparent,black_28%)]"
-            style={
-              {
-                "--hairline-hi": "var(--foreground)",
-                "--hairline-edge": "color-mix(in oklab, var(--foreground) 55%, transparent)",
-                "--hairline-mid": "color-mix(in oklab, var(--foreground) 28%, transparent)",
-                "--hairline-lo": "color-mix(in oklab, var(--foreground) 14%, transparent)",
-              } as CSSProperties
-            }
-          /> */}
-          <CabinetDocuments
-            size={400}
-            className="w-[min(40rem,92%)] mask-[linear-gradient(90deg,transparent,black_28%)] text-primary/20 xl:text-primary/50"
-          />
+          <CareerGraph className="w-[min(40rem,92%)] opacity-25 mask-[linear-gradient(90deg,transparent,black_28%)] xl:opacity-45" />
         </div>
 
         <div className="relative z-10 flex flex-col justify-center gap-8 px-6 pt-16 pb-12 md:px-12 md:pt-24 lg:max-w-184 lg:pt-12 lg:pb-12">
-          <h1 className="max-w-[14ch] font-serif text-6xl leading-[0.9] font-medium tracking-tight text-base-content md:text-7xl lg:text-8xl">
-            Your
+          <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">
+            A different way to work with your experience
+          </p>
+
+          <h1 className="max-w-[16ch] font-serif text-6xl leading-[0.9] font-medium tracking-tight text-base-content md:text-7xl">
+            One career.
             <br />
-            career cabinet.
+            <span className="text-primary">A thousand ways</span>
+            <br />
+            to tell it.
           </h1>
 
-          <div className="flex max-w-[48ch] flex-col gap-4 text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">
-            <p>
-              {BRAND} is a career brain that improves itself. Add a job description and it reads the
-              opening, fits the parts of your history that belong, and keeps the demands it has
-              never seen before: a skill, a responsibility, a way of saying the work. From that same
-              posting it builds a résumé aimed at the role, ready to export.
-            </p>
-          </div>
+          <p className="max-w-[50ch] text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">
+            Your experience is a network of skills, projects, decisions and accomplishments. {BRAND}{" "}
+            understands how they connect, finds the parts that matter for each opportunity, and
+            brings them together into a story that fits. Every application builds on what came
+            before.
+          </p>
 
           <div className="flex flex-wrap items-center gap-3">
             <Link
@@ -71,25 +58,15 @@ export function LandingHero() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 border-t border-border/50 md:grid-cols-3">
-        {STATS.map((stat, index) => {
-          const wrapped = index > 0 && index % 2 === 0;
-          return (
-            <div
-              key={stat.label}
-              className={
-                "px-5 py-5 md:px-6 " +
-                (index > 0 && !wrapped ? "border-l border-border/50 " : "") +
-                (wrapped ? "border-t border-border/50 md:border-t-0 md:border-l " : "")
-              }
-            >
-              <p className="font-mono text-xs font-medium tracking-tight text-base-content">
-                {stat.value}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">{stat.label}</p>
-            </div>
-          );
-        })}
+      <div className="grid grid-cols-1 divide-y divide-border/50 border-t border-border/50 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {HERO_STEPS.map((item) => (
+          <div key={item.step} className="flex items-baseline gap-3 px-5 py-4 md:px-6">
+            <span className="font-mono text-xs text-primary">{item.step}</span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-base-content">
+              {item.title}
+            </span>
+          </div>
+        ))}
       </div>
     </Section>
   );

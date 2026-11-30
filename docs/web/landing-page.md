@@ -6,23 +6,20 @@ Current copy is centralized in
 
 ## Current message
 
-- The résumé is reusable structured data, not a document.
-- Write once, tailor for a posting, inspect the diff, and export a deterministic
-  PDF.
-- Local-first editing, JSON portability, bring-your-own-key, and reversible
-  event history are the core differentiators.
-- Sync, team features, and premium ideas must be described as future/waitlist
-  until they are actually available.
+- One career. A thousand ways to tell it.
+- Experience is a connected career graph of skills, projects, decisions and
+  accomplishments, not six flat documents.
+- Different opportunities change which nodes matter; CraVfted assembles the
+  version of the history that fits. Every application builds on what came before.
+- Same career. New perspective. Every time. — the recurring brand phrase.
+- Local-first editing, JSON portability, bring-your-own-key, reversible event
+  history and ATS-friendly PDF export are the concrete differentiators.
+- Sync and team features must be described as future/waitlist until available.
 
 ## Open copy and policy work
 
-- [ ] Reconcile the "small usage credit" promise with launch mode, where credits
-      are disabled.
 - [ ] Add legal copy explaining that credits have no cash value and monthly
-      grants expire before credits are re-enabled.
-- [ ] Remove the duplicated period in the pricing FAQ answer.
-- [ ] Trim repeated source-of-truth/library claims across hero, problem,
-      platform, catalog, proof, and FAQ.
+      grants expire before credits are re-enabled, if credits return.
 - [ ] Keep hosted sync/team claims explicitly future-facing.
 - [ ] Confirm final branding and metadata before the next public release.
 

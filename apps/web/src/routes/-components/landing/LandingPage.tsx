@@ -1,17 +1,13 @@
-import { LandingCatalog } from "./LandingCatalog";
-import { LandingCompose } from "./LandingCompose";
+import { LandingContext } from "./LandingContext";
 import { LandingFaq } from "./LandingFaq";
 import { LandingFinalCta } from "./LandingFinalCta";
 import { LandingFooter } from "./LandingFooter";
+import { LandingGraph } from "./LandingGraph";
 import { LandingGovern } from "./LandingGovern";
 import { LandingHero } from "./LandingHero";
-import { LandingHire } from "./LandingHire";
-import { LandingIntelligence } from "./LandingIntelligence";
 import { LandingNavbar } from "./LandingNavbar";
-import { LandingPlatform } from "./LandingPlatform";
 import { LandingPricing } from "./LandingPricing";
 import { LandingProblem } from "./LandingProblem";
-import { LandingProof } from "./LandingProof";
 import { LandingWorkbench } from "./LandingWorkbench";
 
 export function LandingPage() {
@@ -20,15 +16,11 @@ export function LandingPage() {
       <LandingNavbar />
       <main>
         <LandingHero />
-        <LandingWorkbench />
         <LandingProblem />
-        <LandingPlatform />
+        <LandingGraph />
+        <LandingContext />
+        <LandingWorkbench />
         <LandingGovern />
-        <LandingCompose />
-        <LandingHire />
-        <LandingCatalog />
-        <LandingIntelligence />
-        <LandingProof />
         <LandingPricing />
         <LandingFaq />
         <LandingFinalCta />

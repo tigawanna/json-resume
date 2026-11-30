@@ -5,9 +5,9 @@ import { LandingPage } from "./-components/landing/LandingPage";
 
 const siteUrl = AppConfig.url;
 const ogImage = `${siteUrl}/og.png`;
-const title = "CraVfted: a free résumé builder for developers";
+const title = "CraVfted | One career. A thousand ways to tell it.";
 const description =
-  "A free résumé builder for developers. Keep your history as structured JSON, tailor it to a posting, and export an ATS-friendly PDF.";
+  "Your experience is a network of skills, projects and accomplishments. CraVfted finds the parts that matter for each opportunity and assembles a résumé that fits. Every application builds on what came before.";
 
 export const Route = createFileRoute("/")({
   // Prerendered at build time for SEO; the rest of the app is client-only.
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
       {
         name: "keywords",
         content:
-          "free resume builder for developers, ATS friendly PDF, JSON resume, software engineer resume, tailored resume",
+          "career graph, tailored resume, free resume builder for developers, ATS friendly PDF, JSON resume, software engineer resume",
       },
       { property: "og:type", content: "website" },
       { property: "og:title", content: title },
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/")({
       {
         property: "og:image:alt",
         content:
-          "CraVfted, a personal résumé builder. Turn your résumé into JSON, tailor it with an LLM using a job description, and export a clean PDF.",
+          "CraVfted turns one connected career history into a different, role-specific résumé for every opportunity.",
       },
       { property: "og:url", content: siteUrl },
       { property: "og:site_name", content: AppConfig.name },

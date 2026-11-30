@@ -10,11 +10,15 @@ export function LandingFinalCta() {
     <Section tone="primary" dataTest="landing-final-cta">
       <div className="grid grid-cols-1 items-center gap-10 px-6 py-16 md:px-12 md:py-24 lg:grid-cols-12 lg:gap-0">
         <div className="lg:col-span-7 lg:pr-12">
+          <p className="font-mono text-xs uppercase tracking-[0.25em] text-primary">
+            Your next chapter starts here
+          </p>
           <h2 className="mt-4 max-w-[18ch] text-balance font-serif text-4xl leading-[0.98] font-medium tracking-tight text-base-content md:text-5xl lg:text-6xl">
-            Your résumé. <span className="text-primary">Sorted.</span>
+            Same career. <span className="text-primary">New perspective. Every time.</span>
           </h2>
           <p className="mt-5 max-w-[42ch] text-pretty text-base leading-relaxed text-muted-foreground md:text-lg">
-            Start with a free workspace, explore the library, or read the docs and run it yourself.
+            Your next opportunity shouldn't mean rebuilding your history from scratch. Start the
+            collection and put it to work.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link

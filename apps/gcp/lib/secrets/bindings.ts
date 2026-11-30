@@ -4,6 +4,7 @@ import type { GcpConfig } from "../config/index.js";
 
 export function grantSecretAccess({
   config,
+  namePrefix,
   serviceAccount,
   secretNames,
   provider,
@@ -11,6 +12,7 @@ export function grantSecretAccess({
   dependsOn,
 }: {
   config: GcpConfig;
+  namePrefix: string;
   serviceAccount: gcp.serviceaccount.Account;
   secretNames: string[];
   provider: gcp.Provider;
@@ -20,7 +22,7 @@ export function grantSecretAccess({
   return secretNames.map(
     (secretId, index) =>
       new gcp.secretmanager.SecretIamMember(
-        `secret-${index}`,
+        `${namePrefix}-secret-${index}`,
         {
           project: config.project,
           secretId,

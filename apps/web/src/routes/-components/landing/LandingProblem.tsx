@@ -19,13 +19,14 @@ export function LandingProblem() {
       <SectionIntro
         title={
           <>
-            Résumé editing is fragmented. <span className="text-primary">Bring it together.</span>
+            Every application starts from scratch.{" "}
+            <span className="text-primary">It doesn't have to.</span>
           </>
         }
       >
         <p>
-          Where most job seekers start → where a structured library takes them. The work stops
-          living in six documents and starts living in one set of parts you can aim at any posting.
+          Six documents, copy-pasted bullets, slightly different versions. The effort goes into
+          rebuilding the story instead of telling it well.
         </p>
       </SectionIntro>
 
@@ -45,7 +46,7 @@ export function LandingProblem() {
       </ul>
 
       <p className="mt-6 pl-4 font-mono text-xs leading-relaxed text-muted-foreground shadow-[inset_2px_0_0_0_var(--color-primary)]">
-        One collection. One source of truth. One résumé per role.
+        One career. Many perspectives. No copy-paste.
       </p>
     </FigureSplit>
   );
