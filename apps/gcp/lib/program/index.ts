@@ -28,6 +28,7 @@ export async function createProgram() {
 
   const nestSecrets = grantSecretAccess({
     config,
+    namePrefix: "nest",
     serviceAccount: accounts.nest,
     secretNames: nestSecretNames({ config }),
     provider,
@@ -36,6 +37,7 @@ export async function createProgram() {
   });
   const compactionSecrets = grantSecretAccess({
     config,
+    namePrefix: "compaction",
     serviceAccount: accounts.compaction,
     secretNames: [config.postgresSecretName],
     provider,
@@ -77,11 +79,13 @@ export async function createProgram() {
         dependsOn: apis,
       });
 
-  const project = gcp.organizations.getProjectOutput({ projectId: config.project }, { provider });
+  const projectNumber = config.projectNumber
+    ? pulumi.output(config.projectNumber)
+    : gcp.organizations.getProjectOutput({ projectId: config.project }, { provider }).number;
   const budgetTopic = createBudgetTopic({
     config,
     accounts,
-    projectNumber: project.number,
+    projectNumber,
     provider,
     parent: platform,
     dependsOn: apis,
@@ -89,7 +93,7 @@ export async function createProgram() {
   const budget = createBudget({
     config,
     topicName: budgetTopic.topic.name,
-    projectNumber: project.number,
+    projectNumber,
     provider,
     parent: platform,
     dependsOn: [...apis, budgetTopic.topic, budgetTopic.billingPublisher],

@@ -15,6 +15,7 @@ export function createProvider({ config }: { config: GcpConfig }) {
     cloudBillingCustomEndpoint: `${base}/v1/`,
     cloudResourceManagerCustomEndpoint: `${base}/v1/`,
     cloudRunV2CustomEndpoint: `${base}/v2/`,
+    computeCustomEndpoint: `${base}/v1/`,
     cloudSchedulerCustomEndpoint: `${base}/v1/`,
     coreBillingCustomEndpoint: `${base}/v1/`,
     iamCredentialsCustomEndpoint: `${base}/v1/`,

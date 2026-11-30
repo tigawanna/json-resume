@@ -3,6 +3,7 @@ import type { SpendGuardConfig } from "../runtime/src/config.js";
 
 export const gcpConfig: GcpConfig = {
   project: "test-project",
+  projectNumber: undefined,
   region: "us-central1",
   nestImage: "us-central1-docker.pkg.dev/test-project/ajr/nest@sha256:nest",
   spendGuardImage: "us-central1-docker.pkg.dev/test-project/ajr/spend-guard@sha256:guard",

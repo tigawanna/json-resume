@@ -24,8 +24,8 @@ export function LandingGovern() {
         }
       >
         <p>
-          The editor runs locally. You bring the model key, and you can export the JSON whenever you
-          want.
+          The editor runs locally in your browser. Your career collection stays in your database;
+          you bring the model key and export the JSON whenever you want.
         </p>
       </SectionIntro>
 

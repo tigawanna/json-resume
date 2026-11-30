@@ -21,7 +21,7 @@ export function LandingPricing() {
           }
         >
           <p>
-            Run it yourself for nothing. Pro is a waitlist, not a price, and team features come
+            Run it yourself for nothing. Pro is a waitlist, not a price, and hosted sync comes
             later.
           </p>
         </SectionIntro>
@@ -69,7 +69,7 @@ export function LandingPricing() {
             </ul>
             {tier.name === "Local" ? (
               <a
-                href="#editor"
+                href="#workbench"
                 className="border border-border/60 text-base-content hover:border-primary/40 hover:text-primary px-4 py-2.5 text-center font-mono text-xs transition-colors"
               >
                 {tier.cta}

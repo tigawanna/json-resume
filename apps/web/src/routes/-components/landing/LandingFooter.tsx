@@ -20,8 +20,9 @@ export function LandingFooter() {
               </span>
             </Link>
             <p className="mt-4 max-w-[36ch] text-sm leading-relaxed text-muted-foreground">
-              A career brain for your résumé, cover letters and applications. Structured JSON,
-              tailored with any LLM, exported as an ATS-friendly PDF. Open source and local-first.
+              Your experience lives as one connected history, ready to tell the right version of
+              itself for every role. Résumés, cover letters and applications, all local-first and
+              open source.
             </p>
             <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
               Built with TanStack Start · MIT

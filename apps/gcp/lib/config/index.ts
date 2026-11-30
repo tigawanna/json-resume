@@ -52,6 +52,7 @@ export function loadConfig(): GcpConfig {
 
   return {
     project: readString({ config, key: "project" }),
+    projectNumber: readOptionalString({ config, key: "projectNumber" }),
     region: readString({ config, key: "region", fallback: "us-central1" }),
     emulatorEndpoint: readOptionalString({ config, key: "emulatorEndpoint" }),
     nestImage: readString({ config, key: "nestImage" }),
