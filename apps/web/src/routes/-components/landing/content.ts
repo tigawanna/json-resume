@@ -1,5 +1,3 @@
-import type { NodeKey } from "./CareerGraph";
-
 export const BRAND = "CraVfted";
 
 export const NAV_LINKS = [
@@ -58,7 +56,8 @@ export const ROLE_SELECTIONS: ReadonlyArray<{
   title: string;
   body: string;
   chips: readonly string[];
-  selected: readonly NodeKey[];
+  profile: string;
+  bullets: readonly string[];
 }> = [
   {
     tag: "Opportunity A",
@@ -72,14 +71,23 @@ export const ROLE_SELECTIONS: ReadonlyArray<{
       "Testing",
       "Performance",
     ],
-    selected: ["role", "project", "skill", "team", "build", "impact"],
+    profile:
+      "Eight years building product surfaces, with a focus on architecture, testing and shared components.",
+    bullets: [
+      "Led the component library used across four product teams.",
+      "Mentored engineers and raised coverage on the critical path.",
+    ],
   },
   {
     tag: "Opportunity B",
     title: "Geospatial Software Engineer",
     body: "The same history, seen from another angle.",
     chips: ["Spatialite", "SQLite", "React Native", "GeoJSON", "Offline-first", "GIS"],
-    selected: ["project", "skill", "build", "tool", "impact", "decision"],
+    profile: "Built offline-first mapping tools and spatial data pipelines for field teams.",
+    bullets: [
+      "Shipped GeoJSON pipelines on Spatialite and SQLite.",
+      "Kept maps usable offline through native bridges.",
+    ],
   },
 ];
 

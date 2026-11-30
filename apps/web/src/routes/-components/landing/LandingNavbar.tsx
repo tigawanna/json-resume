@@ -24,7 +24,7 @@ export function LandingNavbar() {
     >
       <div className="mx-auto flex h-14 w-full max-w-360 items-center justify-between border-x border-border/50 px-4 md:px-6">
         <Link to="/" aria-label={AppConfig.name} className="flex items-center gap-2">
-          <span className="flex size-7 items-center justify-center bg-primary/10 text-primary ring-1 ring-primary/40">
+          <span className="flex size-7 items-center justify-center bg-primary/10 text-primary">
             <AppConfig.icon className="size-4" />
           </span>
           <span className="flex items-baseline gap-2">

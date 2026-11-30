@@ -18,8 +18,8 @@ export function LandingPage() {
         <LandingHero />
         <LandingProblem />
         <LandingGraph />
-        <LandingContext />
         <LandingWorkbench />
+        <LandingContext />
         <LandingGovern />
         <LandingPricing />
         <LandingFaq />

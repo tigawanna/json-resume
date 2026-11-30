@@ -1,5 +1,5 @@
-import { CareerGraph } from "./CareerGraph";
 import { CONTEXT_POINTS, ROLE_SELECTIONS } from "./content";
+import { RoleResume } from "./RoleResume";
 import { Section, SectionIntro } from "./primitives";
 
 export function LandingContext() {
@@ -7,7 +7,6 @@ export function LandingContext() {
     <Section id="how" tone="primary" dataTest="landing-how">
       <div className="px-6 py-16 md:px-12 md:py-24">
         <SectionIntro
-          eyebrow="02 — Context changes everything"
           title={
             <>
               Same career. <span className="text-primary">New perspective. Every time.</span>
@@ -22,23 +21,23 @@ export function LandingContext() {
         </SectionIntro>
 
         <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
-          {ROLE_SELECTIONS.map((role) => (
+          {ROLE_SELECTIONS.map((role, index) => (
             <article key={role.title} className="border border-border/60 bg-base-100 p-4 md:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary">
                   {role.tag}
                 </span>
                 <span className="font-mono text-[10px] text-muted-foreground">
-                  {role.selected.length} nodes in focus
+                  View {String(index + 1).padStart(2, "0")}
                 </span>
               </div>
 
-              <div className="mt-4 border border-border/50 bg-base-100">
-                <CareerGraph
-                  state="selected"
-                  selected={role.selected}
-                  label={`Career graph selection for ${role.title}`}
-                  className="w-full"
+              <div className="mt-4">
+                <RoleResume
+                  title={role.title}
+                  profile={role.profile}
+                  bullets={role.bullets}
+                  skills={role.chips}
                 />
               </div>
 
