@@ -1,4 +1,6 @@
-export const DEFAULT_RETENTION_MS = 24 * 60 * 60 * 1000;
+/** Local device-queue retention. Server compaction uses @repo/event-log (7 days). */
+export const DEFAULT_CLIENT_RETENTION_MS = 24 * 60 * 60 * 1000;
+export const DEFAULT_RETENTION_MS = DEFAULT_CLIENT_RETENTION_MS;
 
 export type MutationType = "insert" | "update" | "delete";
 

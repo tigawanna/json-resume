@@ -1,5 +1,5 @@
 /* The singleton settings row plus the managed-sync on/off gate. */
-import { DEFAULT_RETENTION_MS } from "@/modules/sync/shared/squash-plan";
+import { DEFAULT_CLIENT_RETENTION_MS } from "@/modules/sync/shared/squash-plan";
 import { BackendMismatchError } from "event-sourced-collection";
 import { compactOnClient } from "@/modules/sync/client/compaction/sync-compaction";
 import type { AppDb } from "./collection";
@@ -69,7 +69,7 @@ export async function runManagedSync(db: AppDb, mode: "background" | "manual") {
         db.collections.outbox.toArray,
         db.collections.inbox.toArray,
       );
-      await squashLocalEvents(db, history, Date.now() - DEFAULT_RETENTION_MS);
+      await squashLocalEvents(db, history, Date.now() - DEFAULT_CLIENT_RETENTION_MS);
       await db.pruneSyncedEvents({ olderThanMs: LOCAL_EVENT_HORIZON_MS });
     }
     return {

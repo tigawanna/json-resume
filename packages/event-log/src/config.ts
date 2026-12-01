@@ -1,9 +1,11 @@
 import type { CompactionOptions, NormalizedCompactionOptions } from "./types.js";
 
+/** Server log retention. Distinct from the 1-day client default in @repo/isomorphic. */
 export const DEFAULT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 export const MIN_RETENTION_MS = 60 * 60 * 1000;
 export const DEFAULT_MAX_USERS = 100;
 export const DEFAULT_MAX_EVENTS_PER_USER = 5_000;
+/** Soft cap: checked between users, so one in-flight user can overrun it. */
 export const DEFAULT_TIME_BUDGET_MS = 120_000;
 
 function bounded({

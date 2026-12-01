@@ -1,28 +1,33 @@
 import { user } from "@repo/db/postgres/schema/auth-schema";
 import { syncEvent, syncSquashState } from "@repo/db/postgres/schema/sync-schema";
-import { asc, sql } from "drizzle-orm";
+import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
 import type { EventLogDb } from "./types.js";
 
 export async function candidateUserIds({
   db,
   userId,
+  before,
   limit,
 }: {
   db: EventLogDb;
   userId?: string;
+  before: number;
   limit: number;
 }) {
   if (userId) return [userId];
-  const hasNewEvents = sql`exists (
+  const hasExpiredEvents = sql`exists (
     select 1 from ${syncEvent}
-    where ${syncEvent.userId} = ${user.id}
-      and ${syncEvent.globalSeq} > coalesce(${syncSquashState.squashedThroughSeq}, 0)
+    where ${and(
+      eq(syncEvent.userId, user.id),
+      gt(syncEvent.globalSeq, sql`coalesce(${syncSquashState.squashedThroughSeq}, 0)`),
+      lt(syncEvent.serverTimestamp, new Date(before)),
+    )}
   )`;
   const rows = await db
     .select({ userId: user.id })
     .from(user)
-    .leftJoin(syncSquashState, sql`${syncSquashState.userId} = ${user.id}`)
-    .where(hasNewEvents)
+    .leftJoin(syncSquashState, eq(syncSquashState.userId, user.id))
+    .where(hasExpiredEvents)
     .orderBy(sql`${syncSquashState.squashedAt} asc nulls first`, asc(user.id))
     .limit(limit);
   return rows.map((row) => row.userId);

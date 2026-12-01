@@ -19,6 +19,7 @@ export type CompactionOptions = {
   dryRun?: boolean;
   maxUsers?: number;
   maxEventsPerUser?: number;
+  /** Soft cap checked between users; one transaction can still overrun it. */
   timeBudgetMs?: number;
   /** Transitional mode: retain events until the SQL projection has applied them. */
   requireProjectionDrained?: boolean;
