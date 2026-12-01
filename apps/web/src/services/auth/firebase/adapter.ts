@@ -144,6 +144,13 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
         throw normalizeAuthError({ error, fallback: "Could not retrieve an ID token" });
       }
     },
+    async getTokenResult() {
+      try {
+        return await gateway.getTokenResult();
+      } catch (error: unknown) {
+        throw normalizeAuthError({ error, fallback: "Could not load your Firebase session" });
+      }
+    },
     async refreshClaims() {
       try {
         const session = await gateway.refreshClaims();

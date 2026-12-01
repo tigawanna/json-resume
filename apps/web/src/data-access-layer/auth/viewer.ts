@@ -1,9 +1,12 @@
 import { authService } from "@/services/auth";
 import type { ViewerResponseDto } from "@/services/nest/generated/models";
+import { normalizeAuthError } from "@/services/auth/types";
 import { safeStringToUrl } from "@/utils/url";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
 import { createMiddleware } from "@tanstack/react-start";
+import { useEffect } from "react";
+import { toast } from "sonner";
 
 type ViewerPayload = ViewerResponseDto;
 type ViewerUser = ViewerPayload["user"];
@@ -16,9 +19,18 @@ export type TViewerLoginPayload = { email: string; password: string };
 const loggedOutViewer = { data: null, error: null } as const;
 
 async function loadViewer() {
-  const user = await authService.readViewer();
-  if (!user) return loggedOutViewer;
-  return { data: { user }, error: null };
+  try {
+    const user = await authService.readViewer();
+    if (!user) return loggedOutViewer;
+    return { data: { user }, error: null };
+  } catch (error: unknown) {
+    // Viewer feeds the root beforeLoad and every suspense route, so a Nest
+    // outage must resolve as signed out rather than hit an error boundary.
+    return {
+      data: null,
+      error: normalizeAuthError({ error, fallback: "Could not load your account" }).message,
+    };
+  }
 }
 
 export const viewerqueryOptions = queryOptions({
@@ -39,6 +51,17 @@ export function useViewer() {
     },
   });
   const viewerQuery = useSuspenseQuery(viewerqueryOptions);
+  const errorMessage = viewerQuery.data.error;
+
+  useEffect(() => {
+    if (!errorMessage) return;
+    // One stable id keeps this to a single toast even though many components
+    // call useViewer. Credits never toast; only identity failures do.
+    toast.error("Account services are unavailable", {
+      id: "viewer-unavailable",
+      description: errorMessage,
+    });
+  }, [errorMessage]);
 
   return {
     viewerQuery,

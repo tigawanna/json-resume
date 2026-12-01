@@ -1,7 +1,7 @@
 import { NEST_API_ORIGIN } from "@/lib/env/client-env";
 import { client } from "@/services/nest/generated/.kubb/client";
 import { viewerControllerViewer } from "@/services/nest/generated/clients/auth/viewerControllerViewer";
-import type { AuthService, AuthViewerUser } from "./types";
+import { AuthError, type AuthService, type AuthViewerUser } from "./types";
 
 client.setConfig({ baseURL: `${NEST_API_ORIGIN}/api`, credentials: "omit" });
 
@@ -19,9 +19,14 @@ export async function readAuthViewer({
 }): Promise<AuthViewerUser | null> {
   if (typeof window === "undefined") return null;
   const snapshot = await waitForSession({ observe });
-  // Without a healthy Firebase session there is no identity for Nest to
-  // resolve, so there is no application viewer to return.
-  if (snapshot.error || !snapshot.user) return null;
+  if (snapshot.error) {
+    throw new AuthError({
+      code: "VIEWER_SESSION_UNAVAILABLE",
+      message: "Your Firebase session could not be loaded",
+      cause: snapshot.error,
+    });
+  }
+  if (!snapshot.user) return null;
 
   try {
     const { user } = await viewerControllerViewer({
@@ -44,13 +49,15 @@ export async function readAuthViewer({
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
-  } catch {
-    // Nest owns application identity (id, role, ban state). An unreachable API,
-    // a rejected token, or an invalid response leaves no viewer we can trust.
-    // Resolve as signed out instead of throwing: the viewer query feeds the
-    // root beforeLoad and every suspense route, so one network error there
-    // would otherwise crash the entire app.
-    return null;
+  } catch (error: unknown) {
+    // Nest owns application identity (id, role, ban state). An unreachable API
+    // leaves no viewer we can trust. Throw a typed error so the data-access
+    // layer can surface a toast while keeping the viewer query non-fatal.
+    throw new AuthError({
+      code: "VIEWER_UNAVAILABLE",
+      message: "Account services are currently unavailable",
+      cause: error,
+    });
   }
 }
 

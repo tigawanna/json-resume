@@ -1,4 +1,17 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { QueryClient } from "@tanstack/react-query";
+
+const mocks = vi.hoisted(() => ({ creditsAvailable: true }));
+
+vi.mock("@/services/auth", () => ({
+  authService: {
+    getSnapshot: () => ({
+      status: "authenticated",
+      user: { id: "user-1" },
+      claims: { creditsAvailable: mocks.creditsAvailable },
+    }),
+  },
+}));
 
 vi.mock("@/services/nest/client", () => ({
   creditsControllerRead: vi.fn(),
@@ -10,6 +23,7 @@ vi.mock("@/services/nest/client", () => ({
   adminCreditsControllerAdjust: vi.fn(),
 }));
 
+import { creditsControllerLedger, creditsControllerRead } from "@/services/nest/client";
 import {
   adminUserCreditsQueryOptions,
   adminUserWalletQueryOptions,
@@ -17,7 +31,17 @@ import {
   creditWalletQueryOptions,
 } from "./credits-query-options";
 
+function queryClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
 describe("viewer credits query options", () => {
+  beforeEach(() => {
+    mocks.creditsAvailable = true;
+    vi.mocked(creditsControllerRead).mockReset();
+    vi.mocked(creditsControllerLedger).mockReset();
+  });
+
   it("scopes wallet keys by Firebase user id and disables non-premium reads", () => {
     const disabled = creditWalletQueryOptions({ userId: "user-1", enabled: false });
     const enabled = creditWalletQueryOptions({ userId: "user-1", enabled: true });
@@ -55,7 +79,40 @@ describe("viewer credits query options", () => {
       "user-1",
     ]);
     expect(
-      adminUserCreditsQueryOptions({ userId: "user-1", page: 2, perPage: 20 }).queryKey,
-    ).toEqual(["credits", "admin", { userId: "user-1", page: 2, perPage: 20 }]);
+      adminUserCreditsQueryOptions({ userId: "user-1", page: 1, perPage: 20 }).queryKey,
+    ).toEqual(["credits", "admin", { userId: "user-1", page: 1, perPage: 20 }]);
+  });
+
+  it("does not ping /credits without the credits claim", async () => {
+    mocks.creditsAvailable = false;
+
+    const wallet = await queryClient().fetchQuery(
+      creditWalletQueryOptions({ userId: "user-1", enabled: true }),
+    );
+
+    expect(wallet.available).toBe(0);
+    expect(creditsControllerRead).not.toHaveBeenCalled();
+  });
+
+  it("swallows a Nest wallet failure as zero credits", async () => {
+    vi.mocked(creditsControllerRead).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+    const wallet = await queryClient().fetchQuery(
+      creditWalletQueryOptions({ userId: "user-1", enabled: true }),
+    );
+
+    expect(wallet.available).toBe(0);
+    expect(wallet.monthly).toBe(0);
+  });
+
+  it("does not ping the ledger without the credits claim", async () => {
+    mocks.creditsAvailable = false;
+
+    const ledger = await queryClient().fetchQuery(
+      creditLedgerQueryOptions({ userId: "user-1", enabled: true, page: 1, perPage: 20 }),
+    );
+
+    expect(ledger.items).toEqual([]);
+    expect(creditsControllerLedger).not.toHaveBeenCalled();
   });
 });

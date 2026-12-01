@@ -114,8 +114,9 @@ database, or configure Auth providers.
    build from a machine whose `apps/web/.env` still holds
    `http://localhost:5040`; Vite reads it when the shell variable is unset and
    the deployed bundle then fetches every API from the visitor's own machine
-   (`ERR_CONNECTION_REFUSED` on `/api/viewer`). Production bundles fail fast
-   on loopback `VITE_NEST_API_URL` values instead of shipping silently.
+   (`ERR_CONNECTION_REFUSED` on `/api/viewer`). A bad origin never crashes the
+   page: viewer reads surface one toast and credits reads fall back to an
+   empty wallet until the next successful request.
 
    Confirm `apps/web/.output/public` contains `index.html`, `privacy/index.html`,
    `terms/index.html`, and `spa-shell/index.html`.
