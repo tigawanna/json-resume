@@ -1,30 +1,10 @@
 # Agentic Resume Tooling Handoff
 
 This folder holds shared tool schemas, definitions, view helpers, and browser AI
-settings UI. Server-side Drizzle tools and oRPC/OpenAPI handlers live in
-`apps/nest/src/agentic/`; do not recreate deleted web server files.
-
-Better Auth is removed. External agentic API keys are disabled until a new
-post-Better-Auth key system is designed. Agentic procedures currently reject
-API-key callers, and these routes are not exposed by API Gateway.
-
-## Server tool surface
-
-Nest exposes read-only, Drizzle-backed tools through oRPC and OpenAPI-compatible
-HTTP routes:
-
-- `list_resumes`
-- `get_resume` (shared view with item ids and linked job; `resumeId` is required remotely)
-- `search_library` (one section per call, with search/paging; `resumeId` flags what that résumé shows)
-- `rank_resumes_for_job`, `rank_library_for_job` (keyword coverage, shared scorer in `shared/rank.ts`)
-- `list_jobs` (search/paging, with the résumés targeting each job)
-- `get_job` (full posting text; by `jobId`, or by `resumeId` remotely)
+settings UI. There is no Nest `/api/agentic` or oRPC surface; do not recreate it.
 
 Résumé documents are assembled in browser-local collections and sync as events.
 There are no server write tools: a server-side write would bypass the event log.
-
-Do not duplicate query logic. Add thin Nest adapters that validate input,
-authenticate the caller, enforce ownership, and call the agentic services.
 
 ## Shared files
 
@@ -39,49 +19,6 @@ authenticate the caller, enforce ownership, and call the agentic services.
 - `AiSettingsPanel.tsx`, `AiProviderModal.tsx` — browser AI credential/model UI.
 - `../hooks/use-ai-settings.ts` and `src/lib/openrouter/ModelPicker.tsx` — settings
   storage/migration and live OpenRouter model selection.
-
-## Nest oRPC API layer
-
-OpenAPI-compatible endpoints:
-
-```txt
-POST /api/agentic/resumes/list
-POST /api/agentic/resumes/get
-POST /api/agentic/resumes/rank-for-job
-POST /api/agentic/library/search
-POST /api/agentic/library/rank-for-job
-POST /api/agentic/jobs/list
-POST /api/agentic/jobs/get
-```
-
-RPC endpoints:
-
-```txt
-POST /api/agentic/rpc
-POST /api/agentic/rpc/<procedure path>
-```
-
-Spec endpoints:
-
-```txt
-GET /api/agentic/openapi/json
-GET /api/agentic/openapi
-```
-
-Key behavior:
-
-1. `apps/nest/src/agentic/agentic-router.ts` owns procedure definitions and input/
-   output validation from the shared schemas.
-2. `AgenticAuthService.authenticate()` currently returns no identity, so external
-   API-key calls are rejected. Do not add a Firebase-bearer fallback that pretends
-   browser tokens are external agentic keys.
-3. A replacement key system needs its own scoped credentials, mapped-user checks,
-   ban enforcement, rotation/revocation, and tests before these routes are enabled.
-4. `AgenticController` owns HTTP/RPC handling, CORS, and the spec/UI. Request
-   procedures authenticate internally; controller-level `@Public()` is not Gateway
-   public policy.
-5. `ProjectionReadModelGuard` keeps these projected reads unavailable in
-   event-log-only launch mode.
 
 ## TanStack AI layer
 

@@ -243,8 +243,7 @@ Use the **gateway** URL.
    user-info headers fail without a valid Google backend token.
 3. Browser: sign up/in, résumé edit, sync across two sessions, waitlist,
    public résumé, CORS preflight from `FRONTEND_URL`.
-4. Event-log-only: no new projected `resume` row; legacy import / external
-   agentic 503.
+4. Event-log-only: no new projected `resume` row; legacy import 503.
 5. Production still needs explicit approval after staging + security review.
    Budgets are alerts, not hard caps. Recovery is a Firebase-only image or a
    forward fix — there is no Better Auth rollback.

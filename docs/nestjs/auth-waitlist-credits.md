@@ -47,8 +47,7 @@ Gateway: Browser → Firebase Auth → API Gateway → Cloud Run/NestJS → Post
   migrate. Map `(firebase, uid)` to stable `user.id`; never assume UID equality or
   auto-link by email.
 - Load identity/user/ban/role/entitlement state in one joined SQL statement where
-  needed. External agentic API keys are disabled and rejected pending a new key
-  system.
+  needed.
 
 Guard order: CSRF/origin check → test/dev bypass → token/gateway verification →
 identity mapping → optional auth for `@Public()` → 401 → ban 403 → role and
@@ -91,9 +90,8 @@ must run before costly work. Nest throttling and database caps remain necessary.
   `@Public()` alone is not gateway policy.
 - The Gateway OpenAPI backend `jwtAudience` defaults to `https://ajr-nest` and
   must match `GATEWAY_BACKEND_AUDIENCE`.
-- Hosted AI and agentic routes are excluded from the main Nest document and are
-  not currently exposed by the Gateway. Add explicit route/SSE policy before
-  exposing them.
+- Hosted AI routes are excluded from the main Nest document and are not currently
+  exposed by the Gateway. Add explicit SSE policy before exposing them.
 - Allow `Authorization` and later `X-Firebase-AppCheck` in Nest/gateway CORS.
   Preflight stays public. Add bearer headers to AI SSE requests.
 - Anonymous SSR HTML/state must contain no protected identity. Browser-held

@@ -5,7 +5,7 @@
 > identity forwarding and production cutover checks live in
 > `docs/firebase.md` and `docs/deployment.md`. Do not move this work to Hono.
 
-HTTP backend for **agentic-json-resume**. Nest owns Firebase identity mapping, Postgres access, API secrets, managed sync, credits/waitlist, admin tooling, hosted AI streams, and the external agentic (oRPC) surface. The web app talks to it with Firebase ID tokens through a Kubb client generated from Nest’s OpenAPI document.
+HTTP backend for **agentic-json-resume**. Nest owns Firebase identity mapping, Postgres access, API secrets, managed sync, credits/waitlist, admin tooling, and hosted AI streams. The web app talks to it with Firebase ID tokens through a Kubb client generated from Nest’s OpenAPI document.
 
 This process is **not** proxied through the web app (`:3040`) or Hono (`:3100`). Hit Nest directly on `PORT` (default **5040**).
 
@@ -27,7 +27,6 @@ This process is **not** proxied through the web app (`:3040`) or Hono (`:3100`).
 | Legacy import      | library + résumé controllers        | Migrated remote-library reads                                                                                      |
 | Admin              | `/admin/*`                          | Stats, users, waitlist, credits, table browser, event-log — see [docs/nestjs/admin.md](../../docs/nestjs/admin.md) |
 | AI                 | `/ai/*`                             | SSE dashboard / résumé chat (TanStack AI + OpenRouter)                                                             |
-| Agentic            | `/agentic/*`                        | oRPC + its own OpenAPI/Scalar for external agents                                                                  |
 | Probes             | `GET /health`, `GET /ready`         | Root paths, outside `/api` and OpenAPI                                                                             |
 
 Auth, waitlist, credits, rate limits, and sync details: [docs/nestjs/auth-waitlist-credits.md](../../docs/nestjs/auth-waitlist-credits.md).

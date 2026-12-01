@@ -8,7 +8,7 @@
     "./app": "./src/app.ts"
   },
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "nodev": "tsx watch src/index.ts",
     "build": "vp pack src/index.ts --platform node --out-dir dist",
     "start": "node dist/index.mjs",
     "test": "vitest run",

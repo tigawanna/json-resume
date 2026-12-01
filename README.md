@@ -58,8 +58,8 @@ No vendor lock-in, no waiting for some background service, no proprietary format
 | Path                         | Role                                                            |
 | ---------------------------- | --------------------------------------------------------------- |
 | `apps/web`                   | TanStack Start app: UI, routes, local collections, PDF pipeline |
-| `apps/nest`                  | Nest API: auth, sync, admin, agentic REST/RPC, hosted AI        |
-| `apps/api`                   | Legacy Hono API and oRPC/OpenAPI tool surface                   |
+| `apps/nest`                  | Nest API: auth, sync, admin, credits, hosted AI                 |
+| `apps/api`                   | Legacy Hono API                                                 |
 | `apps/aws`                   | Legacy CDK deployment for the legacy API                        |
 | `apps/gcp`                   | Pulumi package for Cloud Run, API Gateway, and jobs             |
 | `packages/db`                | Drizzle Postgres schema and migrations                          |

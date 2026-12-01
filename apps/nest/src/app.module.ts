@@ -16,7 +16,6 @@ import { RateLimitModule } from "./rate-limit/rate-limit.module.js";
 import { WaitlistModule } from "./waitlist/waitlist.module.js";
 import type { AppEnv } from "./config/env.schema.js";
 import { AdminModule } from "./admin/admin.module.js";
-import { AgenticModule } from "./agentic/agentic.module.js";
 import { AiModule } from "./ai/ai.module.js";
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -52,7 +51,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       },
     }),
     AdminModule,
-    AgenticModule,
     AiModule,
   ],
   controllers: [AppController],
