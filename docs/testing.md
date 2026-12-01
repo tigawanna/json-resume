@@ -148,6 +148,8 @@ Do not commit or print PGBoxDB connection URLs. The wrappers read them from
 `pgboxdb --json` and pass them through the environment only. Playwright also
 requires the Firebase CLI; its config starts a dedicated Auth Emulator on
 `:9199` using the root `firebase.e2e.json`, with no live Firebase credentials.
+For manual Firebase work, `apps/web` exposes `pnpm firebase:deploy` and
+`pnpm firebase:emulate`; extra flags are forwarded to the Firebase CLI.
 
 ---
 

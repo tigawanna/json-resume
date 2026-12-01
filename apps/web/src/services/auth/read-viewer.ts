@@ -19,29 +19,39 @@ export async function readAuthViewer({
 }): Promise<AuthViewerUser | null> {
   if (typeof window === "undefined") return null;
   const snapshot = await waitForSession({ observe });
-  if (snapshot.error) throw snapshot.error;
-  if (!snapshot.user) return null;
+  // Without a healthy Firebase session there is no identity for Nest to
+  // resolve, so there is no application viewer to return.
+  if (snapshot.error || !snapshot.user) return null;
 
-  const { user } = await viewerControllerViewer({
-    auth: async () => {
-      const token = await getIdToken();
-      if (!token) throw new Error("Firebase session has no ID token");
-      return token;
-    },
-  });
-  return {
-    id: user.id,
-    name: user.name ?? "",
-    email: user.email ?? "",
-    emailVerified: user.emailVerified,
-    image: user.image ?? null,
-    role: user.role ?? null,
-    banned: user.banned,
-    banReason: user.banReason,
-    banExpires: user.banExpires,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-  };
+  try {
+    const { user } = await viewerControllerViewer({
+      auth: async () => {
+        const token = await getIdToken();
+        if (!token) throw new Error("Firebase session has no ID token");
+        return token;
+      },
+    });
+    return {
+      id: user.id,
+      name: user.name ?? "",
+      email: user.email ?? "",
+      emailVerified: user.emailVerified,
+      image: user.image ?? null,
+      role: user.role ?? null,
+      banned: user.banned,
+      banReason: user.banReason,
+      banExpires: user.banExpires,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
+  } catch {
+    // Nest owns application identity (id, role, ban state). An unreachable API,
+    // a rejected token, or an invalid response leaves no viewer we can trust.
+    // Resolve as signed out instead of throwing: the viewer query feeds the
+    // root beforeLoad and every suspense route, so one network error there
+    // would otherwise crash the entire app.
+    return null;
+  }
 }
 
 function waitForSession({ observe }: { observe: AuthService["observe"] }) {
