@@ -6,9 +6,8 @@ for implementation work. Files under `do-not-reference/` are historical only.
 
 ## Current architecture and policy
 
-- [Architecture](architecture.md) — repository layout, runtime topology, data
-  ownership, and deployment shape.
-- [Product vision](vision.md) — problem, JSON-first workflow, and non-goals.
+- [Architecture](architecture.md) — local-first event log, Firebase Auth +
+  Gateway, Cloud Run, and scale bets.
 - **[Event log](event-log.md)** — local-first outbox, managed sync, `sync_event`,
   locks, compaction, projection.
 - **[Firebase](firebase.md)** — Auth, emulator, Console, client session,
