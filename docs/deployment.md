@@ -232,7 +232,7 @@ This pipeline does **not** run Pulumi, migrate Postgres, or `firebase deploy
 Same Nest image, command
 `node apps/nest/dist/jobs/event-log-compaction/main.js`, one task, no retries,
 300s, `POSTGRES_POOL_MAX=1`, `COMPACTION_DRY_RUN=true` first. Scheduler starts
-paused. Details: [event-log compaction](nestjs/event-log-compaction.md).
+paused. Details: [Event log](event-log.md).
 
 ## 8. Prove it before production
 

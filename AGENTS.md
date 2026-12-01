@@ -23,7 +23,8 @@ Load a project skill before changing the matching code. Intent skills above cove
 - `nest-app` — `apps/nest` DTOs (drizzle-zod + nestjs-zod), auth guard and roles, rate limits
 - `urgentry` — local error store (`pnpm --dir apps/web urgentry`)
 
-Start with `docs/README.md` for the active knowledgebase. Nest references live in
+Start with `docs/README.md` for the active knowledgebase. Event log, projection,
+and compaction live in `docs/event-log.md`. Nest references live in
 `docs/nestjs/`, web/frontend guides in `docs/web/`, and cross-cutting architecture
 in the `docs/` root. Code-local READMEs remain implementation maps.
 

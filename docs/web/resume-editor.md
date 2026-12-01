@@ -22,5 +22,5 @@ clone/delete, prompt import, and sync.
 ## Related guides
 
 - [Testing strategy](../testing-strategy.md)
-- [Event sync](../event-sync.md)
+- [Event log](../event-log.md)
 - [Playwright suite policy](../../apps/web/e2e/TODO.md)

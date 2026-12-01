@@ -25,6 +25,10 @@
 | `docs/firebase-auth-gcp-migration.md`                                           | Merged into `docs/firebase.md` + `docs/deployment.md`.   |
 | `docs/nestjs/cloud-run-staging.md`                                              | Merged into `docs/deployment.md`.                        |
 | `docs/event-log-only-deployment.md`                                             | Merged into `docs/deployment.md`.                        |
+| `docs/nestjs/event-log-compaction.md`                                           | Purged; content in `docs/event-log.md`.                  |
+| `docs/nestjs/event-log-compaction-payload-discovery.md`                         | Purged; content in `docs/event-log.md`.                  |
+| `docs/nestjs/projection.md`                                                     | Purged; content in `docs/event-log.md`.                  |
+| `docs/event-sync.md`                                                            | Purged; content in `docs/event-log.md`.                  |
 | `docs/nestjs/firebase-admin-user-management-plan.md`                            | Summarized in `docs/firebase.md` (server identity).      |
 | `docs/backend-production-readiness.md`                                          | Dated one-off audit with stale counts and release steps. |
 | `docs/cloudflare-edge-neon-game-plan.md`                                        | Superseded Cloudflare/D1/Neon execution roadmap.         |
