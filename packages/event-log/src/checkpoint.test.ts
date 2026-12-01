@@ -7,13 +7,17 @@ function event({
   type = "update",
   at = 0,
   snapshot = false,
+  pinned = false,
+  collectionId = "resume",
 }: {
   order: number;
   type?: SquashableEvent["type"];
   at?: number;
   snapshot?: boolean;
+  pinned?: boolean;
+  collectionId?: string;
 }): SquashableEvent {
-  return { collectionId: "resume", key: "row-1", order, type, at, snapshot };
+  return { collectionId, key: "row-1", order, type, at, snapshot, pinned };
 }
 
 describe("safeCheckpoint", () => {
@@ -41,5 +45,19 @@ describe("safeCheckpoint", () => {
         current: 3,
       }),
     ).toBe(5);
+  });
+
+  it("stops before an expired pinned event", () => {
+    expect(
+      safeCheckpoint({
+        events: [
+          event({ order: 1, snapshot: true }),
+          event({ order: 2, pinned: true, collectionId: "__sync_reset__" }),
+          event({ order: 3, snapshot: true }),
+        ],
+        before: 1_000,
+        current: 0,
+      }),
+    ).toBe(1);
   });
 });
