@@ -8,11 +8,15 @@ export async function waitForAuthUser({
 }): Promise<AuthUser | null> {
   if (typeof window === "undefined") return null;
   return new Promise((resolve) => {
-    const unsubscribe = observe({
+    let settled = false;
+    let unsubscribe: (() => void) | undefined;
+    unsubscribe = observe({
       onChange(snapshot) {
-        if (snapshot.status === "loading") return;
-        unsubscribe();
+        if (snapshot.status === "loading" || settled) return;
+        settled = true;
         resolve(snapshot.user);
+        // Firebase / the adapter may emit before observe() returns.
+        queueMicrotask(() => unsubscribe?.());
       },
     });
   });

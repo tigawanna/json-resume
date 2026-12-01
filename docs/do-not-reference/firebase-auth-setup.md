@@ -1,3 +1,7 @@
+> **ARCHIVED — DO NOT USE FOR CURRENT WORK.** Superseded by
+> [`docs/firebase.md`](../firebase.md) and [`docs/deployment.md`](../deployment.md).
+> Kept only for provenance. Do not follow this file for architecture, env vars, or deploy steps.
+
 # Firebase Auth setup (web)
 
 Runbook for Email/Password, Google and GitHub sign-in with the Auth Emulator and

@@ -15,23 +15,10 @@ for implementation work. Files under `do-not-reference/` are historical only.
 - [Product vision](vision.md) — problem, JSON-first workflow, and non-goals.
 - [Event sync](event-sync.md) — local-first/outbox model, managed transport,
   projection, and compaction status.
-- [Event-log-only launch](event-log-only-deployment.md) — launch topology,
-  feature matrix, cost guardrails, and rollback.
-
-## Active migration and target topology
-
-- [Firebase Auth + GCP migration](firebase-auth-gcp-migration.md) — cross-repo
-  auth, entitlement, gateway, and deployment plan.
-- [Firebase Auth setup (web)](web/firebase-auth-setup.md) — dev emulator and
-  production Console/env configuration for Email/Password, Google and GitHub.
-- [Firebase Analytics (web)](web/firebase-analytics.md) — GA4 page views, user
-  identity, and the production-only enable flag.
-- **[Firebase Hosting (web)](web/firebase-hosting.md) — required production
-  rewrite rules, SPA shell, and verified emulator deploy behavior.** Read this
-  before any web deploy; pointing the fallback at `/index.html` breaks all SPA
-  routes with React hydration errors.
-- [Cloud Run staging](nestjs/cloud-run-staging.md) — implemented Pulumi topology,
-  local Floci smoke path, and pending staging/production gates.
+- **[Firebase](firebase.md)** — Auth, emulator, Console, client session,
+  claims, Analytics, Hosting rewrites.
+- **[Deployment](deployment.md)** — Nest `.env` and Postgres, GCP/Pulumi,
+  Gateway URL into `VITE_NEST_API_URL`, Hosting, GitHub Actions secrets.
 
 ## NestJS
 
@@ -39,8 +26,6 @@ for implementation work. Files under `do-not-reference/` are historical only.
   Firebase-only runtime, entitlement policy, and remaining hardening.
 - [Admin API](nestjs/admin.md) — admin endpoints, Postgres table browser, event
   maintenance, and audit logging.
-- [Firebase admin user management](nestjs/firebase-admin-user-management-plan.md)
-  — identity mapping, claims, bans, entitlements, and admin hardening.
 - [Projection compatibility mode](nestjs/projection.md) — SQL harvester,
   workers, failure outbox, and repair.
 - [Event-log compaction](nestjs/event-log-compaction.md) — squash safety,

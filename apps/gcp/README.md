@@ -185,7 +185,7 @@ streaming-enabled Gateways currently have custom-domain/load-balancer limits.
 ## Images and first apply
 
 Build/push Nest using
-[`docs/nestjs/cloud-run-staging.md`](../../docs/nestjs/cloud-run-staging.md).
+[`docs/deployment.md`](../../docs/deployment.md).
 The frontend uses its separate non-Docker deployment. Build the guard with its
 runtime directory as context:
 

@@ -29,9 +29,10 @@ in the `docs/` root. Code-local READMEs remain implementation maps.
 
 ## Active migration
 
-- Branch: `feat/firebase-auth-gcp`. Read `docs/firebase-auth-gcp-migration.md`
-  before auth, entitlement, gateway, or deployment work. Admin user/claim/ban
-  work must also follow `docs/nestjs/firebase-admin-user-management-plan.md`.
+- Branch: `feat/firebase-auth-gcp`. Read `docs/firebase.md` before auth,
+  entitlement, or Firebase Console work. Read `docs/deployment.md` before
+  Gateway, Cloud Run, Hosting, or GitHub Actions secret work. Admin
+  identity/claims/ban sync is summarized in `docs/firebase.md` (server identity).
 - `docs/do-not-reference/**` is archived history. Never use it for architecture,
   commands, environment variables, or implementation decisions.
 - `apps/nest` is the current product/auth backend. `apps/api` is legacy Hono;

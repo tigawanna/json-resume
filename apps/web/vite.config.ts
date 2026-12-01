@@ -41,6 +41,9 @@ const config = defineConfig({
   staged: { "*": "vp check --fix" },
   server: {
     host: "::",
+    headers: {
+      "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+    },
     hmr: {
       // A transient dev-server error (e.g. a socket reset under load) puts the overlay
       // on every open page and blocks all pointer events until the test times out.
@@ -52,6 +55,11 @@ const config = defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
     tsconfigPaths: true,
+  },
+  preview: {
+    headers: {
+      "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+    },
   },
   build: {
     rolldownOptions: {

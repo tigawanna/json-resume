@@ -2,8 +2,8 @@
 
 > **Runtime status (2026-11-30):** web and Nest are Firebase-only; Better Auth is
 > removed. API Gateway/Cloud Run/Pulumi are implemented but not deployed or proven
-> in staging. Production cutover is not authorized. See
-> `docs/firebase-auth-gcp-migration.md`; `docs/do-not-reference/` is historical.
+> in staging. Production cutover is not authorized. See [Firebase](firebase.md)
+> and [Deployment](deployment.md); `docs/do-not-reference/` is historical.
 
 ## Product
 
@@ -140,7 +140,5 @@ at build time; Nest reads origins at runtime. Apply Drizzle migrations before
 deploying Nest. Build web with `VITE_SYNC_PROJECTION_ENABLED=false` and deploy Nest
 with the same server flag.
 
-See [the Cloud Run runbook](nestjs/cloud-run-staging.md),
-[the event-log-only launch plan](event-log-only-deployment.md), and the active
-[Firebase/GCP migration gates](firebase-auth-gcp-migration.md). No GCP deployment,
+See [Deployment](deployment.md) and [Firebase](firebase.md). No GCP deployment,
 scheduled job, or production cutover has been performed.

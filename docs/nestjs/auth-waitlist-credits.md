@@ -3,7 +3,7 @@
 Status: `apps/nest` is Firebase-only; Better Auth, cookies, provider switching,
 and auth rollback are gone. Direct bearer and gateway identity verification are
 implemented. Staging/production remain gated; see
-[the migration plan](../firebase-auth-gcp-migration.md).
+[Firebase](../firebase.md).
 
 ## Boundaries
 
@@ -190,8 +190,8 @@ timeouts. Observe activates only with its production keys.
 
 Reuse the Nest image for service and compaction job with separate least-privilege
 accounts. Start compaction at one task, zero retries, bounded resources, and
-dry-run mode. See [Cloud Run staging](cloud-run-staging.md) for required
-production env and deployment gates.
+dry-run mode. See [Deployment](../deployment.md) for required production env
+and deployment gates.
 
 ## Remaining follow-ups
 
