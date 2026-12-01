@@ -122,7 +122,7 @@ hand-maintained interface package.
 - Browser journeys: `pnpm test:e2e`
 - Kubb freshness: `pnpm --dir apps/web gen:api:check`
 
-See [testing](testing.md) and [the root README](../README.md) for database rules
+See the `testing` skill and [the root README](../README.md) for database rules
 and agent directives.
 
 ## Deployment

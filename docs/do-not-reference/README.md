@@ -22,6 +22,16 @@
 | `docs/web/firebase-auth-setup.md`                                               | Merged into `docs/firebase.md`.                          |
 | `docs/web/firebase-analytics.md`                                                | Merged into `docs/firebase.md`.                          |
 | `docs/web/firebase-hosting.md`                                                  | Merged into `docs/firebase.md` + `docs/deployment.md`.   |
+| `docs/web/product.md`                                                           | Purged; content in `docs/web/direction.md`.              |
+| `docs/web/design-system.md`                                                     | Purged; content in `docs/web/direction.md`.              |
+| `docs/web/landing-page.md`                                                      | Purged; content in `docs/web/direction.md`.              |
+| `docs/web/resume-editor.md`                                                     | Purged; content in `docs/web/direction.md`.              |
+| `docs/web/ai-chat.md`                                                           | Purged; content in `docs/web/direction.md`.              |
+| `docs/web/page-assistant.md`                                                    | Purged; content in `docs/web/direction.md`.              |
+| `docs/web/paginated-list-pattern/`                                              | Purged; skill `.agents/skills/paginated-list-pattern`.   |
+| `docs/video.md`                                                                 | Purged; skill `.agents/skills/promo-video`.              |
+| `docs/testing.md`                                                               | Purged; skill `.agents/skills/testing`.                  |
+| `docs/testing-strategy.md`                                                      | Purged; skill `.agents/skills/testing-strategy`.         |
 | `docs/firebase-auth-gcp-migration.md`                                           | Merged into `docs/firebase.md` + `docs/deployment.md`.   |
 | `docs/nestjs/cloud-run-staging.md`                                              | Merged into `docs/deployment.md`.                        |
 | `docs/event-log-only-deployment.md`                                             | Merged into `docs/deployment.md`.                        |

@@ -8,10 +8,6 @@ for implementation work. Files under `do-not-reference/` are historical only.
 
 - [Architecture](architecture.md) — repository layout, runtime topology, data
   ownership, and deployment shape.
-- [Testing](testing.md) — commands, PGBoxDB, environment variables, and database
-  safety rules.
-- [Testing strategy](testing-strategy.md) — ownership, contract, AI, and security
-  invariants.
 - [Product vision](vision.md) — problem, JSON-first workflow, and non-goals.
 - **[Event log](event-log.md)** — local-first outbox, managed sync, `sync_event`,
   locks, compaction, projection.
@@ -29,19 +25,8 @@ for implementation work. Files under `do-not-reference/` are historical only.
 
 ## Web and frontend
 
-- [Product requirements](web/product.md) — users, purpose, brand, and design
-  principles.
-- [Paginated list pattern](web/paginated-list-pattern/README.md) — page-number
-  search, TanStack Router/Query/DB, scaffolds, and list states.
-- [Landing design system](web/design-system.md) — layout, type, figures, motion,
-  dark-mode borders, and verification.
-- [Landing content](web/landing-page.md) — current message and copy/policy
-  follow-ups.
-- [Résumé editor](web/resume-editor.md) — layout model and remaining editor QA.
-- [Résumé AI chat](web/ai-chat.md) — current chat behavior and remaining work.
-- [Dashboard page assistant](web/page-assistant.md) — route context,
-  conversations, tools, and acceptance matrix.
-- [Promo video](video.md) — render and edit the marketing promo.
+- [Web product direction](web/direction.md) — users, brand, landing, editor,
+  and assistants.
 
 ## Code-local references
 
@@ -51,6 +36,8 @@ These stay next to the code they describe:
 - [Agentic tools implementation map](../apps/web/src/features/agentic-tools/README.md)
 - [Sync module map](../apps/web/src/modules/sync/README.md)
 - [Playwright suite policy](../apps/web/e2e/TODO.md)
+- [Testing skill](../.agents/skills/testing/SKILL.md)
+- [Testing strategy skill](../.agents/skills/testing-strategy/SKILL.md)
 - [PGBoxDB skill](../.agents/skills/pgboxdb/SKILL.md)
 - [GCP Pulumi](../apps/gcp/README.md) — Cloud Run, API Gateway, compaction,
   budgets, and the spend guard

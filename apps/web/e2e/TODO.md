@@ -1,6 +1,6 @@
 # Playwright E2E Testing Policy
 
-See [`docs/testing.md`](../../../docs/testing.md) for database setup and environment variables.
+See [`.agents/skills/testing/SKILL.md`](../../../.agents/skills/testing/SKILL.md) for database setup and environment variables.
 
 ## Coverage model
 
