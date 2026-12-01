@@ -193,8 +193,7 @@ Ports can be overridden if busy:
 - Gateway staging tests must prove invalid Firebase tokens never reach Cloud Run,
   direct `run.app` is denied, and public method policy is explicit.
 - The Floci REST deploy script is a local smoke path only; it does not replace
-  real staging proof. External agentic API-key callers are expected to be rejected
-  until a replacement key system is designed.
+  real staging proof.
 
 ## Test policy
 

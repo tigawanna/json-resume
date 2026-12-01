@@ -13,17 +13,17 @@ for the product narrative.
 
 ## Repository layout
 
-| Path                         | Role                                                              |
-| ---------------------------- | ----------------------------------------------------------------- |
-| `apps/web`                   | TanStack Start app: UI, routes, local collections, PDF pipeline   |
-| `apps/nest`                  | Nest API: auth, sync, admin, credits, agentic REST/RPC, hosted AI |
-| `apps/api`                   | Legacy Hono API and oRPC/OpenAPI tool surface                     |
-| `apps/aws`                   | Legacy CDK deployment for the legacy API                          |
-| `apps/gcp`                   | Pulumi package for Cloud Run, API Gateway, jobs, and spend guard  |
-| `packages/db`                | Drizzle Postgres schema and migrations                            |
-| `packages/isomorphic`        | Pure logic shared by web and Nest                                 |
-| `packages/ui`                | Shared React components                                           |
-| `packages/typescript-config` | Shared tsconfig presets                                           |
+| Path                         | Role                                                             |
+| ---------------------------- | ---------------------------------------------------------------- |
+| `apps/web`                   | TanStack Start app: UI, routes, local collections, PDF pipeline  |
+| `apps/nest`                  | Nest API: auth, sync, admin, credits, hosted AI                  |
+| `apps/api`                   | Legacy Hono API                                                  |
+| `apps/aws`                   | Legacy CDK deployment for the legacy API                         |
+| `apps/gcp`                   | Pulumi package for Cloud Run, API Gateway, jobs, and spend guard |
+| `packages/db`                | Drizzle Postgres schema and migrations                           |
+| `packages/isomorphic`        | Pure logic shared by web and Nest                                |
+| `packages/ui`                | Shared React components                                          |
+| `packages/typescript-config` | Shared tsconfig presets                                          |
 
 ## Runtime topology
 
@@ -59,8 +59,8 @@ stateless on the server.
 The server event log is authoritative. Launch defaults to `SYNC_PROJECTION_ENABLED=false`:
 Nest appends and pulls `sync_event` without materializing résumé/library tables.
 The tables, SQL functions, and migrations stay in place for compatibility and
-future premium, on-demand read models. Credits, legacy import, external agentic
-reads, and projected-table maintenance are unavailable in this mode.
+future premium, on-demand read models. Credits, legacy import, and projected-table
+maintenance are unavailable in this mode.
 
 `@repo/event-log` owns bounded event-log compaction. The launch target schedules a
 weekly Cloud Run Job; Nest uses the same service for the admin dry-run/manual
@@ -87,13 +87,11 @@ All product routes live under `/api`, except `/health` and `/ready`.
 
 - OpenAPI/Swagger is generated from Nest code at boot.
 - Kubb generates the web client into `apps/web/src/services/nest/generated`.
-- AI and external agentic routes are excluded from the main Nest document.
+- Hosted AI SSE routes are excluded from the main Nest document.
 - Global `AppAuthGuard` resolves a direct Firebase token or verified gateway
   identity. `@Public()` optionally attaches a user but skips auth enforcement.
 - `HOSTED_AI_ALLOW_ANONYMOUS` is only for desktop/local builds and must not be
   enabled in staging or production.
-- External agentic API keys are disabled until a replacement key system exists;
-  agentic procedures currently reject API-key callers.
 
 ## Databases
 

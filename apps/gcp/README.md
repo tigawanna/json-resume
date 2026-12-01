@@ -140,7 +140,7 @@ curl -fsS "$NEST_OPENAPI_URL/api/docs-json" > apps/gcp/gateway.openapi.yaml
 `lib/api-gateway/openapi.ts` prefixes Nest paths, adds health/docs/preflight
 operations, emits Firebase security, and routes every operation through the
 private IAM-authenticated Nest backend. Better Auth routes no longer exist.
-AI/agentic routes are absent from the main Nest document and are not exposed by
+Hosted AI SSE routes are absent from the main Nest document and are not exposed by
 this Gateway.
 
 Review `lib/api-gateway/policy.ts` whenever public endpoints change. Public policy
@@ -179,7 +179,7 @@ is approximate, can affect users behind NAT, and does not replace Nest limits.
 
 As of 2026-11-30, API Gateway lists the first 2 million calls per month per
 billing account as free, then $3 per million through 1 billion. Network egress
-is separate. Hosted AI SSE and agentic routes are not in this Gateway yet;
+is separate. Hosted AI SSE routes are not in this Gateway yet;
 streaming-enabled Gateways currently have custom-domain/load-balancer limits.
 
 ## Images and first apply

@@ -44,8 +44,8 @@ with `credentials: "omit"`; there are no auth cookies or SSR token fallback.
 
 Viewer/auth, GitHub search/list, public-résumé snapshots, credits and waitlist,
 admin tables/events/library actions, event-log maintenance, and managed sync all
-use Nest. Legacy remote-library reads and the external agentic API are migrated
-through the same Swagger → Kubb path as their controllers land.
+use Nest. Legacy remote-library reads are migrated through the same Swagger →
+Kubb path as their controllers land.
 
 ## Styling
 
