@@ -1,5 +1,6 @@
 import { user } from "@repo/db/postgres/schema/auth-schema";
 import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
+import { resumeSchema, type Resume } from "@repo/isomorphic/resume/rows";
 import type { EventLogDb } from "../database/types.js";
 
 export async function seedUser({ db, id }: { db: EventLogDb; id: string }) {
@@ -52,6 +53,46 @@ export async function seedEvent({
   return row;
 }
 
-export function fullRow({ id, name }: { id: string; name: string }) {
-  return { id, createdAt: 1, updatedAt: 2, name };
+/** Matches `resumeSchema` / `collections.resume.insert` on the web app. */
+export function resumeRow({
+  id,
+  userId,
+  name,
+  createdAt = 1,
+  updatedAt = 2,
+}: {
+  id: string;
+  userId: string;
+  name: string;
+  createdAt?: number;
+  updatedAt?: number;
+}): Resume {
+  return resumeSchema.parse({
+    id,
+    userId,
+    name,
+    fullName: name,
+    headline: "",
+    description: "",
+    jobId: null,
+    templateId: "classic",
+    layout: null,
+    searchableText: "",
+    embedding: null,
+    embeddingModel: null,
+    createdAt,
+    updatedAt,
+  });
+}
+
+export function fullRow({
+  id,
+  name,
+  userId = "test-user",
+}: {
+  id: string;
+  name: string;
+  userId?: string;
+}) {
+  return resumeRow({ id, userId, name });
 }

@@ -34,7 +34,8 @@ export function CurrentUser(_props: CurrentUserProps) {
               <Link
                 className="flex items-center gap-2"
                 search={{ returnTo: location.pathname }}
-                to="/auth">
+                to="/auth"
+              >
                 <User className="mr-2 size-4" />
                 <span>Login</span>
                 <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>

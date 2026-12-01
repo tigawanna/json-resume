@@ -30,6 +30,8 @@ for implementation work. Files under `do-not-reference/` are historical only.
   workers, failure outbox, and repair.
 - [Event-log compaction](nestjs/event-log-compaction.md) — squash safety,
   checkpoints, locks, and Cloud Run Job operation.
+- [Compaction payload-id discovery](nestjs/event-log-compaction-payload-discovery.md)
+  — alternative queue: group by unique payload id, no tracking table.
 
 ## Web and frontend
 

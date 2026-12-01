@@ -122,12 +122,12 @@ approval flow and say what will be installed and where.
 The template is the database every agent branch is cloned from. It must be
 idle (nothing connected to it); agents never connect to it directly.
 
-| Classification | What to do |
-|---|---|
-| `local` | Existing PostgreSQL: `pgboxdb copy --from "<dev database URL>" --to <app>_template --schema-only`. Read [references/postgres-import.md](references/postgres-import.md) first (source rules, extensions, data-copy approval). Pass the URL through an environment variable or a file the user already has; never type credentials into the conversation. |
-| `pgboxdb` | The project already has a PGBoxDB template: reuse it (`pgboxdb ls`), do not copy again. |
-| `none` | New project: `pgboxdb agent setup` creates an empty `app`; then run the framework's normal schema setup *inside the branch* (step 5). |
-| `remote` / `sensitive` | Stop and ask. Explain that PGBoxDB would copy from that server, offer schema-only, and proceed only with explicit approval. Never auto-import. |
+| Classification         | What to do                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `local`                | Existing PostgreSQL: `pgboxdb copy --from "<dev database URL>" --to <app>_template --schema-only`. Read [references/postgres-import.md](references/postgres-import.md) first (source rules, extensions, data-copy approval). Pass the URL through an environment variable or a file the user already has; never type credentials into the conversation. |
+| `pgboxdb`              | The project already has a PGBoxDB template: reuse it (`pgboxdb ls`), do not copy again.                                                                                                                                                                                                                                                                 |
+| `none`                 | New project: `pgboxdb agent setup` creates an empty `app`; then run the framework's normal schema setup _inside the branch_ (step 5).                                                                                                                                                                                                                   |
+| `remote` / `sensitive` | Stop and ask. Explain that PGBoxDB would copy from that server, offer schema-only, and proceed only with explicit approval. Never auto-import.                                                                                                                                                                                                          |
 
 ### 4. One-time project setup
 
@@ -191,14 +191,14 @@ argument list.
 
 Framework commands, all read `DATABASE_URL` (or `PG*`) from the environment:
 
-| Stack | Schema | Tests |
-|---|---|---|
-| Rails | `bin/rails db:migrate` (new project: `bin/rails db:prepare`) | `bin/rails test` or `bundle exec rspec` |
-| Django | `python manage.py migrate` | `python manage.py test` / `pytest` |
-| Prisma | `npx prisma migrate deploy` (dev: `npx prisma migrate dev`) | the project's test script |
-| SQLAlchemy / Alembic | `alembic upgrade head` | `pytest` |
-| Go | the project's migrate command (`migrate -database "$DATABASE_URL" up`) | `go test ./...` |
-| Node (`pg`) | the project's migrate script | `npm test` |
+| Stack                | Schema                                                                 | Tests                                   |
+| -------------------- | ---------------------------------------------------------------------- | --------------------------------------- |
+| Rails                | `bin/rails db:migrate` (new project: `bin/rails db:prepare`)           | `bin/rails test` or `bundle exec rspec` |
+| Django               | `python manage.py migrate`                                             | `python manage.py test` / `pytest`      |
+| Prisma               | `npx prisma migrate deploy` (dev: `npx prisma migrate dev`)            | the project's test script               |
+| SQLAlchemy / Alembic | `alembic upgrade head`                                                 | `pytest`                                |
+| Go                   | the project's migrate command (`migrate -database "$DATABASE_URL" up`) | `go test ./...`                         |
+| Node (`pg`)          | the project's migrate script                                           | `npm test`                              |
 
 If a framework ignores `DATABASE_URL` (hard-coded host or database in its
 config), say so and use the `PG*` variables or the framework's own
@@ -257,11 +257,11 @@ before acting on either.
 
 ## Hosts
 
-| Host | After `pgboxdb agent setup` | Notes |
-|---|---|---|
+| Host        | After `pgboxdb agent setup`                                                                                                                                                                                                                                                                                | Notes                                                                                                                                                                                                                                           |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Claude Code | Automatic. SessionStart creates the branch and exports the variables for every Bash command; activity extends the TTL; SessionEnd starts the grace period. SubagentStart gives each subagent its own branch, PreToolUse routes the subagent's Bash commands to it, SubagentStop retires it. Verified live. | Projects set up before these hooks existed show `partial installation` in `pgboxdb agent doctor`: run `pgboxdb agent install claude`. `claude --worktree` sessions get their own branch. [references/claude-code.md](references/claude-code.md) |
-| Cursor | Hooks installed (`.cursor/hooks.json`). The sessionStart hook returns the variables for the agent's shell; Cursor applies them to that conversation. | Env is not re-applied when a stopped chat is reopened, and not inherited by Cursor subagents: if `PGBOXDB_ISOLATION` is unset, use `pgboxdb agent exec --`. Cloud agents are out of scope. [references/cursor.md](references/cursor.md) |
-| Codex | Lifecycle hooks only (Codex hooks cannot set environment). Start Codex as `pgboxdb agent exec -- codex`, or run database commands as `pgboxdb agent exec -- <command>` inside Codex (it attaches to the session). | The `workspace-write` sandbox blocks loopback TCP; the project needs `sandbox_workspace_write.network_access = true`. Say so; never change sandbox settings silently. [references/codex.md](references/codex.md) |
+| Cursor      | Hooks installed (`.cursor/hooks.json`). The sessionStart hook returns the variables for the agent's shell; Cursor applies them to that conversation.                                                                                                                                                       | Env is not re-applied when a stopped chat is reopened, and not inherited by Cursor subagents: if `PGBOXDB_ISOLATION` is unset, use `pgboxdb agent exec --`. Cloud agents are out of scope. [references/cursor.md](references/cursor.md)         |
+| Codex       | Lifecycle hooks only (Codex hooks cannot set environment). Start Codex as `pgboxdb agent exec -- codex`, or run database commands as `pgboxdb agent exec -- <command>` inside Codex (it attaches to the session).                                                                                          | The `workspace-write` sandbox blocks loopback TCP; the project needs `sandbox_workspace_write.network_access = true`. Say so; never change sandbox settings silently. [references/codex.md](references/codex.md)                                |
 
 ## Manual CLI (what the user can always do themselves)
 

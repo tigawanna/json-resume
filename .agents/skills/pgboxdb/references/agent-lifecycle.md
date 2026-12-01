@@ -24,18 +24,18 @@ visible characters. The longest name is 57 bytes.
 
 ## Commands
 
-| Command | Role |
-|---|---|
-| `pgboxdb agent setup [--source <db>] [--hosts …] [--scope project\|local\|user] [--no-hooks]` | One-time: runtime, template check, `.pgboxdb.toml`, hooks, proof branch, hook self-test. Idempotent. |
-| `pgboxdb agent doctor` | Config, runtime, supervisor, source idle, hooks per host (missing/partial/duplicate), the current session's branch and `DATABASE_URL`, branch counts (subagents included), the hook log. Exit 1 on failure. |
-| `pgboxdb agent up [--env] [--agent <id>]` | Ensure this session's (or subagent's) branch (create or extend). The hook calls it. |
-| `pgboxdb agent touch [--agent <id>]` | Activity: deadline = now + idle TTL (max once per 30 s, no connection). |
-| `pgboxdb agent down [--now] [--agent <id>] [--branch <name>]` | Session end: terminate the branch's backends, then retire (grace) or drop now. Only this session's branch; with `--branch`, only if that is the branch. |
-| `pgboxdb agent env [--agent <id>]` | `export` lines for an existing branch: `eval "$(pgboxdb agent env)"`. |
-| `pgboxdb agent exec [--id <s>] [--agent <id>] [--keep] -- cmd` | Wrapper: own branch for the command (dropped at exit; `--keep`: left active for the idle TTL, reattached by the next `exec` with the same id), or attach to the surrounding Claude/Codex session or routed subagent command. |
-| `pgboxdb agent ls` | Agent branches, session and subagent, with `state` and `deadline_kind` (`idle_ttl` or `grace`). |
-| `pgboxdb agent hook` | What hook files run; detects the host and event from the payload. |
-| `pgboxdb agent install/uninstall [hosts] [--scope …]` | Merge/remove our hook entries; other entries untouched. |
+| Command                                                                                       | Role                                                                                                                                                                                                                         |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pgboxdb agent setup [--source <db>] [--hosts …] [--scope project\|local\|user] [--no-hooks]` | One-time: runtime, template check, `.pgboxdb.toml`, hooks, proof branch, hook self-test. Idempotent.                                                                                                                         |
+| `pgboxdb agent doctor`                                                                        | Config, runtime, supervisor, source idle, hooks per host (missing/partial/duplicate), the current session's branch and `DATABASE_URL`, branch counts (subagents included), the hook log. Exit 1 on failure.                  |
+| `pgboxdb agent up [--env] [--agent <id>]`                                                     | Ensure this session's (or subagent's) branch (create or extend). The hook calls it.                                                                                                                                          |
+| `pgboxdb agent touch [--agent <id>]`                                                          | Activity: deadline = now + idle TTL (max once per 30 s, no connection).                                                                                                                                                      |
+| `pgboxdb agent down [--now] [--agent <id>] [--branch <name>]`                                 | Session end: terminate the branch's backends, then retire (grace) or drop now. Only this session's branch; with `--branch`, only if that is the branch.                                                                      |
+| `pgboxdb agent env [--agent <id>]`                                                            | `export` lines for an existing branch: `eval "$(pgboxdb agent env)"`.                                                                                                                                                        |
+| `pgboxdb agent exec [--id <s>] [--agent <id>] [--keep] -- cmd`                                | Wrapper: own branch for the command (dropped at exit; `--keep`: left active for the idle TTL, reattached by the next `exec` with the same id), or attach to the surrounding Claude/Codex session or routed subagent command. |
+| `pgboxdb agent ls`                                                                            | Agent branches, session and subagent, with `state` and `deadline_kind` (`idle_ttl` or `grace`).                                                                                                                              |
+| `pgboxdb agent hook`                                                                          | What hook files run; detects the host and event from the payload.                                                                                                                                                            |
+| `pgboxdb agent install/uninstall [hosts] [--scope …]`                                         | Merge/remove our hook entries; other entries untouched.                                                                                                                                                                      |
 
 `--id` without `--host` (for `touch`, `down`, `env`) finds the branch under
 whichever host label it was made with; an id that exists under two hosts
@@ -50,9 +50,9 @@ busy.
 ```toml
 # .pgboxdb.toml — PGBoxDB agent configuration for this project (safe to commit).
 [agent]
-source = "myapp_template"   # the PGBoxDB database every agent session branches from
-idle_ttl = "2h"             # a branch expires this long after the agent's last activity
-grace_period = "10m"        # how long a branch survives after its session ends
+source = "myapp_template" # the PGBoxDB database every agent session branches from
+idle_ttl = "2h" # a branch expires this long after the agent's last activity
+grace_period = "10m" # how long a branch survives after its session ends
 # Optional server-side guards every agent branch gets (ALTER DATABASE … SET);
 # "0" switches one off. Defaults shown.
 # connection_check_interval = "5s"     # a backend whose client died aborts within this

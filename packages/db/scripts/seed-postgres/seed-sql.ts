@@ -45,7 +45,9 @@ export async function assertTargetTables(db: Queryable, names: string[]): Promis
   const present = new Set(result.rows.map((row) => row.table_name));
   const missing = names.filter((name) => !present.has(name));
   if (missing.length > 0)
-    throw new Error(`Missing Postgres tables: ${missing.join(", ")}. Run db:migrate:postgres first.`);
+    throw new Error(
+      `Missing Postgres tables: ${missing.join(", ")}. Run db:migrate:postgres first.`,
+    );
 }
 
 export async function resetSequences(db: Queryable, tables: TableInfo[]): Promise<void> {
@@ -58,9 +60,10 @@ export async function resetSequences(db: Queryable, tables: TableInfo[]): Promis
       const name = sequence.rows[0]?.sequence;
       if (!name) continue;
       const max = `coalesce((select max(${quote(key)}) from "public".${quote(table.name)}), 0)`;
-      await db.query(`select setval($1, greatest(${max}, (select last_value from ${name})), true)`, [
-        name,
-      ]);
+      await db.query(
+        `select setval($1, greatest(${max}, (select last_value from ${name})), true)`,
+        [name],
+      );
     }
   }
 }

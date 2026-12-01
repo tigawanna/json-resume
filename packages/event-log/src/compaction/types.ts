@@ -18,6 +18,8 @@ export type CompactionOptions = {
   timeBudgetMs?: number;
   /** Transitional mode: retain events until the SQL projection has applied them. */
   requireProjectionDrained?: boolean;
+  /** Ignore retention and treat every event as eligible to squash. */
+  force?: boolean;
 };
 
 export type NormalizedCompactionOptions = {

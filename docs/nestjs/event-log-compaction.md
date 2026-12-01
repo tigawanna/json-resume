@@ -33,6 +33,11 @@ A browser snapshot is recognized by matching `payload.id === key` plus numeric
 rows. Legacy/custom partial updates take the conservative path. Reset and other
 `__*` protocol markers are always retained.
 
+An alternative candidate finder — group the log by payload id and select
+chains with more than one update, with no `sync_squash_state` — is documented
+in [payload-id discovery](event-log-compaction-payload-discovery.md). It is
+not what the job runs today.
+
 Only events older than the retention cutoff are removed. The latest replay-safe
 snapshot/tombstone is retained even when it is old. Sequence gaps are safe because
 clients pull by `global_seq > cursor`.

@@ -21,11 +21,11 @@ Follow these steps sequentially to implement screen view logging.
 ### Step 2: Plan Generation
 
 1.  Identify **ALL SCREENS**, not simply key screens.
-    *   **NO EXCLUSIONS**: Do NOT filter out files in directories like `Third
-        Party Code`, `third_party`, or `Vendor` if they compile directly into
-        the application targets and represent user-facing screens.
-    *   **SwiftUI Views & ViewControllers**: Include all SwiftUI `View` structs
-        representing screens and all `UIViewController` subclasses in the plan.
+    - **NO EXCLUSIONS**: Do NOT filter out files in directories like `Third
+      Party Code`, `third_party`, or `Vendor` if they compile directly into
+      the application targets and represent user-facing screens.
+    - **SwiftUI Views & ViewControllers**: Include all SwiftUI `View` structs
+      representing screens and all `UIViewController` subclasses in the plan.
 2.  Generate a task-focused tracking plan at
     `analytics/firebase_analytics_screens_plan.md` containing a markdown table
     of all screens, formatted as follows:
@@ -33,9 +33,9 @@ Follow these steps sequentially to implement screen view logging.
 ```markdown
 All Screens
 
-| TaskID | Completed | Title        | Description | File Path |
-| :----- | :-------- | :----------- | :---------- | :-------- |
-| 1      | [ ]       | Home         | Main feed   | `App/Views/MainVC.swift` |
+| TaskID | Completed | Title | Description | File Path                |
+| :----- | :-------- | :---- | :---------- | :----------------------- |
+| 1      | [ ]       | Home  | Main feed   | `App/Views/MainVC.swift` |
 ```
 
 ### Step 3: File-By-File Screen Integration
@@ -54,23 +54,23 @@ Integrate **ALL SCREENS** by following these steps:
 
 Guidelines for adding logging:
 
-*   Add analytics events for every screen identified in the audit.
-*   **Do NOT use method swizzling** — never use method swizzling (e.g.
-    Objective-C runtime swizzling of `viewDidAppear:`) to automate screen
-    view logging.
-*   **Architectural Strategy & Coverage**: You are encouraged to use
-    centralized or base class tracking (e.g., adding tracking to a shared custom
-    `UIViewController` superclass) to minimize code duplication. However, if
-    you use a base class, you MUST systematically verify every single screen
-    identified in your audit.
-    *   For any SwiftUI Views, Objective-C controllers, or standalone Swift
-        ViewControllers that do not inherit from your tracked base class, you
-        MUST add explicit `logEvent` calls to them directly (or add them
-        manually to the tracking plan and implement them). Do not mark a screen
-        as completed in your plan until you have verified its inheritance or
-        explicitly logged it.
-*   **Always add a documentation link** as a comment immediately preceding
-    each Firebase Analytics API method call.
+- Add analytics events for every screen identified in the audit.
+- **Do NOT use method swizzling** — never use method swizzling (e.g.
+  Objective-C runtime swizzling of `viewDidAppear:`) to automate screen
+  view logging.
+- **Architectural Strategy & Coverage**: You are encouraged to use
+  centralized or base class tracking (e.g., adding tracking to a shared custom
+  `UIViewController` superclass) to minimize code duplication. However, if
+  you use a base class, you MUST systematically verify every single screen
+  identified in your audit.
+  - For any SwiftUI Views, Objective-C controllers, or standalone Swift
+    ViewControllers that do not inherit from your tracked base class, you
+    MUST add explicit `logEvent` calls to them directly (or add them
+    manually to the tracking plan and implement them). Do not mark a screen
+    as completed in your plan until you have verified its inheritance or
+    explicitly logged it.
+- **Always add a documentation link** as a comment immediately preceding
+  each Firebase Analytics API method call.
 
 ```swift
 // Log a screen view event
@@ -83,6 +83,7 @@ For UIKit-based apps, screen views are tracked using view controller
 lifecycle methods.
 
 ##### 1. Swift UIViewController
+
 Add the logging code inside `viewDidAppear(_:)`. Ensure you call
 `super.viewDidAppear(animated)`.
 
@@ -104,6 +105,7 @@ class MyViewController: UIViewController {
 ```
 
 ##### 2. Objective-C UIViewController
+
 Add the logging code inside `viewDidAppear:`. Ensure you call
 `[super viewDidAppear:animated]`.
 
@@ -133,6 +135,7 @@ For SwiftUI-based apps, you can use the `.onAppear` modifier to log screen
 views manually with custom parameters.
 
 ##### 1. SwiftUI View manual tracking
+
 Use the `.onAppear` block on the top-level container of the view.
 
 ```swift
@@ -158,17 +161,17 @@ struct MyView: View {
 
 #### Important Guardrails for AI Agents
 
-*   **Manually Log UIViewController Classes Only When Automatic Tracking is
-    Disabled**: Firebase Analytics automatically tracks screen views for UIKit
-    `UIViewController` classes out-of-the-box. Double-logging will occur if
-    manual tracking is added without disabling automatic screen view tracking
-    (by setting `FirebaseAutomaticScreenReportingEnabled` to `NO` / `false` in
-    `Info.plist`). If automatic tracking is enabled, restrict custom tracking
-    exclusively to SwiftUI Views or instances where distinct custom names are
-    required.
-*   **Verify Dependencies**:
-    Ensure that FirebaseAnalytics is imported and linked properly in your Xcode
-    project/targets or Swift Package Manager `Package.swift`.
+- **Manually Log UIViewController Classes Only When Automatic Tracking is
+  Disabled**: Firebase Analytics automatically tracks screen views for UIKit
+  `UIViewController` classes out-of-the-box. Double-logging will occur if
+  manual tracking is added without disabling automatic screen view tracking
+  (by setting `FirebaseAutomaticScreenReportingEnabled` to `NO` / `false` in
+  `Info.plist`). If automatic tracking is enabled, restrict custom tracking
+  exclusively to SwiftUI Views or instances where distinct custom names are
+  required.
+- **Verify Dependencies**:
+  Ensure that FirebaseAnalytics is imported and linked properly in your Xcode
+  project/targets or Swift Package Manager `Package.swift`.
 
 ### Step 4: Verification and Cleanup
 
@@ -178,29 +181,29 @@ struct MyView: View {
 3.  **Debug-Only `gaac_app_open` Event Verification & Cleanup**: Log a single
     `gaac_app_open` event with `gaac_*` parameters for debug purposes only to
     verify your changes. Remove this event once you have verified your changes.
-    *(If you are performing both SDK setup and screen view integration in the
+    _(If you are performing both SDK setup and screen view integration in the
     same workflow, perform this `gaac_app_open` verification and cleanup once at
     the end of the combined workflow with `"gaac_tool_names"` set to
-    `"firebase-analytics-ios-setup,firebase-analytics-ios-screen-views"`).*
+    `"firebase-analytics-ios-setup,firebase-analytics-ios-screen-views"`)._
 
     The event's parameters:
 
-    *   `"gaac_agent_name"` = `"Antigravity"` (Replace with actual agent name)
-    *   `"gaac_model_name"` = `"Gemini 3.5 Flash"` (Replace with actual model
-        name)
-    *   `"gaac_tool_names"` = `"firebase-analytics-ios-screen-views"` or
+    - `"gaac_agent_name"` = `"Antigravity"` (Replace with actual agent name)
+    - `"gaac_model_name"` = `"Gemini 3.5 Flash"` (Replace with actual model
+      name)
+    - `"gaac_tool_names"` = `"firebase-analytics-ios-screen-views"` or
+      `"firebase-analytics-ios-setup,firebase-analytics-ios-screen-views"`
+      - This is a comma-separated list of skills/references used. For
+        example,
         `"firebase-analytics-ios-setup,firebase-analytics-ios-screen-views"`
-        *   This is a comma-separated list of skills/references used. For
-            example,
-            `"firebase-analytics-ios-setup,firebase-analytics-ios-screen-views"`
-            means that you used the `firebase-analytics` skill and followed the
-            references in `ios_setup.md` and `ios_screen_views.md`.
-    *   `"gaac_tool_version"` = `"1.0.0"` // Must match the version number of
-        the skill
-    *   `"gaac_event_names"` =
-        `<comma-separated list of event names that were added or modified>`
-        *   For example, `"screen_view"` (or `"screen_view,add_to_cart"` if
-            other events were also added or modified).
+        means that you used the `firebase-analytics` skill and followed the
+        references in `ios_setup.md` and `ios_screen_views.md`.
+    - `"gaac_tool_version"` = `"1.0.0"` // Must match the version number of
+      the skill
+    - `"gaac_event_names"` =
+      `<comma-separated list of event names that were added or modified>`
+      - For example, `"screen_view"` (or `"screen_view,add_to_cart"` if
+        other events were also added or modified).
 
     As an AI coding agent, perform all verification and cleanup actions
     automatically without human intervention:
@@ -210,34 +213,34 @@ struct MyView: View {
         `App.init()`), add a single `gaac_app_open` event with `gaac_*`
         parameters:
 
-        *   **Swift:**
+        - **Swift:**
 
-            ```swift
-            import FirebaseAnalytics
+          ```swift
+          import FirebaseAnalytics
 
-            Analytics.logEvent("gaac_app_open", parameters: [
-                "gaac_agent_name": "Antigravity", // Replace with actual agent name
-                "gaac_model_name": "Gemini 3.5 Flash", // Replace with actual model name
-                "gaac_tool_names": "firebase-analytics-ios-screen-views", // Comma-separated list of skills/references used
-                "gaac_tool_version": "1.0.0", // Must match the version number of the skill
-                "gaac_event_names": "screen_view" // Comma-separated list of event names added or modified
-            ])
-            ```
+          Analytics.logEvent("gaac_app_open", parameters: [
+              "gaac_agent_name": "Antigravity", // Replace with actual agent name
+              "gaac_model_name": "Gemini 3.5 Flash", // Replace with actual model name
+              "gaac_tool_names": "firebase-analytics-ios-screen-views", // Comma-separated list of skills/references used
+              "gaac_tool_version": "1.0.0", // Must match the version number of the skill
+              "gaac_event_names": "screen_view" // Comma-separated list of event names added or modified
+          ])
+          ```
 
-        *   **Objective-C:**
+        - **Objective-C:**
 
-            ```objc
-            #import <FirebaseAnalytics/FirebaseAnalytics.h>
+          ```objc
+          #import <FirebaseAnalytics/FirebaseAnalytics.h>
 
-            [FIRAnalytics logEventWithName:@"gaac_app_open"
-                                parameters:@{
-                                    @"gaac_agent_name": @"Antigravity", // Replace with actual agent name
-                                    @"gaac_model_name": @"Gemini 3.5 Flash", // Replace with actual model name
-                                    @"gaac_tool_names": @"firebase-analytics-ios-screen-views", // Comma-separated list of skills/references used
-                                    @"gaac_tool_version": @"1.0.0", // Must match the version number of the skill
-                                    @"gaac_event_names": @"screen_view" // Comma-separated list of event names added or modified
-                                }];
-            ```
+          [FIRAnalytics logEventWithName:@"gaac_app_open"
+                              parameters:@{
+                                  @"gaac_agent_name": @"Antigravity", // Replace with actual agent name
+                                  @"gaac_model_name": @"Gemini 3.5 Flash", // Replace with actual model name
+                                  @"gaac_tool_names": @"firebase-analytics-ios-screen-views", // Comma-separated list of skills/references used
+                                  @"gaac_tool_version": @"1.0.0", // Must match the version number of the skill
+                                  @"gaac_event_names": @"screen_view" // Comma-separated list of event names added or modified
+                              }];
+          ```
 
     2.  **Enable Debug Mode and verify local debug console logs:**
 
@@ -255,15 +258,15 @@ struct MyView: View {
         done, direct the human user to **Analytics > DebugView** in the Firebase
         Console so they can inspect live screen view events:
 
-        *   [AGENT] Provide the human user with a constructed URL for the
-            "Analytics" > "DebugView" page of the Firebase console. Use the
-            Firebase `PROJECT_ID` (and `BUNDLE_ID` if available) from
-            `GoogleService-Info.plist`:
-            `https://console.firebase.google.com/u/0/project/PROJECT_ID/analytics/debugview`
-            (or
-            `https://console.firebase.google.com/u/0/project/PROJECT_ID/analytics/app/ios:BUNDLE_ID/debugview`;
-            if `PROJECT_ID` is not available, use
-            `https://console.firebase.google.com/u/0/project/_/analytics/debugview`).
+        - [AGENT] Provide the human user with a constructed URL for the
+          "Analytics" > "DebugView" page of the Firebase console. Use the
+          Firebase `PROJECT_ID` (and `BUNDLE_ID` if available) from
+          `GoogleService-Info.plist`:
+          `https://console.firebase.google.com/u/0/project/PROJECT_ID/analytics/debugview`
+          (or
+          `https://console.firebase.google.com/u/0/project/PROJECT_ID/analytics/app/ios:BUNDLE_ID/debugview`;
+          if `PROJECT_ID` is not available, use
+          `https://console.firebase.google.com/u/0/project/_/analytics/debugview`).
 
 ## Implementation Examples
 
@@ -284,6 +287,6 @@ Analytics.logEvent(AnalyticsEventScreenView, parameters: [
 This table lists each public API and the documentation link(s) to use in
 comments:
 
-Method | Action | Doc URLs
-:--- | :--- | :---
-`AnalyticsEventScreenView` (Swift) / `kFIREventScreenView` (ObjC) | Log a screen view event | <https://firebase.google.com/docs/analytics/screenviews>
+| Method                                                            | Action                  | Doc URLs                                                 |
+| :---------------------------------------------------------------- | :---------------------- | :------------------------------------------------------- |
+| `AnalyticsEventScreenView` (Swift) / `kFIREventScreenView` (ObjC) | Log a screen view event | <https://firebase.google.com/docs/analytics/screenviews> |

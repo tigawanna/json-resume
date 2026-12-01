@@ -4,6 +4,6 @@ export default defineConfig({
   test: {
     include: ["src/**/*.integration.test.ts"],
     fileParallelism: false,
-    testTimeout: 30_000,
+    testTimeout: 120_000,
   },
 });

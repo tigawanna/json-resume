@@ -8,6 +8,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src"],
+  "include": ["src", "src/scripts/manual.ts"],
   "exclude": ["node_modules"]
 }

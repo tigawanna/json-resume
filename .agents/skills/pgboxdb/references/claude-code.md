@@ -68,6 +68,7 @@ does nothing in projects that have not opted in with `.pgboxdb.toml`.
   auto mode, Claude Code's classifier judges the rewritten command and may
   refuse one it would have allowed unwrapped; the same allow rule is the
   remedy.
+
 - `SubagentStart` → `pgboxdb agent up` for `(session_id, agent_id)`: the
   subagent's own branch, cloned from the same source, named
   `agent-claude-<session8>-<agent8>`; the subagent reads a context line
