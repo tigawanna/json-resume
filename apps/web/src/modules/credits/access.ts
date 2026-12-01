@@ -24,8 +24,8 @@ export function classifyCreditsAccess({ snapshot }: { snapshot: AuthSnapshot }):
  */
 export function canReadCredits({ snapshot }: { snapshot: AuthSnapshot }): boolean {
   return (
-    snapshot.status === "authenticated" &&
-    snapshot.user !== null &&
+    hasPremium({ snapshot }) &&
+    snapshot.user?.emailVerified === true &&
     snapshot.claims.creditsAvailable === true
   );
 }
