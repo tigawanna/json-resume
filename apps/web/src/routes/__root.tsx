@@ -1,7 +1,5 @@
 import { loadViewer, type TViewer } from "@/data-access-layer/auth/viewer";
 import { HeadContent, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
-import { createMiddleware } from "@tanstack/react-start";
-import { evlogErrorHandler } from "evlog/nitro/v3";
 
 import appCss from "../styles.css?url";
 
@@ -29,9 +27,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   // Needed so the prerenderer can render a shell for the opted-in static pages.
   // All other routes inherit `defaultSsr: false` and stay client-only.
   ssr: true,
-  server: {
-    middleware: [createMiddleware().server(evlogErrorHandler)],
-  },
   beforeLoad: async () => {
     const viewer = await loadViewer();
     return { viewer };

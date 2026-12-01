@@ -6,7 +6,6 @@ dist-ssr
 count.txt
 .env
 .nitro
-.evlog
 .tanstack
 .wrangler
 .output
