@@ -12,6 +12,8 @@ export type AuthUser = {
   name: string | null;
   image: string | null;
   emailVerified: boolean;
+  createdAt?: string | null;
+  role: string | null;
 };
 
 export type PremiumClaims = {
@@ -84,23 +86,9 @@ export interface AuthService {
   getTokenResult(): Promise<{ token: string; expiresAtMs: number } | null>;
   refreshClaims(): Promise<void>;
   deleteAccount(): Promise<void>;
-  /** Resolves once auth has left the loading state. Null when signed out. */
-  readViewer(): Promise<AuthViewerUser | null>;
+  /** Resolves once Firebase has left the loading state. Null when signed out. */
+  readViewer(): Promise<AuthUser | null>;
 }
-
-export type AuthViewerUser = {
-  id: string;
-  name: string;
-  email: string;
-  emailVerified: boolean;
-  image: string | null;
-  role: string | null;
-  banned: boolean | null;
-  banReason: string | null;
-  banExpires: string | null;
-  createdAt: string;
-  updatedAt: string;
-};
 
 export class AuthError extends Error {
   readonly code: string;

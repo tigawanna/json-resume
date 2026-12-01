@@ -1,4 +1,4 @@
-import { viewerqueryOptions, type TViewer } from "@/data-access-layer/auth/viewer";
+import { loadViewer, type TViewer } from "@/data-access-layer/auth/viewer";
 import { HeadContent, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
 import { createMiddleware } from "@tanstack/react-start";
 import { evlogErrorHandler } from "evlog/nitro/v3";
@@ -32,9 +32,9 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   server: {
     middleware: [createMiddleware().server(evlogErrorHandler)],
   },
-  beforeLoad: async ({ context }) => {
-    const viewer = await context.queryClient.query(viewerqueryOptions);
-    return { viewer: viewer.data };
+  beforeLoad: async () => {
+    const viewer = await loadViewer();
+    return { viewer };
   },
   head: () => ({
     meta: [

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
 import { AuthSnapshot, defaultAuthClaims, signedOutSnapshot } from "@/services/auth/types";
+import { describe, expect, it } from "vite-plus/test";
 import { classifyCreditsAccess, hasPremium } from "./access";
 
 const user = {
@@ -8,6 +8,7 @@ const user = {
   name: "Person",
   image: null,
   emailVerified: true,
+  role: null,
 };
 
 function authenticatedSnapshot({ premium = false }: { premium?: boolean } = {}): AuthSnapshot {

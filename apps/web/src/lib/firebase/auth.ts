@@ -28,6 +28,7 @@ export type FirebaseIdentity = {
   displayName: string | null;
   photoURL: string | null;
   emailVerified: boolean;
+  createdAt: string | null;
 };
 
 export type FirebaseSession = {
@@ -194,6 +195,7 @@ async function readSession({
       displayName: user.displayName,
       photoURL: user.photoURL,
       emailVerified: user.emailVerified,
+      createdAt: user.metadata.creationTime ?? null,
     },
     claims: result.claims,
   };

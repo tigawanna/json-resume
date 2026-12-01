@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
 import { FirebaseSession } from "@/lib/firebase/auth";
+import { describe, expect, it } from "vite-plus/test";
 import { defaultAuthClaims, signedOutSnapshot } from "../types";
 import { firebaseLoadingSnapshot, firebaseSessionSnapshot } from "./snapshot";
 
@@ -9,6 +9,7 @@ const identity = {
   displayName: "Person",
   photoURL: null,
   emailVerified: true,
+  createdAt: "Wed, 01 Jan 2026 00:00:00 GMT",
 };
 
 describe("Firebase auth snapshots", () => {

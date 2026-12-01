@@ -21,7 +21,6 @@ export type {
   AuthService,
   AuthSnapshot,
   AuthUser,
-  AuthViewerUser,
   OAuthInput,
   OAuthProvider,
   PasswordInput,

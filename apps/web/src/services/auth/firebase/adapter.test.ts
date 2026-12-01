@@ -9,6 +9,7 @@ const session: FirebaseSession = {
     displayName: "Person",
     photoURL: null,
     emailVerified: true,
+    createdAt: "Wed, 01 Jan 2026 00:00:00 GMT",
   },
   claims: {
     entitlements: ["premium"],

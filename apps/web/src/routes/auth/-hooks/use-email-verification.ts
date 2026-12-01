@@ -23,6 +23,5 @@ export function useApplyEmailVerification() {
     mutationFn: async ({ oobCode }: { oobCode: string }) => {
       await authService.applyEmailVerification({ oobCode });
     },
-    meta: { invalidates: [["viewer"]] },
   });
 }

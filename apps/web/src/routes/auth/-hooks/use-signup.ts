@@ -1,7 +1,6 @@
-import { viewerqueryOptions } from "@/data-access-layer/auth/viewer";
 import { authService, type AuthResult } from "@/services/auth";
 import { sanitizeReturnTo } from "@/services/auth/return-to";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { toast } from "sonner";
 
@@ -15,7 +14,6 @@ export type SignupUserPayload = {
 
 export function useSignup() {
   const { returnTo } = useSearch({ from: "/auth/signup" });
-  const qc = useQueryClient();
   const router = useRouter();
   const navigate = useNavigate();
   const destination = sanitizeReturnTo({ value: returnTo ?? "/dashboard" });
@@ -39,7 +37,6 @@ export function useSignup() {
         });
       }
       await router.invalidate();
-      await qc.query(viewerqueryOptions);
       void navigate({ to: destination });
     },
     onError(error: unknown) {
@@ -58,7 +55,6 @@ export function useSignup() {
         return;
       }
       await router.invalidate();
-      await qc.fetchQuery(viewerqueryOptions);
       void navigate({ to: destination });
     },
     onError(error: unknown) {
@@ -77,7 +73,6 @@ export function useSignup() {
         return;
       }
       await router.invalidate();
-      await qc.fetchQuery(viewerqueryOptions);
       void navigate({ to: destination });
     },
     onError(error: unknown) {
