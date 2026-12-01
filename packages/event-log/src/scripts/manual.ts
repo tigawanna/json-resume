@@ -65,7 +65,7 @@ async function checkForBloat() {
   console.log(rows);
 }
 
-// simple snippet to test compaction see : /docs/nestjs/event-log-compaction-payload-discovery.md
+// See docs/event-log.md (compaction + payload-id discovery).
 async function run() {
   await db.delete(syncEvent);
   await seedDB();

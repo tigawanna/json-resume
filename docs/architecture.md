@@ -64,7 +64,7 @@ maintenance are unavailable in this mode.
 
 `@repo/event-log` owns bounded event-log compaction. The launch target schedules a
 weekly Cloud Run Job; Nest uses the same service for the admin dry-run/manual
-action. See [the compaction guide](nestjs/event-log-compaction.md). Setting
+action. See [Event log](event-log.md). Setting
 `SYNC_PROJECTION_ENABLED=true` restores the legacy projected read models and their
 workers.
 

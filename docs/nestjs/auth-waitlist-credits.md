@@ -177,6 +177,7 @@ only when the log has not advanced past `baseSeq`; otherwise it is stale.
 All three routes require authentication and reject banned users. Sync sends a
 Firebase bearer token through an identity-keyed cache; cookie-only sync is not a
 fallback. Weekly compaction is a Cloud Run Job, not a public HTTP route.
+See [Event log](../event-log.md).
 
 ## Tests and production bootstrap
 

@@ -13,8 +13,8 @@ for implementation work. Files under `do-not-reference/` are historical only.
 - [Testing strategy](testing-strategy.md) — ownership, contract, AI, and security
   invariants.
 - [Product vision](vision.md) — problem, JSON-first workflow, and non-goals.
-- [Event sync](event-sync.md) — local-first/outbox model, managed transport,
-  projection, and compaction status.
+- **[Event log](event-log.md)** — local-first outbox, managed sync, `sync_event`,
+  locks, compaction, projection.
 - **[Firebase](firebase.md)** — Auth, emulator, Console, client session,
   claims, Analytics, Hosting rewrites.
 - **[Deployment](deployment.md)** — Nest `.env` and Postgres, GCP/Pulumi,
@@ -26,12 +26,6 @@ for implementation work. Files under `do-not-reference/` are historical only.
   Firebase-only runtime, entitlement policy, and remaining hardening.
 - [Admin API](nestjs/admin.md) — admin endpoints, Postgres table browser, event
   maintenance, and audit logging.
-- [Projection compatibility mode](nestjs/projection.md) — SQL harvester,
-  workers, failure outbox, and repair.
-- [Event-log compaction](nestjs/event-log-compaction.md) — squash safety,
-  checkpoints, locks, and Cloud Run Job operation.
-- [Compaction payload-id discovery](nestjs/event-log-compaction-payload-discovery.md)
-  — alternative queue: group by unique payload id, no tracking table.
 
 ## Web and frontend
 
