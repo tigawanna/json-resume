@@ -19,7 +19,10 @@
     "gen:favicons": "tsx scripts/favicons.ts",
     "gen:og": "tsx scripts/og.tsx",
     "gen:api": "kubb generate",
-    "gen:api:check": "kubb generate --check"
+    "gen:api:check": "kubb generate --check",
+    "prefirebase:deploy": "pnpm build",
+    "firebase:deploy": "firebase deploy --only hosting --project mkulima-mdogo-92c1b --config ../../firebase.json",
+    "firebase:emulate": "firebase emulators:start --config ../../firebase.json"
   },
   "dependencies": {
     "@base-ui/react": "^1.1.0",

@@ -184,14 +184,17 @@ values. `client-env.ts` fails fast on missing required values.
 
 ## Troubleshooting
 
-| Symptom                                       | Fix                                                                                                                      |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `Failed to authenticate` on deploy            | Run `firebase login` or provide CI ADC; nothing was deployed                                                             |
-| `501 github.com sign-in with credentials`     | Use `id_token` / popup, not `access_token`                                                                               |
-| `404` on `accounts:*` REST calls              | Remove `/projects/<id>/` from the emulator URL path                                                                      |
-| Action link rejected in production            | Add the origin to Authorized Domains                                                                                     |
-| Emulator port already in use                  | A previous `firebase emulators:start` is still running; check `:4400`                                                    |
-| `.env` value ignored by the web app           | Restart the dev server; Vite inlines `VITE_*` only at startup                                                            |
-| `/auth/action` opens with no `mode`/`oobCode` | The handler redirected to the bare `continueUrl`; keep it at `/auth/action` and let Firebase append `mode` and `oobCode` |
-| Toast says `Firebase: Error (auth/...)`       | Map the stable SDK `code` with `authErrorMessage`; do not show raw SDK messages                                          |
-| Hosting fallback serves landing on SPA URLs   | Use `/spa-shell/index.html`, not `/index.html`; see [Firebase Hosting](firebase-hosting.md)                              |
+| Symptom                                        | Fix                                                                                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `Failed to authenticate` on deploy             | Run `firebase login` or provide CI ADC; nothing was deployed                                                             |
+| `501 github.com sign-in with credentials`      | Use `id_token` / popup, not `access_token`                                                                               |
+| `404` on `accounts:*` REST calls               | Remove `/projects/<id>/` from the emulator URL path                                                                      |
+| Action link rejected in production             | Add the origin to Authorized Domains                                                                                     |
+| Emulator port already in use                   | A previous `firebase emulators:start` is still running; check `:4400`                                                    |
+| `.env` value ignored by the web app            | Restart the dev server; Vite inlines `VITE_*` only at startup                                                            |
+| `/auth/action` opens with no `mode`/`oobCode`  | The handler redirected to the bare `continueUrl`; keep it at `/auth/action` and let Firebase append `mode` and `oobCode` |
+| Toast says `Firebase: Error (auth/...)`        | Map the stable SDK `code` with `authErrorMessage`; do not show raw SDK messages                                          |
+| Hosting fallback serves landing on SPA URLs    | Use `/spa-shell/index.html`, not `/index.html`; see [Firebase Hosting](firebase-hosting.md)                              |
+| Deployed app fetches `localhost:5040/api/...`  | Build inlined local `.env`; rebuild with a public `VITE_NEST_API_URL`. Production bundles now fail fast on loopback URLs |
+| `Cross-Origin-Opener-Policy ... window.closed` | Popup sign-in needs opener access; Hosting sends `same-origin-allow-popups`. Override any proxy that sets `same-origin`  |
+| GitHub fails but Google works                  | Register `https://<authDomain>/__/auth/handler` exactly in the GitHub OAuth app; `authDomain` is `crafted.tigawanna.vip` |

@@ -105,8 +105,17 @@ database, or configure Auth providers.
    `VITE_NEST_API_URL` to the live Nest origin.
 
    ```bash
-   pnpm --dir apps/web build
+   VITE_NEST_API_URL=https://YOUR_GATEWAY_ORIGIN pnpm --dir apps/web build
    ```
+
+   The `apps/web` command `pnpm firebase:deploy` runs this build automatically
+   through its `prefirebase:deploy` hook. Set `VITE_NEST_API_URL` before the
+   command so the production Gateway origin is inlined into the bundle. Do not
+   build from a machine whose `apps/web/.env` still holds
+   `http://localhost:5040`; Vite reads it when the shell variable is unset and
+   the deployed bundle then fetches every API from the visitor's own machine
+   (`ERR_CONNECTION_REFUSED` on `/api/viewer`). Production bundles fail fast
+   on loopback `VITE_NEST_API_URL` values instead of shipping silently.
 
    Confirm `apps/web/.output/public` contains `index.html`, `privacy/index.html`,
    `terms/index.html`, and `spa-shell/index.html`.
@@ -239,6 +248,8 @@ Nest origin in `VITE_NEST_API_URL`.
 | `/privacy` or `/terms` returns `301`                | Normal trailing-slash redirect to the prerendered directory index        |
 | Host/hub port already in use                        | Stop the running emulator or move `hub`/`logging` ports in a temp config |
 | `CORS ... localhost:5040/api/credits`               | Nest is not running; unrelated to Hosting                                |
+| Deployed app fetches `localhost:5040/api/viewer`    | Build inlined local `.env`; rebuild with a public `VITE_NEST_API_URL`    |
+| COOP warning during GitHub/Google popup sign-in     | Hosting sends `same-origin-allow-popups`; remove a proxy's `same-origin` |
 | `Failed to authenticate` on deploy                  | Run `firebase login` or provide CI ADC; nothing was deployed             |
 | GitHub Action builds then Hosting 404 / empty       | Build must be `pnpm --dir apps/web build`; `public` is `.output/public`  |
 | Preview channel Google/GitHub sign-in fails         | Add `*.web.app` preview host to Auth authorized domains                  |
