@@ -42,7 +42,10 @@ describe("Firebase claim refresh", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal("window", {});
-    mocks.getAuth.mockReturnValue({ currentUser: mocks.user });
+    mocks.getAuth.mockReturnValue({
+      currentUser: mocks.user,
+      authStateReady: vi.fn(async () => undefined),
+    });
     mocks.getIdToken.mockResolvedValue("fresh-id-token");
     mocks.getIdTokenResult.mockResolvedValue({
       claims: { entitlements: ["premium"], claimVersion: 4 },
@@ -62,8 +65,25 @@ describe("Firebase claim refresh", () => {
     expect(session?.claims).toEqual({ entitlements: ["premium"], claimVersion: 4 });
   });
 
+  it("waits for authStateReady before reading the current session", async () => {
+    const authStateReady = vi.fn(async () => undefined);
+    mocks.getAuth.mockReturnValue({
+      currentUser: mocks.user,
+      authStateReady,
+    });
+    const gateway = createFirebaseAuthGateway({ config });
+
+    await gateway.getCurrentSession();
+
+    expect(authStateReady).toHaveBeenCalled();
+    expect(mocks.getIdTokenResult).toHaveBeenCalledWith(mocks.user);
+  });
+
   it("does not read claims without an authenticated user", async () => {
-    mocks.getAuth.mockReturnValue({ currentUser: null });
+    mocks.getAuth.mockReturnValue({
+      currentUser: null,
+      authStateReady: vi.fn(async () => undefined),
+    });
     const gateway = createFirebaseAuthGateway({ config });
 
     await expect(gateway.refreshClaims()).resolves.toBeNull();

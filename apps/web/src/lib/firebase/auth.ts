@@ -109,7 +109,9 @@ export function createFirebaseAuthGateway({
       };
     },
     async getCurrentSession() {
-      const user = auth().currentUser;
+      const instance = auth();
+      await instance.authStateReady();
+      const user = instance.currentUser;
       return user ? readSession({ user }) : null;
     },
     async signInWithPassword(input) {

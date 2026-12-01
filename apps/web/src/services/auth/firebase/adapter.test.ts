@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vite-plus/test";
 import type { FirebaseAuthEvent, FirebaseAuthGateway, FirebaseSession } from "@/lib/firebase/auth";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { createFirebaseAdapter } from "./adapter";
 
 const session: FirebaseSession = {
@@ -29,7 +29,7 @@ function createGateway() {
         emit = undefined;
       };
     }),
-    getCurrentSession: vi.fn(async () => session),
+    getCurrentSession: vi.fn(async (): Promise<FirebaseSession | null> => session),
     signInWithPassword: vi.fn(async () => session),
     signUpWithPassword: vi.fn(async () => session),
     signInWithOAuth: vi.fn(async () => session),
@@ -132,6 +132,45 @@ describe("Firebase adapter", () => {
 
     expect(gateway.signInWithOAuth).toHaveBeenCalledWith({ provider: "google" });
     expect(adapter.getSnapshot().status).toBe("authenticated");
+  });
+
+  it("ignores a stale signed-out hydrate after Google sign-in", async () => {
+    const { gateway } = createGateway();
+    let finishHydrate: (value: FirebaseSession | null) => void = () => {};
+    gateway.getCurrentSession.mockImplementation(
+      () =>
+        new Promise<FirebaseSession | null>((resolve) => {
+          finishHydrate = resolve;
+        }),
+    );
+    const adapter = createFirebaseAdapter({ gateway });
+    adapter.observe({ onChange: vi.fn() });
+    await adapter.signInWithOAuth({ provider: "google", returnTo: "/dashboard" });
+    finishHydrate(null);
+    await Promise.resolve();
+
+    expect(adapter.getSnapshot().status).toBe("authenticated");
+  });
+
+  it("does not let a later observer hydrate away a successful Google session", async () => {
+    const { gateway } = createGateway();
+    gateway.getCurrentSession.mockResolvedValue(null);
+    const adapter = createFirebaseAdapter({ gateway });
+    adapter.observe({ onChange: vi.fn() });
+    await adapter.signInWithOAuth({ provider: "google", returnTo: "/dashboard" });
+
+    const later = vi.fn();
+    adapter.observe({ onChange: later });
+    await Promise.resolve();
+
+    expect(gateway.getCurrentSession).toHaveBeenCalledTimes(1);
+    expect(adapter.getSnapshot().status).toBe("authenticated");
+    expect(later).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "authenticated",
+        user: expect.objectContaining({ id: "firebase-user-1" }),
+      }),
+    );
   });
 
   it("forwards password reset and email verification", async () => {

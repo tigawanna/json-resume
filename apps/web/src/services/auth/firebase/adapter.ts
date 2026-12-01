@@ -13,6 +13,7 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
   const serverSnapshot = firebaseLoadingSnapshot();
   let snapshot = serverSnapshot;
   let listening = false;
+  // Bumped on every authoritative snapshot change so a late hydrate cannot overwrite sign-in.
   let eventVersion = 0;
 
   const emit = (next: AuthSnapshot) => {
@@ -37,6 +38,7 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
     const version = ++eventVersion;
     try {
       const session = await gateway.getCurrentSession();
+      // Skip if sign-in, sign-out, or onIdTokenChanged already moved the version.
       if (version === eventVersion) applyEvent({ session, error: null });
     } catch (error: unknown) {
       if (version === eventVersion) applyEvent({ session: null, error });
@@ -54,6 +56,8 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
     getServerSnapshot: () => serverSnapshot,
     observe({ onChange }) {
       listeners.add(onChange);
+      // New subscribers get the current session immediately; do not re-read Auth.
+      if (snapshot.status !== "loading") onChange(snapshot);
       if (!listening) {
         listening = true;
         gateway.observe({
@@ -62,13 +66,14 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
             applyEvent(event);
           },
         });
+        void hydrate();
       }
-      void hydrate();
       return () => listeners.delete(onChange);
     },
     async signInWithPassword(input) {
       try {
         const session = await gateway.signInWithPassword(input);
+        eventVersion += 1; // Invalidate any hydrate that started while the popup/form was in flight.
         emit(firebaseSessionSnapshot({ session }));
         return firebaseResult({ snapshot });
       } catch (error: unknown) {
@@ -78,6 +83,7 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
     async signUpWithPassword(input) {
       try {
         const session = await gateway.signUpWithPassword(input);
+        eventVersion += 1; // Same as sign-in: drop a stale signed-out hydrate.
         emit(firebaseSessionSnapshot({ session }));
         return firebaseResult({ snapshot });
       } catch (error: unknown) {
@@ -87,6 +93,7 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
     async signInWithOAuth(input) {
       try {
         const session = await gateway.signInWithOAuth({ provider: input.provider });
+        eventVersion += 1; // Google/GitHub can finish after the first hydrate already started.
         emit(firebaseSessionSnapshot({ session }));
         return firebaseResult({ snapshot });
       } catch (error: unknown) {
