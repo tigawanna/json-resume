@@ -1,142 +1,139 @@
-# Technical architecture — Agentic JSON Résumé
+# Technical architecture
 
 > **Runtime status (2026-11-30):** web and Nest are Firebase-only; Better Auth is
-> removed. API Gateway/Cloud Run/Pulumi are implemented but not deployed or proven
-> in staging. Production cutover is not authorized. See [Firebase](firebase.md)
-> and [Deployment](deployment.md); `docs/do-not-reference/` is historical.
+> gone. API Gateway, Cloud Run, and Pulumi exist in `apps/gcp` but are not
+> deployed or proven in staging. Production cutover is not authorized. See
+> [Firebase](firebase.md), [Deployment](deployment.md), and
+> [Event log](event-log.md).
 
-## Product
+CraVfted is a JSON résumé workbench. The browser is the product. Nest, Firebase,
+and Postgres exist so a signed-in user can sync, talk to a hosted LLM, and
+export — not so the UI can exist at all.
 
-A web app for maintaining a structured JSON résumé, tailoring it with an LLM,
-and exporting a deterministic PDF from the same source. See [the product vision](vision.md)
-for the product narrative.
+## Why this shape
 
-## Repository layout
+This is not a long-running server we can pack with traffic. Nest is meant to
+run on **Cloud Run**: scale toward zero, pay when it is up. The database we
+point at in the cloud is **serverless too** (Neon today). Auth storms, junk
+JWTs, and anonymous probing would wake Cloud Run, which would wake the
+database, which we pay for by usage. We are not trying to absorb that before
+we have scale.
 
-| Path                         | Role                                                             |
-| ---------------------------- | ---------------------------------------------------------------- |
-| `apps/web`                   | TanStack Start app: UI, routes, local collections, PDF pipeline  |
-| `apps/nest`                  | Nest API: auth, sync, admin, credits, hosted AI                  |
-| `apps/api`                   | Legacy Hono API                                                  |
-| `apps/aws`                   | Legacy CDK deployment for the legacy API                         |
-| `apps/gcp`                   | Pulumi package for Cloud Run, API Gateway, jobs, and spend guard |
-| `packages/db`                | Drizzle Postgres schema and migrations                           |
-| `packages/isomorphic`        | Pure logic shared by web and Nest                                |
-| `packages/ui`                | Shared React components                                          |
-| `packages/typescript-config` | Shared tsconfig presets                                          |
+**Firebase Auth** takes identity off our instance. We could have used another
+IdP; Firebase is on GCP and **API Gateway can verify the Firebase JWT**
+(signature, issuer, audience, expiry) and drop garbage before it ever invokes
+Cloud Run. Nest still authorizes claims, bans, and entitlements from Postgres.
+Gateway does not. Direct `run.app` stays IAM-locked to the gateway service
+account. Auth details: [Firebase](firebase.md).
 
-## Runtime topology
+**Local-first event sourcing** takes product data off the instance. The client
+keeps an event log, materializes its own tables (TanStack DB + OPFS), and
+keeps working if Nest, Gateway, and Postgres are gone. A user can copy JSON,
+paste it elsewhere, or park a backup on Google Drive and restore on another
+device. They are not locked to our platform. Sync and hosted AI still need
+Nest; editing does not. See [Event log](event-log.md).
+
+## Local-first and the event log
+
+Mutations append full-row events (`insert` / `update` / `delete`). That is
+what TanStack DB writes; we kept it on purpose. Full payloads make
+**compaction** cheap: for one entity, keep the create (or last snapshot) and
+the latest update, delete the in-between updates. Two rows instead of a chain
+that can drift toward twenty. We send whole objects, not patches, so squash
+does not have to reconstruct state from diffs.
+
+The server log (`sync_event`) is authoritative for anyone who turns **Managed
+sync** on. Launch mode does not project SQL `resume` tables
+(`SYNC_PROJECTION_ENABLED=false`). Compaction is a Cloud Run Job talking to
+Postgres, not Nest on the request path.
+
+Per-user volume is expected to stay small: even a heavy user is on the order
+of **~100 résumés**, which compaction and a single `sync_event` table can
+hold. We revisit that only if logs and metrics show more data, stranger
+write patterns, or a shape we did not budget for.
+
+If a single Postgres table ever hurts: DynamoDB-style per-user partitions, or
+a range-partitioned Postgres, are the scale story — not the runtime today.
+
+## Frontend
+
+Firebase Hosting serves a **static landing** (`/`, plus legal pages) and an
+**SPA shell** for everything else. It is not a Cloud Run service. `VITE_*` is
+baked at build time. Product API calls go to `VITE_NEST_API_URL` with a
+Firebase bearer token; no cookies, no second auth provider.
+
+Hosted LLM chat on the web runs **on Nest**. That needs a signed-in account,
+and in practice a **pro/entitlement** path, because we pay for orchestration
+on Cloud Run. Provider keys are forwarded per request and not stored. Tools
+still execute in the browser against local collections.
+
+Web product surfaces: [direction](web/direction.md).
+
+## Nest and GCP
 
 ```text
-Browser (apps/web)
-  React 19 + TanStack Start/Router/Query
-  local event-sourced DB + browser-executed AI tools
-        │  Firebase ID token → VITE_NEST_API_URL
+Browser (SPA + local event log)
+  Firebase Auth (identity, most abuse stays here)
+        │  ID token
         ▼
-Direct/local: Nest (apps/nest)
-Gateway:     API Gateway → Cloud Run/NestJS
-             Firebase JWT    Google backend IAM + claim guards
+API Gateway — verify Firebase JWT, reject junk
+        │  Google backend token + userinfo header
+        ▼
+Cloud Run / Nest  — claims, bans, sync append, hosted AI
         │
         ▼
-Postgres (packages/db Drizzle schema + migrations)
+Serverless Postgres (Neon) — user, entitlements, sync_event
 ```
 
-Direct/local Nest requests use `Authorization: Bearer <Firebase ID token>`.
-Behind API Gateway, Nest verifies a Google-signed backend token using
-`GATEWAY_BACKEND_AUDIENCE` and `GATEWAY_SERVICE_ACCOUNT_EMAIL`, then reads the
-already-validated Firebase claims from base64url `X-Apigateway-Api-Userinfo`.
-Only the gateway service account may invoke Cloud Run. Gateway validates Firebase
-signature, issuer, audience, and expiry; Nest still authorizes claims and bans.
-Public routes ignore forwarded identity, so client-supplied user-info headers
-cannot authenticate anonymous operations.
+Local/dev skips Gateway: Nest verifies the Firebase ID token itself.
 
-The browser owns UI state and local tools. Nest owns server authority. Postgres
-owns persisted server data. Hosted AI checks Firebase identity, SQL entitlement,
-and wallet before orchestration. The OpenRouter key and model arrive in each
-request, tools execute in the browser, and conversation orchestration remains
-stateless on the server.
+All product HTTP is under `/api` except `/health` and `/ready`. OpenAPI from
+Nest; Kubb client in `apps/web/src/services/nest/generated`.
+`HOSTED_AI_ALLOW_ANONYMOUS` is desktop/local only.
 
-The server event log is authoritative. Launch defaults to `SYNC_PROJECTION_ENABLED=false`:
-Nest appends and pulls `sync_event` without materializing résumé/library tables.
-The tables, SQL functions, and migrations stay in place for compatibility and
-future premium, on-demand read models. Credits, legacy import, and projected-table
-maintenance are unavailable in this mode.
+## If we outgrow this
 
-`@repo/event-log` owns bounded event-log compaction. The launch target schedules a
-weekly Cloud Run Job; Nest uses the same service for the admin dry-run/manual
-action. See [Event log](event-log.md). Setting
-`SYNC_PROJECTION_ENABLED=true` restores the legacy projected read models and their
-workers.
+Not a commitment. We look at **metrics, logs, and history** first: request
+shape, cold starts, DB wake cost, bytes per user, and whether junk is still
+reaching Nest after Gateway.
 
-## Web app
+Serverless (Cloud Run + Neon) is the right default for **spotty** traffic.
+If traffic becomes **predictable**, the next step is usually still Cloud Run:
+set **minimum instances to 1** (or a small floor). That absorbs a lot of
+steady load without owning VMs. A longer-running VM plus always-on Postgres,
+a load balancer, and horizontal scale is the option when we know we have a
+fixed-enough user base and a stable pattern — not the first move.
 
-- File-based TanStack Router routes under `apps/web/src/routes`;
-  `routeTree.gen.ts` is generated.
-- Local event-sourced TanStack DB collections hold résumé data, jobs, library
-  items, settings, and chat transcripts. Some collections are `localOnly`.
-- `apps/web/src/services/auth/` is Firebase-only; SDK wrappers live in
-  `apps/web/src/lib/firebase/`. There is no provider switch or fallback.
-- Product calls use `VITE_NEST_API_URL`, omit cookies, and attach a fresh Firebase
-  bearer token. Sync uses an identity-keyed token cache.
-- The two production AI hooks call Nest SSE routes directly; `/api/ai/chat-lab`
-  remains a dev-only web route. These routes are not currently exposed by Gateway.
+Junk will eventually get through any JWT gate. Then we **mark and ignore**
+bad sources (Cloud Armor on GCP, the AWS WAF/Shield equivalent) so the
+priced bucket is not the first thing that gets hit.
 
-## Nest API
+We are comfortable on **either** cloud:
 
-All product routes live under `/api`, except `/health` and `/ready`.
+- **Stay on GCP:** Gateway + Cloud Run + Neon now; later min instances,
+  AlloyDB or provisioned Postgres, Cloud Armor, a load balancer if we leave
+  scale-to-zero.
+- **AWS:** same client contract, DynamoDB for the per-user log, Lambda or
+  long-run compute, their gateway and WAF at the edge.
 
-- OpenAPI/Swagger is generated from Nest code at boot.
-- Kubb generates the web client into `apps/web/src/services/nest/generated`.
-- Hosted AI SSE routes are excluded from the main Nest document.
-- Global `AppAuthGuard` resolves a direct Firebase token or verified gateway
-  identity. `@Public()` optionally attaches a user but skips auth enforcement.
-- `HOSTED_AI_ALLOW_ANONYMOUS` is only for desktop/local builds and must not be
-  enabled in staging or production.
+The client contract does not change: full-row events, local materialization,
+Firebase (or equivalent) identity in front of the API.
 
-## Databases
+## Repository
 
-There is one application database env var: `POSTGRES_URL`.
+| Path                    | Role                                              |
+| ----------------------- | ------------------------------------------------- |
+| `apps/web`              | UI, routes, local collections, PDF                |
+| `apps/nest`             | Auth mapping, sync, admin, hosted AI              |
+| `apps/gcp`              | Pulumi: Cloud Run, API Gateway, jobs, spend guard |
+| `apps/api` / `apps/aws` | Legacy Hono + CDK                                 |
+| `packages/event-log`    | Compaction, checkpoints, locks                    |
+| `packages/db`           | Drizzle schema and migrations                     |
+| `packages/isomorphic`   | Shared tools, schemas, sync planner               |
 
-| Use                  | Database                                         |
-| -------------------- | ------------------------------------------------ |
-| Dev server/migration | native local Postgres `agentic_json_resume_nest` |
-| Automated tests      | PGBoxDB disposable databases                     |
-| Staging/production   | remote Postgres-compatible database              |
+`POSTGRES_URL` is the only application database URL. Dev uses native Postgres
+`agentic_json_resume_nest`. Tests use PGBoxDB (`testing` skill). Do not point
+E2E at the native database.
 
-Tests never write to the native dev database. `pnpm --filter nest test:e2e`
-always runs through the PGBoxDB wrapper, which sets `POSTGRES_URL` to a
-PGBoxDB URL. Browser Playwright defaults to PGBoxDB as well.
-
-## Shared logic
-
-`@repo/isomorphic` contains executable logic used by both sides: tool
-definitions, page tool packs, prompts, routing contracts, request schemas, and
-route constants. The API contract is generated Swagger/OpenAPI, not a
-hand-maintained interface package.
-
-## Testing
-
-- Nest unit tests: `pnpm --filter nest test`
-- Nest E2E on PGBoxDB: `pnpm --filter nest test:e2e`
-- Web unit tests: `pnpm --filter web test`
-- Browser journeys: `pnpm test:e2e`
-- Kubb freshness: `pnpm --dir apps/web gen:api:check`
-
-See the `testing` skill and [the root README](../README.md) for database rules
-and agent directives.
-
-## Deployment
-
-Docker builds the deployable backend artifact; routine development/tests do not use it:
-
-```bash
-docker build -f apps/nest/Dockerfile -t ajr-nest:TAG .
-```
-
-The frontend uses a separate non-Docker deployment. Web `VITE_*` values are baked
-at build time; Nest reads origins at runtime. Apply Drizzle migrations before
-deploying Nest. Build web with `VITE_SYNC_PROJECTION_ENABLED=false` and deploy Nest
-with the same server flag.
-
-See [Deployment](deployment.md) and [Firebase](firebase.md). No GCP deployment,
-scheduled job, or production cutover has been performed.
+Deploy walkthrough: [Deployment](deployment.md). No GCP deploy, scheduled job,
+or production cutover without explicit approval.
