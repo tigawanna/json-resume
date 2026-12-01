@@ -1,4 +1,5 @@
 import { CREDIT_POLICY } from "@/config/credits";
+import { nextCreditsResetAt } from "@/data-access-layer/credits/credits-fallback";
 import { clientEnv } from "@/lib/env/client-env";
 import { classifyCreditsAccess } from "@/modules/credits/access";
 import { authService } from "@/services/auth";
@@ -84,12 +85,23 @@ export async function ensureResumeCredit(input: {
   notify?: boolean;
 }): Promise<CreditGuardResult> {
   if (creditsBypassed()) return { ok: true };
-  const access = classifyCreditsAccess({ snapshot: authService.getSnapshot() });
+  const snapshot = authService.getSnapshot();
+  const access = classifyCreditsAccess({ snapshot });
   if (access === "free") {
     if (input.notify !== false) dispatchPremiumRequired({ action: input.action });
     return { ok: false, reason: "premium-required", action: input.action };
   }
   if (access === "loading" || access === "anonymous") return { ok: true };
+  // Fast claim check: no `creditsAvailable` claim means no credits and no RPC.
+  if (!snapshot.claims.creditsAvailable) {
+    const denial: CreditDenial = {
+      action: input.action,
+      available: 0,
+      resetsAt: nextCreditsResetAt(),
+    };
+    if (input.notify !== false) dispatchOutOfCredits({ denial });
+    return { ok: false, reason: "insufficient", ...denial };
+  }
   if (typeof navigator !== "undefined" && navigator.onLine === false) return { ok: true };
 
   try {

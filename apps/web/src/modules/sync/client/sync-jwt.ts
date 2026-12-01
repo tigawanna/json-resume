@@ -2,19 +2,6 @@ import { authService } from "@/services/auth";
 
 let cached: { userId: string; token: string; expiresAtMs: number } | null = null;
 
-function payloadExpMs({ token }: { token: string }): number | null {
-  try {
-    const segment = token.split(".")[1];
-    if (!segment) return null;
-    const padded = segment.replace(/-/g, "+").replace(/_/g, "/");
-    const payload: unknown = JSON.parse(atob(padded));
-    if (payload === null || typeof payload !== "object" || !("exp" in payload)) return null;
-    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Provider-neutral sync token, cached only for the current authenticated user. */
 export async function getSyncAccessToken(): Promise<string | null> {
   const userId = authService.getSnapshot().user?.id;
@@ -24,14 +11,15 @@ export async function getSyncAccessToken(): Promise<string | null> {
   }
   if (cached?.userId === userId && cached.expiresAtMs - 60_000 > Date.now()) return cached.token;
 
-  const token = await authService.getIdToken();
-  if (!token) {
+  // Firebase reports the expiry; decoding the JWT payload by hand is neither
+  // needed nor trustworthy here.
+  const result = await authService.getTokenResult();
+  if (!result) {
     cached = null;
     return null;
   }
-  const expiresAtMs = payloadExpMs({ token }) ?? Date.now() + 60_000;
-  cached = { userId, token, expiresAtMs };
-  return token;
+  cached = { userId, token: result.token, expiresAtMs: result.expiresAtMs };
+  return result.token;
 }
 
 export async function syncAuthHeaders({ extra }: { extra?: HeadersInit } = {}): Promise<Headers> {

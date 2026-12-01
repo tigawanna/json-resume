@@ -80,6 +80,8 @@ export interface AuthService {
   reloadUser(): Promise<void>;
   signOut(): Promise<void>;
   getIdToken(input?: { forceRefresh?: boolean }): Promise<string | null>;
+  /** Firebase-managed token and SDK-reported expiry; no manual JWT decoding. */
+  getTokenResult(): Promise<{ token: string; expiresAtMs: number } | null>;
   refreshClaims(): Promise<void>;
   deleteAccount(): Promise<void>;
   /** Resolves once auth has left the loading state. Null when signed out. */

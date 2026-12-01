@@ -11,8 +11,8 @@ export type FirebaseConfig = {
 /** Public Firebase web config. Not an Admin credential. */
 export const firebaseConfig = {
   apiKey: "AIzaSyAZLxAZ7IOMmu6FC66-KaQICaelWikyoL4",
-  // authDomain: "mkulima-mdogo-92c1b.firebaseapp.com",
-  authDomain: "crafted.tigawanna.vip",
+  authDomain: "mkulima-mdogo-92c1b.firebaseapp.com",
+  // authDomain: "crafted.tigawanna.vip",
   projectId: "mkulima-mdogo-92c1b",
   storageBucket: "mkulima-mdogo-92c1b.firebasestorage.app",
   messagingSenderId: "557596250865",

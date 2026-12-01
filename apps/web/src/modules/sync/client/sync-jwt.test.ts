@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-function createToken({ subject }: { subject: string }) {
-  const payload = Buffer.from(
-    JSON.stringify({ sub: subject, exp: Math.floor(Date.now() / 1000) + 900 }),
-  ).toString("base64url");
-  return `header.${payload}.signature`;
+const TOKEN = "opaque-firebase-token";
+
+function tokenResult() {
+  return { token: TOKEN, expiresAtMs: Date.now() + 900_000 };
 }
 
 describe("sync auth token", () => {
@@ -13,33 +12,33 @@ describe("sync auth token", () => {
     vi.resetModules();
   });
 
-  it("caches a token only for the current user", async () => {
-    let userId = "user-1";
-    const getIdToken = vi.fn(async () => createToken({ subject: userId }));
+  it("caches a Firebase token only for the current user", async () => {
+    let userId: string | null = "user-1";
+    const getTokenResult = vi.fn(async () => tokenResult());
     vi.doMock("@/services/auth", () => ({
       authService: {
         getSnapshot: () => ({ user: userId ? { id: userId } : null }),
-        getIdToken,
+        getTokenResult,
       },
     }));
     const { getSyncAccessToken } = await import("./sync-jwt");
 
-    await expect(getSyncAccessToken()).resolves.toContain(".");
-    await expect(getSyncAccessToken()).resolves.toContain(".");
-    expect(getIdToken).toHaveBeenCalledTimes(1);
+    await expect(getSyncAccessToken()).resolves.toBe(TOKEN);
+    await expect(getSyncAccessToken()).resolves.toBe(TOKEN);
+    expect(getTokenResult).toHaveBeenCalledTimes(1);
 
     userId = "user-2";
     await getSyncAccessToken();
-    expect(getIdToken).toHaveBeenCalledTimes(2);
+    expect(getTokenResult).toHaveBeenCalledTimes(2);
   });
 
   it("fails closed and clears the cache when signed out", async () => {
     let userId: string | null = "user-1";
-    const getIdToken = vi.fn(async () => createToken({ subject: "user-1" }));
+    const getTokenResult = vi.fn(async () => tokenResult());
     vi.doMock("@/services/auth", () => ({
       authService: {
         getSnapshot: () => ({ user: userId ? { id: userId } : null }),
-        getIdToken,
+        getTokenResult,
       },
     }));
     const { getSyncAccessToken } = await import("./sync-jwt");
@@ -47,6 +46,6 @@ describe("sync auth token", () => {
     await getSyncAccessToken();
     userId = null;
     await expect(getSyncAccessToken()).resolves.toBeNull();
-    expect(getIdToken).toHaveBeenCalledTimes(1);
+    expect(getTokenResult).toHaveBeenCalledTimes(1);
   });
 });

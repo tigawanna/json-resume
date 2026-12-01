@@ -16,3 +16,16 @@ export function classifyCreditsAccess({ snapshot }: { snapshot: AuthSnapshot }):
   if (hasPremium({ snapshot })) return "premium";
   return "free";
 }
+
+/**
+ * Fast pre-request gate. `creditsAvailable` is a derived claim from Postgres;
+ * without an authenticated Firebase session and that claim, no Nest credits
+ * endpoint should be pinged at all.
+ */
+export function canReadCredits({ snapshot }: { snapshot: AuthSnapshot }): boolean {
+  return (
+    snapshot.status === "authenticated" &&
+    snapshot.user !== null &&
+    snapshot.claims.creditsAvailable === true
+  );
+}

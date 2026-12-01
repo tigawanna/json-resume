@@ -3,14 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 type GuardSnapshot = {
   status: "loading" | "authenticated" | "unauthenticated";
   user: { id: string } | null;
-  claims: { entitlements: string[] };
+  claims: { entitlements: string[]; creditsAvailable?: boolean };
 };
 
 const mocks = vi.hoisted(() => {
   const snapshot: GuardSnapshot = {
     status: "authenticated",
     user: { id: "user-1" },
-    claims: { entitlements: ["premium"] },
+    claims: { entitlements: ["premium"], creditsAvailable: true },
   };
   return { enabled: false, desktop: false, post: vi.fn(), snapshot };
 });
@@ -60,6 +60,7 @@ beforeEach(() => {
   mocks.snapshot.status = "authenticated";
   mocks.snapshot.user = { id: "user-1" };
   mocks.snapshot.claims.entitlements = ["premium"];
+  mocks.snapshot.claims.creditsAvailable = true;
   vi.unstubAllGlobals();
 });
 
@@ -104,6 +105,19 @@ describe("ensureResumeCredit", () => {
     });
     expect(mocks.post).not.toHaveBeenCalled();
     expect(dispatchEvent.mock.calls[0]?.[0]).toMatchObject({ type: PREMIUM_REQUIRED_EVENT });
+  });
+
+  it("skips the check RPC when the credits claim is missing", async () => {
+    mocks.enabled = true;
+    mocks.snapshot.claims.creditsAvailable = false;
+    const dispatchEvent = vi.fn();
+    vi.stubGlobal("window", { dispatchEvent });
+
+    const result = await ensureResumeCredit({ action: "create" });
+
+    expect(result).toMatchObject({ ok: false, reason: "insufficient", available: 0 });
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(dispatchEvent).toHaveBeenCalledOnce();
   });
 
   it("allows the write when credits are available", async () => {

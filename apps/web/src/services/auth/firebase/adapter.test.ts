@@ -39,6 +39,10 @@ function createGateway() {
     applyEmailVerification: vi.fn(async () => undefined),
     reloadUser: vi.fn(async () => session),
     getIdToken: vi.fn(async () => "firebase-id-token"),
+    getTokenResult: vi.fn(async () => ({
+      token: "firebase-id-token",
+      expiresAtMs: Date.now() + 900_000,
+    })),
     refreshClaims: vi.fn(async () => session),
     signOut: vi.fn(async () => undefined),
     deleteAccount: vi.fn(async () => undefined),

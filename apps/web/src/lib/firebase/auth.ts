@@ -20,6 +20,7 @@ import {
 } from "@firebase/auth";
 import { getFirebaseApp } from "./app";
 import { type FirebaseConfig, authActionUrl } from "./config";
+import { type FirebaseTokenResult, readFirebaseToken } from "./token-result";
 
 export type FirebaseIdentity = {
   uid: string;
@@ -55,6 +56,7 @@ export interface FirebaseAuthGateway {
   applyEmailVerification(input: { oobCode: string }): Promise<void>;
   reloadUser(): Promise<FirebaseSession | null>;
   getIdToken(input: { forceRefresh: boolean }): Promise<string | null>;
+  getTokenResult(): Promise<FirebaseTokenResult | null>;
   refreshClaims(): Promise<FirebaseSession | null>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;
@@ -155,6 +157,10 @@ export function createFirebaseAuthGateway({
     async getIdToken({ forceRefresh }) {
       const user = auth().currentUser;
       return user ? getIdToken(user, forceRefresh) : null;
+    },
+    async getTokenResult() {
+      const user = auth().currentUser;
+      return user ? readFirebaseToken({ user }) : null;
     },
     async refreshClaims() {
       const user = auth().currentUser;
