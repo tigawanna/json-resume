@@ -2,7 +2,7 @@
 
 > **Legacy scope only:** this package is not the Firebase/GCP migration target.
 > Do not follow its Hono/cookie/CDK deployment advice unless explicitly working
-> on `apps/aws`. The active plan is `docs/firebase-auth-gcp-migration.md`.
+> on `apps/aws`. The active guides are `docs/firebase.md` and `docs/deployment.md`.
 
 This package is the plan for moving the product onto AWS when usage justifies the bill. Nothing is deployed. About 10 to 20 users a week does not pay for a standing API Gateway, an API Lambda, DynamoDB, CloudFront, and a database. Turso and the current host stay the running system. This CDK app is what `cdk deploy` would build on the day that changes.
 

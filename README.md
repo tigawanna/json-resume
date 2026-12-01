@@ -4,9 +4,9 @@ Résumé as typed JSON. Tweak it with any LLM, edit it by hand. Export a clean P
 
 > **Runtime status:** web and Nest use Firebase Auth. API Gateway identity
 > forwarding and the GCP Pulumi topology are implemented locally; real staging
-> and production cutover remain pending. See
-> [the migration plan](docs/firebase-auth-gcp-migration.md). Documents under
-> `docs/do-not-reference/` are archived and not authoritative.
+> and production cutover remain pending. See [Firebase](docs/firebase.md) and
+> [Deployment](docs/deployment.md). Documents under `docs/do-not-reference/` are
+> archived and not authoritative.
 
 ---
 
@@ -130,7 +130,7 @@ docker build -f apps/web/Dockerfile \
   -t ajr-web:cloudrun-test .
 ```
 
-See `docs/nestjs/cloud-run-staging.md` for the full staging runbook.
+See [Deployment](docs/deployment.md) for the staging runbook.
 
 ### Agent directive
 
@@ -178,7 +178,8 @@ See `apps/web/src/features/agentic-tools/README.md` for the AI tool implementati
 - [`docs/README.md`](docs/README.md) — active knowledgebase index.
 - [`docs/architecture.md`](docs/architecture.md) — runtime and repository architecture.
 - [`docs/testing.md`](docs/testing.md) — test commands, PGBoxDB, and environment rules.
-- [`docs/firebase-auth-gcp-migration.md`](docs/firebase-auth-gcp-migration.md) — active auth and GCP migration plan.
+- [`docs/firebase.md`](docs/firebase.md) — Firebase Auth, Analytics, Hosting rewrites.
+- [`docs/deployment.md`](docs/deployment.md) — Nest env, GCP, Hosting, Actions secrets.
 - [`docs/do-not-reference/README.md`](docs/do-not-reference/README.md) — archive index; not implementation guidance.
 - `AGENTS.md` — authoritative agent guidance (`CLAUDE.md` links to it).
 - `.agents/skills/pgboxdb/SKILL.md` — disposable Postgres skill and hard rules.

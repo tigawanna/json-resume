@@ -1,3 +1,7 @@
+> **ARCHIVED — DO NOT USE FOR CURRENT WORK.** Superseded by
+> [`docs/firebase.md`](../firebase.md) and [`docs/deployment.md`](../deployment.md).
+> Kept only for provenance. Do not follow this file for architecture, env vars, or deploy steps.
+
 # Firebase Analytics (web)
 
 GA4 wiring for the TanStack Start app. The Firebase web config already carries

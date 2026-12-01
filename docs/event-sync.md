@@ -23,7 +23,7 @@ have a signed-in session.
 - Local collection rows are not rewritten with a user id for ownership; on the
   client, whatever is in OPFS is yours.
 
-See `docs/firebase-auth-gcp-migration.md` for direct/gateway auth and cutover gates.
+See [Firebase](firebase.md) for direct/gateway auth and [Deployment](deployment.md) for cutover gates.
 
 ## Projection
 

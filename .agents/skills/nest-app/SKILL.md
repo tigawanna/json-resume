@@ -39,7 +39,7 @@ export class WaitlistEntryDto extends createZodDto(waitlistEntryZod.select) {}
 Firebase bearer identity is the only product auth runtime. Direct/local requests
 send a Firebase ID token in `Authorization`; Gateway requests carry a verified
 Google backend token plus `X-Apigateway-Api-Userinfo`. Follow
-`docs/firebase-auth-gcp-migration.md`; do not add Better Auth controllers,
+`docs/firebase.md` and `docs/deployment.md`; do not add Better Auth controllers,
 cookies, or a provider fallback.
 
 `AppAuthGuard` (`src/auth/helpers/app-auth.guard.ts`) is the global `APP_GUARD`.

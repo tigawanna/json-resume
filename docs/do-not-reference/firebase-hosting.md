@@ -1,3 +1,7 @@
+> **ARCHIVED — DO NOT USE FOR CURRENT WORK.** Superseded by
+> [`docs/firebase.md`](../firebase.md) and [`docs/deployment.md`](../deployment.md).
+> Kept only for provenance. Do not follow this file for architecture, env vars, or deploy steps.
+
 # Firebase Hosting (web)
 
 Runbook for the **static** web deploy, its Hosting rewrite rules, and verified

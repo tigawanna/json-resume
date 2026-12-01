@@ -1,7 +1,7 @@
 > **DO NOT REFERENCE — ARCHIVED.** This document is historical and out of scope
 > for the Firebase Auth + Google Cloud migration and current build/run work. Do
 > not follow its architecture, commands, environment variables, or rollout
-> advice. Use the root `AGENTS.md` and `docs/firebase-auth-gcp-migration.md`.
+> advice. Use the root `AGENTS.md`, `docs/firebase.md`, and `docs/deployment.md`.
 
 # Cloudflare edge + Neon target architecture
 

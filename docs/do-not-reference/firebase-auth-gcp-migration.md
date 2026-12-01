@@ -1,3 +1,7 @@
+> **ARCHIVED — DO NOT USE FOR CURRENT WORK.** Superseded by
+> [`docs/firebase.md`](../firebase.md) and [`docs/deployment.md`](../deployment.md).
+> Kept only for provenance. Do not follow this file for architecture, env vars, or deploy steps.
+
 # Firebase Auth + Google Cloud migration
 
 Status (2026-11-30): Firebase-only auth and the mock-tested GCP Pulumi topology

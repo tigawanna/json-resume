@@ -1,3 +1,7 @@
+> **ARCHIVED — DO NOT USE FOR CURRENT WORK.** Superseded by
+> [`docs/firebase.md`](../firebase.md) and [`docs/deployment.md`](../deployment.md).
+> Kept only for provenance. Do not follow this file for architecture, env vars, or deploy steps.
+
 # Cloud Run staging
 
 Status (2026-11-30): Firebase/gateway auth and the mock-tested `apps/gcp` topology

@@ -3,7 +3,7 @@
 > **Authentication:** Firebase bearer identity is the only product auth runtime.
 > Better Auth was removed after the dev-only dataset was retired. API Gateway
 > identity forwarding and production cutover checks live in
-> `docs/firebase-auth-gcp-migration.md`. Do not move this work to Hono.
+> `docs/firebase.md` and `docs/deployment.md`. Do not move this work to Hono.
 
 HTTP backend for **agentic-json-resume**. Nest owns Firebase identity mapping, Postgres access, API secrets, managed sync, credits/waitlist, admin tooling, hosted AI streams, and the external agentic (oRPC) surface. The web app talks to it with Firebase ID tokens through a Kubb client generated from Nest’s OpenAPI document.
 

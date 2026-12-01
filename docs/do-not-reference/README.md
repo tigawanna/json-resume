@@ -5,7 +5,7 @@
 >
 > - Google Cloud migration or the current build/run path. Do not follow its
 >   architecture, commands, environment variables, dependencies, or rollout advice.
->   Use the root `AGENTS.md` and `docs/firebase-auth-gcp-migration.md` instead.
+>   Use the root `AGENTS.md`, `docs/firebase.md`, and `docs/deployment.md` instead.
 
 ## Archive rules
 
@@ -19,6 +19,13 @@
 
 | Original path                                                                   | Reason                                                   |
 | ------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `docs/web/firebase-auth-setup.md`                                               | Merged into `docs/firebase.md`.                          |
+| `docs/web/firebase-analytics.md`                                                | Merged into `docs/firebase.md`.                          |
+| `docs/web/firebase-hosting.md`                                                  | Merged into `docs/firebase.md` + `docs/deployment.md`.   |
+| `docs/firebase-auth-gcp-migration.md`                                           | Merged into `docs/firebase.md` + `docs/deployment.md`.   |
+| `docs/nestjs/cloud-run-staging.md`                                              | Merged into `docs/deployment.md`.                        |
+| `docs/event-log-only-deployment.md`                                             | Merged into `docs/deployment.md`.                        |
+| `docs/nestjs/firebase-admin-user-management-plan.md`                            | Summarized in `docs/firebase.md` (server identity).      |
 | `docs/backend-production-readiness.md`                                          | Dated one-off audit with stale counts and release steps. |
 | `docs/cloudflare-edge-neon-game-plan.md`                                        | Superseded Cloudflare/D1/Neon execution roadmap.         |
 | `docs/cloudflare-edge-neon-plan.md`                                             | Accepted target that conflicts with Firebase/GCP.        |

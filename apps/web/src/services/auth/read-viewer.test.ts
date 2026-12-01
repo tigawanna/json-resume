@@ -21,10 +21,11 @@ function sessionSnapshot(): AuthSnapshot {
   };
 }
 
-function observeOf({ snapshot }: { snapshot: AuthSnapshot }) {
+function observeOf({ snapshot, emit }: { snapshot: AuthSnapshot; emit?: "sync" | "async" }) {
   return {
     observe: vi.fn(({ onChange }: { onChange: (value: AuthSnapshot) => void }) => {
-      queueMicrotask(() => onChange(snapshot));
+      if (emit === "sync") onChange(snapshot);
+      else queueMicrotask(() => onChange(snapshot));
       return () => {};
     }),
   };
@@ -44,5 +45,11 @@ describe("waitForAuthUser", () => {
       user: null,
     };
     await expect(waitForAuthUser(observeOf({ snapshot }))).resolves.toBeNull();
+  });
+
+  it("handles a subscriber that fires before observe() returns", async () => {
+    await expect(
+      waitForAuthUser(observeOf({ snapshot: sessionSnapshot(), emit: "sync" })),
+    ).resolves.toEqual(sessionSnapshot().user);
   });
 });
