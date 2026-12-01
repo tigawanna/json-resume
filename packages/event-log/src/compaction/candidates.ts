@@ -1,7 +1,7 @@
 import { user } from "@repo/db/postgres/schema/auth-schema";
 import { syncEvent, syncSquashState } from "@repo/db/postgres/schema/sync-schema";
 import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
-import type { EventLogDb } from "./types.js";
+import type { EventLogDb } from "../database/types.js";
 
 export async function candidateUserIds({
   db,

@@ -1,11 +1,11 @@
 import { syncEvent, syncSquashState } from "@repo/db/postgres/schema/sync-schema";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { EventLogDb } from "../database/types.js";
+import { createTestDatabase } from "../testing/database.js";
+import { fullRow, seedEvent, seedUser } from "../testing/seed.js";
 import { candidateUserIds } from "./candidates.js";
-import { compactEventLog } from "./service.js";
-import { createTestDatabase } from "./test-database.js";
-import { fullRow, seedEvent, seedUser } from "./test-seed.js";
-import type { EventLogDb } from "./types.js";
+import { compactEventLog } from "./compact.js";
 
 const hour = 60 * 60 * 1000;
 const old = () => new Date(Date.now() - 48 * hour);
