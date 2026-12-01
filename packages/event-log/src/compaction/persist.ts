@@ -1,6 +1,6 @@
 import { syncEvent, syncSquashState } from "@repo/db/postgres/schema/sync-schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { EventLogExecutor } from "./types.js";
+import type { EventLogExecutor } from "../database/types.js";
 
 const DELETE_CHUNK = 500;
 const GLOBAL_LOCK = sql`hashtext('ajr:event-log')`;

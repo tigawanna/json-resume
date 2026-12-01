@@ -1,6 +1,6 @@
 import { user } from "@repo/db/postgres/schema/auth-schema";
 import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
-import type { EventLogDb } from "./types.js";
+import type { EventLogDb } from "../database/types.js";
 
 export async function seedUser({ db, id }: { db: EventLogDb; id: string }) {
   await db.insert(user).values({

@@ -1,17 +1,13 @@
 import { syncSquashState } from "@repo/db/postgres/schema/sync-schema";
 import { planSquash } from "@repo/isomorphic/sync/squash-plan";
 import { eq } from "drizzle-orm";
+import type { EventLogDb } from "../database/types.js";
 import { candidateUserIds } from "./candidates.js";
 import { hasUnanchoredPartial, safeCheckpoint, unanchoredRowKeys } from "./checkpoint.js";
 import { normalizeCompactionOptions } from "./config.js";
 import { loadEventRows, loadRowEventsBefore, mergeEventRows, toSquashable } from "./events.js";
 import { deleteRemoved, recordProgress, tryLocks } from "./persist.js";
-import type {
-  CompactionOptions,
-  EventLogDb,
-  NormalizedCompactionOptions,
-  SquashResult,
-} from "./types.js";
+import type { CompactionOptions, NormalizedCompactionOptions, SquashResult } from "./types.js";
 
 export async function compactEventLog({
   db,

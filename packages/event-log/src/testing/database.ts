@@ -3,7 +3,7 @@ import { postgresMigrationsFolder } from "@repo/db/postgres/migrations";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
-import type { EventLogDb } from "./types.js";
+import type { EventLogDb } from "../database/types.js";
 
 export async function createTestDatabase() {
   const adminUrl = process.env.POSTGRES_URL;

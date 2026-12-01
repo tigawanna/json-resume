@@ -1,7 +1,7 @@
 import { syncEvent } from "@repo/db/postgres/schema/sync-schema";
 import { and, eq, gt, lt, or } from "drizzle-orm";
+import type { EventLogExecutor } from "../database/types.js";
 import { isFullSnapshot } from "./snapshot.js";
-import type { EventLogExecutor } from "./types.js";
 
 const eventColumns = {
   globalSeq: syncEvent.globalSeq,
