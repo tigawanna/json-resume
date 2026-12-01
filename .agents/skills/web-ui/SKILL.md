@@ -11,7 +11,7 @@ description: >-
 
 React 19 with the React Compiler. Do not add `useMemo` or `useCallback`. Do not hand-optimize unless a profile shows a problem.
 
-File placement is the `tanstack-src-layout` skill. This skill is how those files behave.
+File placement is the `tanstack-src-layout` skill. This skill is how those files behave. Searchable page-number dashboard lists are `paginated-list-pattern`.
 
 ## Routing
 

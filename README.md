@@ -117,7 +117,7 @@ pnpm test:e2e                           # browser journeys, also PGBoxDB
 
 Tests create and drop their own databases inside PGBoxDB. The native
 `agentic_json_resume_nest` database is only used by the dev server and
-migrations. Full env details are in [`docs/testing.md`](docs/testing.md).
+migrations. Full env details are in [`.agents/skills/testing/SKILL.md`](.agents/skills/testing/SKILL.md).
 
 **3. Docker is only the final shipping gate.**
 Do not start Docker for routine tests or migrations. Build the two images and
@@ -177,7 +177,8 @@ See `apps/web/src/features/agentic-tools/README.md` for the AI tool implementati
 
 - [`docs/README.md`](docs/README.md) — active knowledgebase index.
 - [`docs/architecture.md`](docs/architecture.md) — runtime and repository architecture.
-- [`docs/testing.md`](docs/testing.md) — test commands, PGBoxDB, and environment rules.
+- [`.agents/skills/testing/SKILL.md`](.agents/skills/testing/SKILL.md) — test commands, PGBoxDB, and environment rules.
+- [`.agents/skills/testing-strategy/SKILL.md`](.agents/skills/testing-strategy/SKILL.md) — ownership and security test invariants.
 - [`docs/firebase.md`](docs/firebase.md) — Firebase Auth, Analytics, Hosting rewrites.
 - [`docs/deployment.md`](docs/deployment.md) — Nest env, GCP, Hosting, Actions secrets.
 - [`docs/do-not-reference/README.md`](docs/do-not-reference/README.md) — archive index; not implementation guidance.

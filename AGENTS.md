@@ -19,6 +19,10 @@ Load a project skill before changing the matching code. Intent skills above cove
 
 - `tanstack-src-layout` — where files go under `apps/web/src/`
 - `web-ui` — routes, React Query, forms, styling, client types
+- `paginated-list-pattern` — dashboard page-number lists, search URL, scaffolds
+- `promo-video` — HTML/GSAP promo in `marketing/cravfted-promo/`
+- `testing` — test commands, PGBoxDB, env, Playwright/Firebase emulator
+- `testing-strategy` — ownership, contracts, AI, and security invariants
 - `hono-api` — legacy `apps/api` Hono maintenance/migration only; not new product/auth work
 - `nest-app` — `apps/nest` DTOs (drizzle-zod + nestjs-zod), auth guard and roles, rate limits
 - `urgentry` — local error store (`pnpm --dir apps/web urgentry`)
