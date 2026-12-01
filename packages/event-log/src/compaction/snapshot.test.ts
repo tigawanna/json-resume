@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { resumeRow } from "../testing/seed.js";
 import { isFullSnapshot } from "./snapshot.js";
 
-const base = { key: "row-1", type: "update" as const, payload: {} };
+const resumeId = "019a3c00-0000-7000-8000-000000000001";
+const base = { key: resumeId, type: "update" as const };
 
 describe("isFullSnapshot", () => {
-  it("recognizes the browser full-row envelope", () => {
+  it("recognizes a collections.resume row (id, timestamps, résumé fields)", () => {
     expect(
       isFullSnapshot({
         ...base,
-        payload: { id: "row-1", createdAt: 1, updatedAt: 2, name: "Current" },
+        payload: resumeRow({
+          id: resumeId,
+          userId: "u1",
+          name: "Ada Lovelace",
+        }),
       }),
     ).toBe(true);
   });

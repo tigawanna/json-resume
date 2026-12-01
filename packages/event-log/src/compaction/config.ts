@@ -33,7 +33,7 @@ export function normalizeCompactionOptions(
   });
   return {
     userId: options.userId,
-    before: Date.now() - retentionMs,
+    before: options.force ? Date.now() : Date.now() - retentionMs,
     dryRun: options.dryRun ?? false,
     maxUsers: bounded({ value: options.maxUsers, fallback: DEFAULT_MAX_USERS, min: 1, max: 500 }),
     maxEventsPerUser: bounded({

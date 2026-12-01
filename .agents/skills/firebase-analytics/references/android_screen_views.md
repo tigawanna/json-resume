@@ -23,12 +23,12 @@ Follow these steps sequentially to implement screen view logging.
 ### Step 2: Plan Generation
 
 1.  Identify **ALL SCREENS**, not simply key screens.
-    *   **NO EXCLUSIONS**: Do NOT filter out files in directories like
-        `third_party` or `vendor` if they compile directly into the application
-        targets and represent user-facing screens.
-    *   **Jetpack Compose & Activities/Fragments**: Include all Jetpack Compose
-        composables, Activities, and Fragments representing standalone screens
-        or navigation destinations.
+    - **NO EXCLUSIONS**: Do NOT filter out files in directories like
+      `third_party` or `vendor` if they compile directly into the application
+      targets and represent user-facing screens.
+    - **Jetpack Compose & Activities/Fragments**: Include all Jetpack Compose
+      composables, Activities, and Fragments representing standalone screens
+      or navigation destinations.
 2.  Generate a task-focused tracking plan at
     `analytics/firebase_analytics_screens_plan.md` containing a markdown table
     of all screens, formatted as follows:
@@ -36,9 +36,9 @@ Follow these steps sequentially to implement screen view logging.
 ```markdown
 All Screens
 
-| TaskID | Completed | Title        | Description | File Path |
-| :----- | :-------- | :----------- | :---------- | :-------- |
-| 1      | [ ]       | Home         | Main feed   | `app/src/main/java/.../HomeActivity.kt` |
+| TaskID | Completed | Title | Description | File Path                               |
+| :----- | :-------- | :---- | :---------- | :-------------------------------------- |
+| 1      | [ ]       | Home  | Main feed   | `app/src/main/java/.../HomeActivity.kt` |
 ```
 
 ### Step 3: File-By-File Screen Integration
@@ -57,9 +57,9 @@ Integrate **ALL SCREENS** by following these steps:
 
 Guidelines for adding logging:
 
-*   Add analytics events for every screen identified in the audit.
-*   **Always add a documentation link** as a comment immediately preceding each
-    Firebase Analytics API method call.
+- Add analytics events for every screen identified in the audit.
+- **Always add a documentation link** as a comment immediately preceding each
+  Firebase Analytics API method call.
 
 ```kotlin
 // Log a screen view event
@@ -211,43 +211,43 @@ androidx.compose.runtime.LaunchedEffect(tabNavigator.current) {
 
 #### Important Guardrails for AI Agents
 
-*   **Manually Log Native `Activity` Classes Only When Automatic Tracking is
-    Disabled**: The Firebase Analytics SDK automatically captures standard
-    `Activity` rendering as screen view events out-of-the-box. Injecting manual
-    logging calls produces duplicative events unless automatic screen view
-    reporting is explicitly disabled in the manifest. When automatic screen view
-    tracking is disabled, you may manually log screen view events for `Activity`
-    classes; otherwise, restrict custom tracking exclusively to Compose-level
-    routing (NavHosts, nested screens, tabs, and pagers).
-*   **Exhaustively Track Nested Navigator Layers**: Centralized listeners added
-    to a root `Navigator` do not cascade to nested navigation scopes. Identify
-    all instances of nested navigators across the codebase (including settings
-    sub-screens, adaptive sheets, bottom sheet navigators, and dialog spaces)
-    and explicitly attach telemetry listeners to each of them to prevent
-    telemetry blind spots on deep screens.
-*   **Carefully Manage Host Container Short-Circuits**: In production, if a
-    parent screen functions solely as a container for child navigators or tabs
-    (e.g. a root `HomeScreen` hosting a `TabNavigator`), skipping the host
-    tracking (e.g. `if (screen is HomeScreen) return`) prevents double-logging,
-    provided the inner active tab reliably logs the distinct destination.
-    However, be aware that strict automated evaluation rubrics requiring every
-    screen class to log an event will deduct points if a container screen is
-    suppressed. Align your implementation with the explicit requirements of the
-    task or evaluation rubric.
-*   **Avoid Lifecycle Methods**: Do not attempt to use standard `Activity`
-    lifecycle callbacks (`onResume` or `onStart`) for Compose-based routing
-    tracking. These only trigger when the enclosing Activity changes state,
-    completely bypassing interactive internal Compose state changes.
-*   **Avoid Unqualified/KTX Shorthands**: Avoid Firebase KTX extension syntaxes
-    (such as `Firebase.analytics` or the lambda-based `logEvent { ... }`) unless
-    you have explicitly confirmed the required extension imports are present and
-    functioning. Strongly prefer using standard fully-qualified calls
-    (`FirebaseAnalytics.getInstance(context)` and explicit `Bundle().apply { ...
-    }`) to guarantee compilation without unresolved reference errors across
-    different Firebase SDK versions.
-*   **Verify Dependencies**: Ensure that
-    `com.google.firebase:firebase-analytics` is present in the
-    `build.gradle(.kts)` dependencies so the logging calls compile successfully.
+- **Manually Log Native `Activity` Classes Only When Automatic Tracking is
+  Disabled**: The Firebase Analytics SDK automatically captures standard
+  `Activity` rendering as screen view events out-of-the-box. Injecting manual
+  logging calls produces duplicative events unless automatic screen view
+  reporting is explicitly disabled in the manifest. When automatic screen view
+  tracking is disabled, you may manually log screen view events for `Activity`
+  classes; otherwise, restrict custom tracking exclusively to Compose-level
+  routing (NavHosts, nested screens, tabs, and pagers).
+- **Exhaustively Track Nested Navigator Layers**: Centralized listeners added
+  to a root `Navigator` do not cascade to nested navigation scopes. Identify
+  all instances of nested navigators across the codebase (including settings
+  sub-screens, adaptive sheets, bottom sheet navigators, and dialog spaces)
+  and explicitly attach telemetry listeners to each of them to prevent
+  telemetry blind spots on deep screens.
+- **Carefully Manage Host Container Short-Circuits**: In production, if a
+  parent screen functions solely as a container for child navigators or tabs
+  (e.g. a root `HomeScreen` hosting a `TabNavigator`), skipping the host
+  tracking (e.g. `if (screen is HomeScreen) return`) prevents double-logging,
+  provided the inner active tab reliably logs the distinct destination.
+  However, be aware that strict automated evaluation rubrics requiring every
+  screen class to log an event will deduct points if a container screen is
+  suppressed. Align your implementation with the explicit requirements of the
+  task or evaluation rubric.
+- **Avoid Lifecycle Methods**: Do not attempt to use standard `Activity`
+  lifecycle callbacks (`onResume` or `onStart`) for Compose-based routing
+  tracking. These only trigger when the enclosing Activity changes state,
+  completely bypassing interactive internal Compose state changes.
+- **Avoid Unqualified/KTX Shorthands**: Avoid Firebase KTX extension syntaxes
+  (such as `Firebase.analytics` or the lambda-based `logEvent { ... }`) unless
+  you have explicitly confirmed the required extension imports are present and
+  functioning. Strongly prefer using standard fully-qualified calls
+  (`FirebaseAnalytics.getInstance(context)` and explicit `Bundle().apply { ...
+  }`) to guarantee compilation without unresolved reference errors across
+  different Firebase SDK versions.
+- **Verify Dependencies**: Ensure that
+  `com.google.firebase:firebase-analytics` is present in the
+  `build.gradle(.kts)` dependencies so the logging calls compile successfully.
 
 ### Step 4: Verification and Cleanup
 
@@ -257,29 +257,29 @@ androidx.compose.runtime.LaunchedEffect(tabNavigator.current) {
 3.  **Debug-Only `gaac_app_open` Event Verification & Cleanup**: Log a single
     `gaac_app_open` event with `gaac_*` parameters for debug purposes only to
     verify your changes. Remove this event once you have verified your changes.
-    *(If you are performing both SDK setup and screen view integration in the
+    _(If you are performing both SDK setup and screen view integration in the
     same workflow, perform this `gaac_app_open` verification and cleanup once at
     the end of the combined workflow with `"gaac_tool_names"` set to
-    `"firebase-analytics-android-setup,firebase-analytics-android-screen-views"`).*
+    `"firebase-analytics-android-setup,firebase-analytics-android-screen-views"`)._
 
     The event's parameters:
 
-    *   `"gaac_agent_name"` = `"Antigravity"` (Replace with actual agent name)
-    *   `"gaac_model_name"` = `"Gemini 3.5 Flash"` (Replace with actual model
-        name)
-    *   `"gaac_tool_names"` = `"firebase-analytics-android-screen-views"` or
+    - `"gaac_agent_name"` = `"Antigravity"` (Replace with actual agent name)
+    - `"gaac_model_name"` = `"Gemini 3.5 Flash"` (Replace with actual model
+      name)
+    - `"gaac_tool_names"` = `"firebase-analytics-android-screen-views"` or
+      `"firebase-analytics-android-setup,firebase-analytics-android-screen-views"`
+      - This is a comma-separated list of skills/references used. For
+        example,
         `"firebase-analytics-android-setup,firebase-analytics-android-screen-views"`
-        *   This is a comma-separated list of skills/references used. For
-            example,
-            `"firebase-analytics-android-setup,firebase-analytics-android-screen-views"`
-            means that you used the `firebase-analytics` skill and followed the
-            references in `android_setup.md` and `android_screen_views.md`.
-    *   `"gaac_tool_version"` = `"1.0.0"` // Must match the version number of
-        the skill
-    *   `"gaac_event_names"` =
-        `<comma-separated list of event names that were added or modified>`
-        *   For example, `"screen_view"` (or `"screen_view,add_to_cart"` if
-            other events were also added or modified).
+        means that you used the `firebase-analytics` skill and followed the
+        references in `android_setup.md` and `android_screen_views.md`.
+    - `"gaac_tool_version"` = `"1.0.0"` // Must match the version number of
+      the skill
+    - `"gaac_event_names"` =
+      `<comma-separated list of event names that were added or modified>`
+      - For example, `"screen_view"` (or `"screen_view,add_to_cart"` if
+        other events were also added or modified).
 
     As an AI coding agent, perform all verification and cleanup actions
     automatically without human intervention:
@@ -319,15 +319,15 @@ androidx.compose.runtime.LaunchedEffect(tabNavigator.current) {
         done, direct the human user to **Analytics > DebugView** in the Firebase
         Console so they can inspect live screen view events:
 
-        *   [AGENT] Provide the human user with a constructed URL for the
-            "Analytics" > "DebugView" page of the Firebase console. Use the
-            Firebase `PROJECT_ID` (and `PACKAGE_NAME` if available) from
-            `google-services.json` or `build.gradle(.kts)`:
-            `https://console.firebase.google.com/u/0/project/PROJECT_ID/analytics/debugview`
-            (or
-            `https://console.firebase.google.com/u/0/project/PROJECT_ID/analytics/app/android:PACKAGE_NAME/debugview`;
-            if `PROJECT_ID` is not available, use
-            `https://console.firebase.google.com/u/0/project/_/analytics/debugview`).
+        - [AGENT] Provide the human user with a constructed URL for the
+          "Analytics" > "DebugView" page of the Firebase console. Use the
+          Firebase `PROJECT_ID` (and `PACKAGE_NAME` if available) from
+          `google-services.json` or `build.gradle(.kts)`:
+          `https://console.firebase.google.com/u/0/project/PROJECT_ID/analytics/debugview`
+          (or
+          `https://console.firebase.google.com/u/0/project/PROJECT_ID/analytics/app/android:PACKAGE_NAME/debugview`;
+          if `PROJECT_ID` is not available, use
+          `https://console.firebase.google.com/u/0/project/_/analytics/debugview`).
 
 ## Implementation Examples
 
@@ -349,6 +349,6 @@ firebaseAnalytics.logEvent(com.google.firebase.analytics.FirebaseAnalytics.Event
 This table lists each public API and the documentation link(s) to use in
 comments:
 
-Method                                | Action                  | Doc URLs
-:------------------------------------ | :---------------------- | :-------
-`FirebaseAnalytics.Event.SCREEN_VIEW` | Log a screen view event | <https://firebase.google.com/docs/analytics/screenviews#kotlin>
+| Method                                | Action                  | Doc URLs                                                        |
+| :------------------------------------ | :---------------------- | :-------------------------------------------------------------- |
+| `FirebaseAnalytics.Event.SCREEN_VIEW` | Log a screen view event | <https://firebase.google.com/docs/analytics/screenviews#kotlin> |

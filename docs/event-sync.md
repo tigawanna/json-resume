@@ -40,4 +40,6 @@ Server event-log squash and device compaction proposals exist. The launch target
 is a weekly Cloud Run Job; scheduling is not provisioned yet. Client/library
 compaction remains deferred: `compactOnClient` is still a stub, and unsent-outbox
 coalescing, multi-device convergence tests, and library prune UX are not
-implemented. See `docs/nestjs/event-log-compaction.md` for the server safety model.
+implemented. See `docs/nestjs/event-log-compaction.md` for the server safety
+model and `docs/nestjs/event-log-compaction-payload-discovery.md` for a
+log-only candidate finder that is not what the job runs today.

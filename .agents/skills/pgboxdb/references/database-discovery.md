@@ -31,13 +31,13 @@ it names, still without echoing credentials.
 
 ## Decide, then say it in one line
 
-| Classification | Decision |
-|---|---|
-| `local` | Import schema-only into a template; keep the developer's server as is. |
-| `pgboxdb` | Reuse the existing PGBoxDB template. |
-| `none` | New project: empty `app` template, framework migrations inside branches. |
-| `remote` | Ask before copying anything from another machine; offer schema-only. |
-| `sensitive` | Ask. Say plainly that it looks like production. Never import data; schema-only only with explicit approval; prefer a staging/dev source if the user has one. |
+| Classification | Decision                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `local`        | Import schema-only into a template; keep the developer's server as is.                                                                                       |
+| `pgboxdb`      | Reuse the existing PGBoxDB template.                                                                                                                         |
+| `none`         | New project: empty `app` template, framework migrations inside branches.                                                                                     |
+| `remote`       | Ask before copying anything from another machine; offer schema-only.                                                                                         |
+| `sensitive`    | Ask. Say plainly that it looks like production. Never import data; schema-only only with explicit approval; prefer a staging/dev source if the user has one. |
 
 Ambiguous cases (several `.env` files with different hosts, a `DATABASE_URL`
 in the environment that differs from the files): list the candidates by host

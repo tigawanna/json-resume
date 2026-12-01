@@ -21,6 +21,7 @@
     "prepare": "vp config && git config core.hooksPath .githooks"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@shadcn/lint": "^0.2.0",
     "@tanstack/intent": "^0.5.5",
     "@typescript/native-preview": "catalog:",

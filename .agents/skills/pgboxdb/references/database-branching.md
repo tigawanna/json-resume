@@ -10,13 +10,13 @@ schemas. None of it reaches the template or any other branch.
 
 ## Agent branches versus hand-made branches
 
-| | `pgboxdb branch <src> <name>` | `pgboxdb agent …` branches |
-|---|---|---|
-| Name | yours | `agent-<host>-<session8>` |
-| TTL | 2h from creation (`--ttl`) | 2h **idle**: every prompt/command resets it |
-| End of session | nothing | retired: 10 minutes grace, then removed |
-| Identity | the name | `(project, host, session id)`; the name is derived |
-| Who connects | you | that one session |
+|                | `pgboxdb branch <src> <name>` | `pgboxdb agent …` branches                         |
+| -------------- | ----------------------------- | -------------------------------------------------- |
+| Name           | yours                         | `agent-<host>-<session8>`                          |
+| TTL            | 2h from creation (`--ttl`)    | 2h **idle**: every prompt/command resets it        |
+| End of session | nothing                       | retired: 10 minutes grace, then removed            |
+| Identity       | the name                      | `(project, host, session id)`; the name is derived |
+| Who connects   | you                           | that one session                                   |
 
 `pgboxdb ls` shows all databases; `pgboxdb agent ls` only agent branches with host,
 session, state (`active`, `retired`, `expired`) and expiry.

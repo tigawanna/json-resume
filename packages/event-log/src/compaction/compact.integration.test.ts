@@ -1,9 +1,14 @@
 import { syncEvent, syncSquashState } from "@repo/db/postgres/schema/sync-schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { EventLogDb } from "../database/types.js";
 import { createTestDatabase } from "../testing/database.js";
 import { fullRow, seedEvent, seedUser } from "../testing/seed.js";
+import {
+  seedVolumeUsers,
+  VOLUME_EVENTS_PER_USER,
+  VOLUME_KEYS_PER_USER,
+} from "../testing/volume.js";
 import { candidateUserIds } from "./candidates.js";
 import { compactEventLog } from "./compact.js";
 
@@ -34,14 +39,14 @@ describe("event-log compaction", () => {
       db,
       userId: "fresh-user",
       key: "row",
-      payload: fullRow({ id: "row", name: "Fresh" }),
+      payload: fullRow({ id: "row", name: "Fresh", userId: "fresh-user" }),
       serverTimestamp: recent(),
     });
     await seedEvent({
       db,
       userId: "expired-user",
       key: "row",
-      payload: fullRow({ id: "row", name: "Old" }),
+      payload: fullRow({ id: "row", name: "Old", userId: "expired-user" }),
       serverTimestamp: old(),
     });
     const ids = await candidateUserIds({ db, before: Date.now() - hour, limit: 10 });
@@ -55,7 +60,7 @@ describe("event-log compaction", () => {
       db,
       userId,
       key: "kept",
-      payload: fullRow({ id: "kept", name: "Base" }),
+      payload: fullRow({ id: "kept", name: "Base", userId }),
       serverTimestamp: old(),
     });
     await db.insert(syncSquashState).values({
@@ -94,7 +99,7 @@ describe("event-log compaction", () => {
       db,
       userId,
       key: "a",
-      payload: fullRow({ id: "a", name: "One" }),
+      payload: fullRow({ id: "a", name: "One", userId }),
       serverTimestamp: old(),
       projectedAt: old(),
     });
@@ -102,7 +107,7 @@ describe("event-log compaction", () => {
       db,
       userId,
       key: "b",
-      payload: fullRow({ id: "b", name: "Pending" }),
+      payload: fullRow({ id: "b", name: "Pending", userId }),
       serverTimestamp: old(),
       projectedAt: null,
     });
@@ -110,7 +115,7 @@ describe("event-log compaction", () => {
       db,
       userId,
       key: "c",
-      payload: fullRow({ id: "c", name: "Later" }),
+      payload: fullRow({ id: "c", name: "Later", userId }),
       serverTimestamp: old(),
       projectedAt: old(),
     });
@@ -126,5 +131,29 @@ describe("event-log compaction", () => {
       .where(eq(syncSquashState.userId, userId));
     expect(state?.squashedThroughSeq).toBe(first.globalSeq);
     expect(state?.squashedThroughSeq).toBeLessThan(pending.globalSeq);
+  });
+
+  it("collapses 100 users of full-row résumé histories to one snapshot per entity", async () => {
+    const userIds = await seedVolumeUsers({ db, users: 100 });
+    const result = await compactEventLog({
+      db,
+      retentionMs: hour,
+      maxUsers: 500,
+      timeBudgetMs: 120_000,
+    });
+    expect(result.removed).toBe(userIds.length * (VOLUME_EVENTS_PER_USER - VOLUME_KEYS_PER_USER));
+    const remaining = await db
+      .select({ userId: syncEvent.userId, key: syncEvent.key })
+      .from(syncEvent)
+      .where(inArray(syncEvent.userId, userIds));
+    const counts = new Map<string, number>();
+    for (const row of remaining) {
+      const entityId = `${row.userId}:${row.key}`;
+      counts.set(entityId, (counts.get(entityId) ?? 0) + 1);
+    }
+    expect(counts.size).toBe(userIds.length * VOLUME_KEYS_PER_USER);
+    for (const [entityId, count] of counts) {
+      expect(count, entityId).toBe(1);
+    }
   });
 });

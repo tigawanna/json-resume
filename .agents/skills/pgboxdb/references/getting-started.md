@@ -46,7 +46,7 @@ pgboxdb agent exec -- bin/rails db:prepare     # or the framework's schema setup
 
 The template stays empty; every session branches it and builds the schema
 with the framework's own migrations. When the schema is stable and the user
-wants faster branches, migrate the *template* once, deliberately:
+wants faster branches, migrate the _template_ once, deliberately:
 `DATABASE_URL="$(pgboxdb url app)" bin/rails db:migrate` while nothing else is
 connected to `app`, then say that you did.
 
