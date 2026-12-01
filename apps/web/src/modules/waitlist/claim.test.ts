@@ -1,6 +1,6 @@
 import { AuthSnapshot, defaultAuthClaims, signedOutSnapshot } from "@/services/auth/types";
 import { describe, expect, it } from "vite-plus/test";
-import { shouldClaimWaitlist } from "./claim";
+import { shouldOfferWaitlistClaim } from "./claim";
 
 function snapshot({
   waitlist = false,
@@ -25,30 +25,36 @@ function snapshot({
   };
 }
 
-describe("automatic waitlist claim", () => {
-  it("claims once for a signed-in account without waitlist or premium claims", () => {
-    expect(shouldClaimWaitlist({ snapshot: snapshot(), userId: "user-1" })).toBe(true);
+describe("explicit waitlist claim offer", () => {
+  it("offers claim for a verified account without waitlist or premium claims", () => {
+    expect(shouldOfferWaitlistClaim({ snapshot: snapshot(), userId: "user-1" })).toBe(true);
+  });
+
+  it("hides claim when email is not verified", () => {
+    const unverified = snapshot();
+    if (unverified.user) unverified.user.emailVerified = false;
+    expect(shouldOfferWaitlistClaim({ snapshot: unverified, userId: "user-1" })).toBe(false);
   });
 
   it("skips accounts already projected as waitlisted or premium", () => {
-    expect(shouldClaimWaitlist({ snapshot: snapshot({ waitlist: true }), userId: "user-1" })).toBe(
-      false,
-    );
-    expect(shouldClaimWaitlist({ snapshot: snapshot({ premium: true }), userId: "user-1" })).toBe(
-      false,
-    );
+    expect(
+      shouldOfferWaitlistClaim({ snapshot: snapshot({ waitlist: true }), userId: "user-1" }),
+    ).toBe(false);
+    expect(
+      shouldOfferWaitlistClaim({ snapshot: snapshot({ premium: true }), userId: "user-1" }),
+    ).toBe(false);
   });
 
   it("skips loading, anonymous, and missing-user states", () => {
-    expect(shouldClaimWaitlist({ snapshot: snapshot(), userId: null })).toBe(false);
+    expect(shouldOfferWaitlistClaim({ snapshot: snapshot(), userId: null })).toBe(false);
     expect(
-      shouldClaimWaitlist({
+      shouldOfferWaitlistClaim({
         snapshot: { ...signedOutSnapshot({ provider: "firebase" }), status: "loading" },
         userId: "user-1",
       }),
     ).toBe(false);
     expect(
-      shouldClaimWaitlist({
+      shouldOfferWaitlistClaim({
         snapshot: signedOutSnapshot({ provider: "firebase" }),
         userId: "user-1",
       }),

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { QueryClient } from "@tanstack/react-query";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({ creditsAvailable: true }));
 
@@ -7,8 +7,11 @@ vi.mock("@/services/auth", () => ({
   authService: {
     getSnapshot: () => ({
       status: "authenticated",
-      user: { id: "user-1" },
-      claims: { creditsAvailable: mocks.creditsAvailable },
+      user: { id: "user-1", emailVerified: true },
+      claims: {
+        creditsAvailable: mocks.creditsAvailable,
+        entitlements: mocks.creditsAvailable ? ["premium"] : [],
+      },
     }),
   },
 }));

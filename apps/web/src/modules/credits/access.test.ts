@@ -1,6 +1,6 @@
 import { AuthSnapshot, defaultAuthClaims, signedOutSnapshot } from "@/services/auth/types";
 import { describe, expect, it } from "vite-plus/test";
-import { classifyCreditsAccess, hasPremium } from "./access";
+import { canReadCredits, classifyCreditsAccess, hasPremium } from "./access";
 
 const user = {
   id: "firebase-user-1",
@@ -57,5 +57,20 @@ describe("credits access", () => {
 
     expect(hasPremium({ snapshot })).toBe(false);
     expect(classifyCreditsAccess({ snapshot })).toBe("anonymous");
+  });
+
+  it("only pings Nest credits for a verified premium wallet", () => {
+    const premium = authenticatedSnapshot({ premium: true });
+    premium.claims.creditsAvailable = true;
+    expect(canReadCredits({ snapshot: premium })).toBe(true);
+
+    const unverified = authenticatedSnapshot({ premium: true });
+    unverified.claims.creditsAvailable = true;
+    if (unverified.user) unverified.user.emailVerified = false;
+    expect(canReadCredits({ snapshot: unverified })).toBe(false);
+
+    const free = authenticatedSnapshot();
+    free.claims.creditsAvailable = true;
+    expect(canReadCredits({ snapshot: free })).toBe(false);
   });
 });

@@ -130,8 +130,8 @@ duplicates and honeypot submissions, to avoid enumeration.
 
 - Trim/lowercase email; require consent and a valid source.
 - Direct Firebase identity may link a matching, non-banned user during join.
-  Gateway public joins stay anonymous; the web immediately follows with
-  `POST /api/waitlist/claim` for signed-in users.
+  Gateway public joins stay anonymous. The web never auto-claims after login;
+  `POST /api/waitlist/claim` is an explicit verified-email action from profile.
 - `POST /api/waitlist/claim` requires an authenticated principal and never
   overwrites an existing `userId`.
 - A verified signed-in join/claim grants promotional premium (`waitlist`, `pro`)
@@ -144,8 +144,12 @@ duplicates and honeypot submissions, to avoid enumeration.
 ## Credits
 
 `GET /api/credits`, `/api/credits/checks`, and `/api/credits/ledger` require an
-authenticated, unbanned user with an active SQL premium entitlement. Free users
-receive 403 `PREMIUM_REQUIRED` before wallet allocation. Eligible reads lazily
+authenticated, unbanned user with a verified email and an active SQL premium
+entitlement. Unverified sessions receive 403 `EMAIL_UNVERIFIED`. Free users
+receive 403 `PREMIUM_REQUIRED` before wallet allocation. The dashboard only
+issues these requests when Firebase custom claims include `premium` and
+`creditsAvailable`. API Gateway still only validates the Firebase JWT (issuer,
+audience, signature); it does not inspect `email_verified` or custom claims. Eligible reads lazily
 allocate the current `YYYY-MM` period: create the wallet, expire unused monthly
 credits, then grant `CREDIT_POLICY.monthlyCredits`. Bonus balance is unchanged.
 Ledger idempotency keys remain `monthly-grant:<userId>:<period>` and
