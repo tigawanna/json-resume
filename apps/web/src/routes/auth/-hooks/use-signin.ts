@@ -1,13 +1,11 @@
-import { viewerqueryOptions } from "@/data-access-layer/auth/viewer";
 import { authService, type AuthResult } from "@/services/auth";
 import { sanitizeReturnTo } from "@/services/auth/return-to";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Route } from "../index";
 
 export function useSignin() {
-  const qc = useQueryClient();
   const router = useRouter();
   const { returnTo, callbackURL } = Route.useSearch();
   const navigate = useNavigate({ from: "/auth/" });
@@ -22,7 +20,6 @@ export function useSignin() {
       description: `Welcome back ${result.user?.name ?? "there"}`,
     });
     await router.invalidate();
-    await qc.fetchQuery(viewerqueryOptions);
     void navigate({ to: destination, search: { returnTo: destination } });
   };
 

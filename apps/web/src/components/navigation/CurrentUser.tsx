@@ -20,7 +20,7 @@ export function CurrentUser(_props: CurrentUserProps) {
   const location = useLocation();
   const { viewer, logoutMutation } = useViewer();
 
-  if (!viewer) {
+  if (!viewer.user) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -34,8 +34,7 @@ export function CurrentUser(_props: CurrentUserProps) {
               <Link
                 className="flex items-center gap-2"
                 search={{ returnTo: location.pathname }}
-                to="/auth"
-              >
+                to="/auth">
                 <User className="mr-2 size-4" />
                 <span>Login</span>
                 <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
@@ -51,8 +50,8 @@ export function CurrentUser(_props: CurrentUserProps) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Avatar>
-          <AvatarImage src={avatarUrl} alt={viewer.user?.name} />
-          <AvatarFallback>{viewer.user?.name.slice(0, 2)}</AvatarFallback>
+          <AvatarImage src={avatarUrl} alt={viewer.user?.name ?? undefined} />
+          <AvatarFallback>{viewer.user?.name?.slice(0, 2)}</AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-72 border-none p-3">
@@ -60,8 +59,8 @@ export function CurrentUser(_props: CurrentUserProps) {
         <DropdownMenuSeparator />
         <div className="flex h-full w-full gap-3">
           <Avatar>
-            <AvatarImage src={avatarUrl} alt={viewer.user?.name} />
-            <AvatarFallback>{viewer.user?.name.slice(0, 2)}</AvatarFallback>
+            <AvatarImage src={avatarUrl} alt={viewer.user?.name ?? undefined} />
+            <AvatarFallback>{viewer.user?.name?.slice(0, 2)}</AvatarFallback>
           </Avatar>
           <div className="flex h-full w-full flex-col p-1">
             <div className="i flex h-full w-full items-center gap-1">

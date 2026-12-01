@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vite-plus/test";
 import type { AnalyticsGateway } from "@/lib/firebase/analytics";
 import { type AuthSnapshot, signedOutSnapshot } from "@/services/auth/types";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { registerAnalytics } from "./register";
 
 function createFakes() {
@@ -73,6 +73,7 @@ describe("analytics registration", () => {
         name: "Person",
         image: null,
         emailVerified: true,
+        role: null,
       },
     };
 

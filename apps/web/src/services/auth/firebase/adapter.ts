@@ -1,5 +1,5 @@
 import type { FirebaseAuthEvent, FirebaseAuthGateway } from "@/lib/firebase/auth";
-import { readAuthViewer } from "../read-viewer";
+import { waitForAuthUser } from "../read-viewer";
 import {
   type AuthService,
   type AuthSnapshot,
@@ -175,10 +175,7 @@ export function createFirebaseAdapter({ gateway }: { gateway: FirebaseAuthGatewa
       }
     },
     readViewer() {
-      return readAuthViewer({
-        getIdToken: () => auth.getIdToken(),
-        observe: (input) => auth.observe(input),
-      });
+      return waitForAuthUser({ observe: (input) => auth.observe(input) });
     },
   };
   return auth;

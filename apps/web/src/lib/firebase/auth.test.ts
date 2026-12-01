@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     displayName: "Person",
     photoURL: null,
     emailVerified: true,
+    metadata: { creationTime: "Wed, 01 Jan 2026 00:00:00 GMT" },
   },
 }));
 

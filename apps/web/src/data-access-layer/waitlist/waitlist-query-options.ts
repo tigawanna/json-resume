@@ -44,7 +44,7 @@ export const joinWaitlistMutationOptions = mutationOptions<
       },
     }),
   meta: {
-    invalidates: [["viewer"], ["waitlist"], ["wallet", "viewer"], ["credits", "viewer"]],
+    invalidates: [["waitlist"], ["wallet", "viewer"], ["credits", "viewer"]],
   },
 });
 
@@ -56,7 +56,7 @@ export const claimWaitlistMutationOptions = mutationOptions<ClaimResponseDto, un
   mutationKey: ["waitlist", "claim"],
   mutationFn: () => waitlistControllerClaim(),
   meta: {
-    invalidates: [["viewer"], ["waitlist"], ["wallet", "viewer"], ["credits", "viewer"]],
+    invalidates: [["waitlist"], ["wallet", "viewer"], ["credits", "viewer"]],
   },
 });
 

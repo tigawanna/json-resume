@@ -37,6 +37,8 @@ export function firebaseSessionSnapshot({
       name: session.user.displayName,
       image: session.user.photoURL,
       emailVerified: session.user.emailVerified,
+      createdAt: session.user.createdAt,
+      role: readAppRole({ value: session.claims.appRole }),
     },
     claims: {
       entitlements: readEntitlements({ value: session.claims.entitlements }),

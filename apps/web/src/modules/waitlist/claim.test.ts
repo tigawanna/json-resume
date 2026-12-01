@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
 import { AuthSnapshot, defaultAuthClaims, signedOutSnapshot } from "@/services/auth/types";
+import { describe, expect, it } from "vite-plus/test";
 import { shouldClaimWaitlist } from "./claim";
 
 function snapshot({
@@ -15,6 +15,7 @@ function snapshot({
       name: null,
       image: null,
       emailVerified: true,
+      role: null,
     },
     claims: {
       ...defaultAuthClaims,
