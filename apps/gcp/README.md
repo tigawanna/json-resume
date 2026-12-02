@@ -257,17 +257,22 @@ budget notification:
 2. Reads Nest state and sets `scaling.manualInstanceCount=0` only when needed,
    then polls and verifies the Cloud Run operation.
 3. Reads Scheduler state, calls `:pause` only when needed, and verifies `PAUSED`.
-4. Returns success only after both targets are disabled; failures return 503 so
-   Pub/Sub redelivers. Lower or duplicate messages never re-enable anything.
+4. Disables the project consumer API `apigateway.googleapis.com` (no re-enable).
+   Public Gateway traffic stops; you decide whether it comes back.
+5. Returns success only after Nest, Scheduler, and Gateway are down; failures
+   return 503 so Pub/Sub redelivers. Lower or duplicate messages never re-enable
+   anything.
 
-It does not stop the external frontend, Postgres, storage, Gateway, logging, or
-the guard itself. Those costs remain, and external frontend costs are outside
-this project-scoped budget. Monitor notification delivery separately; no alert
-does not mean spending is safe.
+It does not stop the external frontend, Postgres, storage, logging, or the
+guard itself. Those costs remain, and external frontend costs are outside this
+project-scoped budget. Monitor notification delivery separately; no alert does
+not mean spending is safe.
 
-To recover, resolve the spend issue, set `gcp:schedulerPaused=false`, and run
-`pulumi up` to restore desired service/scheduler state. Verify Nest automatic
-scaling and Scheduler state afterward. The guard has no resume/enable permission.
+To recover, resolve the spend issue, then **explicitly** re-enable
+`apigateway.googleapis.com` (Console or `gcloud services enable`) and run
+`pulumi up` (set `gcp:schedulerPaused=false` if you want the weekly job back).
+The guard has no enable/resume permission. A later `pulumi up` will also try to
+turn the Gateway API back on because that is still desired state.
 
 ## Local validation
 
@@ -305,8 +310,9 @@ These are real limits of this stack, not missing comments:
   (public IP or your own Private Service Connect). This package does not create
   the database.
 - **Spend guard is a delayed circuit breaker**, not a cap. Billing data is late
-  and at-least-once. It cannot stop Hosting, Postgres, Gateway, logging, or
-  itself. Recovery is a later `pulumi up`, not an auto-resume.
+  and at-least-once. It scales Nest to zero, pauses the weekly job, and disables
+  `apigateway.googleapis.com`. It cannot stop Hosting, Postgres, logging, or
+  itself. The guard cannot re-enable Gateway.
 - **Compactor has no failure alerting in Pulumi.** Job retries are 0; Scheduler
   success means “`:run` accepted,” not “squash finished.” `COMPACTION_MAX_USERS`
   is hardcoded at 100 in the job env.

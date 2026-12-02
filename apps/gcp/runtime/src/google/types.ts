@@ -10,6 +10,8 @@ export type CloudRunOperation = {
 
 export type SchedulerJob = { state?: string };
 
+export type ConsumerService = { state?: string };
+
 export function readCloudRunService({ data }: { data: unknown }): CloudRunService {
   const root = requireRecord({ data, label: "Cloud Run service" });
   if (root.scaling === undefined) return {};
@@ -37,6 +39,11 @@ export function readCloudRunOperation({ data }: { data: unknown }): CloudRunOper
 
 export function readSchedulerJob({ data }: { data: unknown }): SchedulerJob {
   const root = requireRecord({ data, label: "Cloud Scheduler job" });
+  return { state: optionalString({ value: root.state }) };
+}
+
+export function readConsumerService({ data }: { data: unknown }): ConsumerService {
+  const root = requireRecord({ data, label: "Service Usage service" });
   return { state: optionalString({ value: root.state }) };
 }
 
