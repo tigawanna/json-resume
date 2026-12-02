@@ -7,8 +7,8 @@
     "check-types": "tsc --noEmit",
     "test": "vitest run",
     "gcp:pulumi": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi",
-    "preview": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi preview",
-    "up": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi up",
+    "preview": "pnpm --dir ../nest openapi:export && PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi preview",
+    "up": "pnpm --dir ../nest openapi:export && PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi up",
     "destroy": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi destroy",
     "emulator:deploy:nest": "node scripts/deploy-emulator-nest.mjs"
   },

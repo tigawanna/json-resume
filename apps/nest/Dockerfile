@@ -21,7 +21,7 @@ COPY . .
 RUN pnpm --filter @repo/db build \
   && pnpm --filter @repo/isomorphic build \
   && pnpm --filter @repo/event-log build \
-  && pnpm --filter nest build
+  && SKIP_OPENAPI_EXPORT=1 pnpm --filter nest build
 
 FROM node:26-trixie-slim AS runtime
 ENV NODE_ENV=production

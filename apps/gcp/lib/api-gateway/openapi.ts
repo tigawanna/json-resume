@@ -1,6 +1,11 @@
 import { parse, stringify } from "yaml";
 import type { GcpConfig } from "../config/index.js";
-import { HTTP_METHODS, PUBLIC_OPERATIONS, REQUIRED_PUBLIC_OPERATIONS } from "./policy.js";
+import {
+  HTTP_METHODS,
+  NEST_AI_OPERATIONS,
+  PUBLIC_OPERATIONS,
+  REQUIRED_PUBLIC_OPERATIONS,
+} from "./policy.js";
 
 /** Nest OpenAPI → Gateway spec: Firebase security, `/api` prefix, Nest backend. */
 export function transformOpenApi({
@@ -35,7 +40,7 @@ export function transformOpenApi({
     },
   };
 
-  for (const { route, method } of REQUIRED_PUBLIC_OPERATIONS) {
+  for (const { route, method } of [...REQUIRED_PUBLIC_OPERATIONS, ...NEST_AI_OPERATIONS]) {
     const pathItem = requireRecord({ value: paths[route] ?? {}, label: route });
     if (pathItem[method] === undefined)
       pathItem[method] = { responses: { "200": { description: "OK" } } };

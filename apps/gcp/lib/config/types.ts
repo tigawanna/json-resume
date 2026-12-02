@@ -12,14 +12,17 @@ export type GcpConfig = {
   firebaseProjectId: string;
   firebaseAuthEmulatorHost?: string;
   authProvider: AuthProvider;
+  /** Nest OpenAPI JSON from `pnpm --filter nest openapi:export` (`apps/gcp/nest.openapi.json`). */
   apiSpecPath: string;
   nestOpenApiPathPrefix?: string;
   postgresSecretName: string;
+  /** Secret Manager version for Nest secrets. Default `latest`. */
+  secretVersion: string;
   gatewayBackendAudience: string;
-  githubClientIdSecretName?: string;
-  githubClientSecretSecretName?: string;
   observeAppKeySecretName?: string;
   observeAppSecretSecretName?: string;
+  /** After a spend trip, set false so a later `pulumi up` does not re-enable Gateway. */
+  apiGatewayEnabled: boolean;
   serverUrl: string;
   frontendUrl: string;
   schedulerPaused: boolean;
@@ -36,4 +39,8 @@ export type GcpConfig = {
   nestTimeoutSeconds: number;
   postgresPoolMax: number;
   compactionTimeoutSeconds: number;
+  compactionMaxUsers: number;
+  compactionMaxEventsPerUser: number;
+  compactionTimeBudgetMs: number;
+  compactionAlertEmail?: string;
 };

@@ -39,8 +39,8 @@ export function createMonthlyProjectBudget({
       allUpdatesRule: {
         pubsubTopic: topicName,
         schemaVersion: "1.0",
-        disableDefaultIamRecipients: false,
-        enableProjectLevelRecipients: true,
+        disableDefaultIamRecipients: true,
+        enableProjectLevelRecipients: false,
       },
       thresholdRules: [
         {

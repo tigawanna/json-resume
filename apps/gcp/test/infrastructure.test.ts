@@ -43,8 +43,8 @@ describe("GCP Pulumi program", () => {
       containers: [
         {
           ports: { containerPort: 8080 },
-          startupProbe: { httpGet: { path: "/health" } },
-          livenessProbe: { httpGet: { path: "/health" } },
+          startupProbe: { httpGet: { path: "/ready" } },
+          livenessProbe: { httpGet: { path: "/ready" } },
         },
       ],
     });
@@ -96,6 +96,7 @@ describe("GCP Pulumi program", () => {
             envs: expect.arrayContaining([
               { name: "POSTGRES_POOL_MAX", value: "1" },
               { name: "COMPACTION_DRY_RUN", value: "true" },
+              { name: "COMPACTION_MAX_USERS", value: "100" },
             ]),
           }),
         ],
@@ -124,6 +125,8 @@ describe("GCP Pulumi program", () => {
     expect(await resolveOutput({ output: current.monthlyBudget.allUpdatesRule })).toMatchObject({
       pubsubTopic: "projects/test-project/topics/cravfted-budget-alerts",
       schemaVersion: "1.0",
+      disableDefaultIamRecipients: true,
+      enableProjectLevelRecipients: false,
     });
     expect(await resolveOutput({ output: current.monthlyBudget.thresholdRules })).toEqual([
       { thresholdPercent: 100, spendBasis: "CURRENT_SPEND" },

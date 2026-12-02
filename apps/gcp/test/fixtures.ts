@@ -14,6 +14,8 @@ export const gcpConfig: GcpConfig = {
   apiSpecPath: "/tmp/gateway.openapi.yaml",
   nestOpenApiPathPrefix: "/api",
   postgresSecretName: gcpNames.postgresSecret,
+  secretVersion: "latest",
+  apiGatewayEnabled: true,
   gatewayBackendAudience: gcpNames.nestApiAudience,
   serverUrl: "https://api.example.com",
   frontendUrl: "https://example.com",
@@ -31,6 +33,9 @@ export const gcpConfig: GcpConfig = {
   nestTimeoutSeconds: 300,
   postgresPoolMax: 2,
   compactionTimeoutSeconds: 300,
+  compactionMaxUsers: 100,
+  compactionMaxEventsPerUser: 5000,
+  compactionTimeBudgetMs: 120_000,
 };
 
 export const pulumiConfig = {
@@ -41,6 +46,7 @@ export const pulumiConfig = {
   "gcp:spendGuardImage": gcpConfig.spendGuardImage,
   "gcp:firebaseProjectId": gcpConfig.firebaseProjectId,
   "gcp:authProvider": gcpConfig.authProvider,
+  "gcp:apiSpecPath": "./gateway.openapi.example.yaml",
   "gcp:serverUrl": gcpConfig.serverUrl,
   "gcp:frontendUrl": gcpConfig.frontendUrl,
   "gcp:schedulerPaused": "true",

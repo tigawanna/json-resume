@@ -14,15 +14,16 @@ config:
   gcp:spendGuardImage: europe-west3-docker.pkg.dev/your-gcp-project/cravfted/spend-guard@sha256:REPLACE_WITH_DIGEST
   gcp:firebaseProjectId: your-firebase-project
   gcp:authProvider: firebase
-  # Snapshot of Nest /api/docs-json used to build API Gateway.
-  gcp:apiSpecPath: ./gateway.openapi.yaml
+  # Nest OpenAPI JSON from `pnpm --filter nest openapi:export` (postbuild of nest build).
+  gcp:apiSpecPath: ./nest.openapi.json
   gcp:nestOpenApiPathPrefix: /api
   gcp:postgresSecretName: cravfted-postgres-url
+  # Pin a Secret Manager version instead of latest if you rotate secrets.
+  gcp:secretVersion: latest
   # Cloud Run custom audience Nest verifies on the Gateway Google identity token.
   gcp:gatewayBackendAudience: https://cravfted-nest
-  # Optional Nest env pair: set both names or leave both empty.
-  gcp:githubClientIdSecretName: ""
-  gcp:githubClientSecretSecretName: ""
+  # After spend-guard disables Gateway, set false before the next pulumi up.
+  gcp:apiGatewayEnabled: "true"
   gcp:observeAppKeySecretName: ""
   gcp:observeAppSecretSecretName: ""
   # serverUrl = public API (Gateway). frontendUrl = Hosting origin for CORS.
@@ -39,6 +40,11 @@ config:
   gcp:schedulerSchedule: "0 3 * * 0"
   gcp:compactionDryRun: "true"
   gcp:compactionTimeoutSeconds: "300"
+  gcp:compactionMaxUsers: "100"
+  gcp:compactionMaxEventsPerUser: "5000"
+  gcp:compactionTimeBudgetMs: "120000"
+  # Optional email when a compaction Cloud Run Job execution fails.
+  # gcp:compactionAlertEmail: ops@example.com
   gcp:budgetBillingAccount: REPLACE_WITH_BILLING_ACCOUNT_ID
   gcp:budgetAmount: "50"
   gcp:budgetCurrency: USD

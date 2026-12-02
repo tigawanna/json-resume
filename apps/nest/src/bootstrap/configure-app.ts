@@ -1,45 +1,31 @@
-import { ConfigService } from "@nestjs/config";
-import { Reflector } from "@nestjs/core";
-import type { NestNodeApplication } from "@nestjs/platform-node";
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import { apiReference } from "@scalar/nestjs-api-reference";
-import { cleanupOpenApiDoc, ZodSerializerInterceptor, ZodValidationPipe } from "nestjs-zod";
-import type { AppEnv } from "../config/env.schema.js";
-import { API_GLOBAL_PREFIX, joinOriginPath } from "./api-prefix.js";
+import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
+import type { NestNodeApplication } from '@nestjs/platform-node';
+import { SwaggerModule } from '@nestjs/swagger';
+import { apiReference } from '@scalar/nestjs-api-reference';
+import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
+import type { AppEnv } from '../config/env.schema.js';
+import { API_GLOBAL_PREFIX } from './api-prefix.js';
+import { createOpenApiDocument } from './openapi-document.js';
 
 export async function configureApp({ app }: { app: NestNodeApplication }) {
   const env = app.get(ConfigService<AppEnv, true>);
-  app.setGlobalPrefix(API_GLOBAL_PREFIX, { exclude: ["health", "ready"] });
+  app.setGlobalPrefix(API_GLOBAL_PREFIX, { exclude: ['health', 'ready'] });
   app.enableCors({
-    origin: env.get("TRUSTED_ORIGINS", { infer: true }),
+    origin: env.get('TRUSTED_ORIGINS', { infer: true }),
     credentials: true,
   });
-  app.useBodyParser("json", { limit: "1mb", type: shouldParseBody });
-  app.useBodyParser("urlencoded", { limit: "1mb", extended: true, type: shouldParseBody });
+  app.useBodyParser('json', { limit: '1mb', type: shouldParseBody });
+  app.useBodyParser('urlencoded', {
+    limit: '1mb',
+    extended: true,
+    type: shouldParseBody,
+  });
   app.useGlobalPipes(new ZodValidationPipe());
   app.useGlobalInterceptors(new ZodSerializerInterceptor(app.get(Reflector)));
 
-  const config = new DocumentBuilder()
-    .setTitle("Agentic JSON Resume")
-    .setDescription("Firebase-authenticated product API")
-    .setVersion("0.0.1")
-    .addServer(
-      joinOriginPath({
-        origin: env.get("SERVER_URL", { infer: true }),
-        path: API_GLOBAL_PREFIX,
-      }),
-    )
-    .addBearerAuth()
-    .addTag("meta")
-    .addTag("auth")
-    .addTag("waitlist")
-    .addTag("credits")
-    .addTag("sync")
-    .build();
-
-  const document = () =>
-    cleanupOpenApiDoc(SwaggerModule.createDocument(app, config, { ignoreGlobalPrefix: true }));
-  SwaggerModule.setup("docs", app, document, {
+  const document = () => createOpenApiDocument({ app });
+  SwaggerModule.setup('docs', app, document, {
     ui: false,
     useGlobalPrefix: true,
   });
@@ -52,5 +38,5 @@ export async function configureApp({ app }: { app: NestNodeApplication }) {
 }
 
 function shouldParseBody(request: { url?: string }) {
-  return !request.url?.startsWith("/api/ai/");
+  return !request.url?.startsWith('/api/ai/');
 }
