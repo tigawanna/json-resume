@@ -38,9 +38,6 @@ export function grantSecretAccess({
 export function nestApiSecretNames({ config }: { config: GcpConfig }) {
   return [
     config.postgresSecretName,
-    ...(config.githubClientIdSecretName && config.githubClientSecretSecretName
-      ? [config.githubClientIdSecretName, config.githubClientSecretSecretName]
-      : []),
     ...(config.observeAppKeySecretName && config.observeAppSecretSecretName
       ? [config.observeAppKeySecretName, config.observeAppSecretSecretName]
       : []),

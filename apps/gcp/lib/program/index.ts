@@ -9,6 +9,7 @@ import { createNestApiService } from "../cloud-run/nest-api.js";
 import { loadConfig } from "../config/index.js";
 import { createRuntimeIdentities } from "../iam/accounts.js";
 import { grantSpendGuardAccess } from "../iam/spend-guard.js";
+import { createCompactorFailedAlert } from "../monitoring/compactor-failed.js";
 import { createProvider } from "../platform/provider.js";
 import { enableGoogleApis } from "../platform/services.js";
 import { createWeeklyCompactorSchedule } from "../scheduler/weekly-compactor.js";
@@ -126,6 +127,12 @@ export async function createProgram() {
     provider,
     parent: platform,
     dependsOn: [...apis, spendGuardAccess],
+  });
+  createCompactorFailedAlert({
+    config,
+    provider,
+    parent: platform,
+    dependsOn: apis,
   });
   const spendGuardSubscription = createSpendGuardSubscription({
     config,

@@ -53,13 +53,13 @@ export function createNestApiService({
             ],
             resources: { limits: { cpu: config.nestCpu, memory: config.nestMemory } },
             startupProbe: {
-              httpGet: { path: "/health", port: 8080 },
+              httpGet: { path: "/ready", port: 8080 },
               periodSeconds: 5,
               timeoutSeconds: 2,
               failureThreshold: 24,
             },
             livenessProbe: {
-              httpGet: { path: "/health", port: 8080 },
+              httpGet: { path: "/ready", port: 8080 },
               periodSeconds: 10,
               timeoutSeconds: 2,
               failureThreshold: 3,

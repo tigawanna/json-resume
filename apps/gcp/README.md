@@ -155,20 +155,22 @@ IAM/Service Usage endpoints for some resources, and Floci rejects secret env
 references, so the Nest-only REST script is the reliable runtime smoke path.
 Use the real `dev` stack for a full-fidelity cloud plan.
 
-Export the running Nest document, then deploy with the `/api` server base path
-made explicit:
+`pnpm --filter nest build` (and `openapi:export`) boots Nest in `NODE_ENV=test`
+and writes `apps/gcp/nest.openapi.json` from the same Swagger document as
+`/api/docs-json`. Docker image builds set `SKIP_OPENAPI_EXPORT=1` so they do not
+need Postgres. `pnpm --filter @repo/gcp preview` / `up` run that export first.
 
 ```bash
-curl -fsS "$NEST_OPENAPI_URL/api/docs-json" > apps/gcp/gateway.openapi.yaml
-# gcp:apiSpecPath: ./gateway.openapi.yaml
+pnpm --filter nest openapi:export
+# gcp:apiSpecPath: ./nest.openapi.json
 # gcp:nestOpenApiPathPrefix: /api
 ```
 
 `lib/api-gateway/openapi.ts` prefixes Nest paths, adds health/docs/preflight
-operations, emits Firebase security, and routes every operation through the
-private IAM-authenticated Nest backend. Better Auth routes no longer exist.
-Hosted AI SSE routes are absent from the main Nest document and are not exposed by
-this Gateway.
+and the Nest AI SSE POSTs (those controllers are `@ApiExcludeController`, so
+they are injected here), emits Firebase security, and routes every operation
+through the private IAM-authenticated Nest backend. Do not open `run.app` to
+`allUsers` for chat. The browser keeps `VITE_NEST_API_URL` = Gateway hostname.
 
 Review `lib/api-gateway/policy.ts` whenever public endpoints change. Public policy
 is method-specific: `GET /api/public-resumes/{id}` is anonymous, while `PATCH` on
@@ -206,8 +208,59 @@ is approximate, can affect users behind NAT, and does not replace Nest limits.
 
 As of 2026-11-30, API Gateway lists the first 2 million calls per month per
 billing account as free, then $3 per million through 1 billion. Network egress
-is separate. Hosted AI SSE routes are not in this Gateway yet;
-streaming-enabled Gateways currently have custom-domain/load-balancer limits.
+is separate.
+
+Nest AI (`POST /api/ai/dashboard-assistant`,
+`POST /api/ai/event-sourced-resume-tailor`) is on the Gateway spec with Firebase.
+SSE needs the gateway created with `--enable-streaming` (preview, immutable).
+Pulumi cannot set that flag. After `pulumi up`, you recreate **only the
+Gateway** with gcloud (same API + API config). Nest and IAM stay as Pulumi left
+them. Streaming gateways cannot use a custom domain in this preview.
+
+```bash
+PROJECT=$(pulumi config get gcp:project --cwd apps/gcp --stack dev)
+REGION=$(pulumi config get gcp:gatewayRegion --cwd apps/gcp --stack dev)
+# europe-west1 unless you overrode it
+
+gcloud config set project "$PROJECT"
+
+# Confirm the Pulumi gateway exists and is not streaming yet
+gcloud api-gateway gateways describe cravfted-gateway --location="$REGION" \
+  --format='yaml(defaultHostname,apiConfig,effectiveStreamingMode)'
+
+CONFIG=$(gcloud api-gateway gateways describe cravfted-gateway --location="$REGION" \
+  --format='value(apiConfig)')
+# looks like: projects/PROJECT/locations/global/apis/cravfted-api/configs/cravfted-v1-XXXX
+
+# ~1 minute of API downtime
+gcloud api-gateway gateways delete cravfted-gateway --location="$REGION" --quiet
+
+gcloud api-gateway gateways create cravfted-gateway \
+  --location="$REGION" \
+  --api=cravfted-api \
+  --api-config="$CONFIG" \
+  --display-name="CraVfted Gateway" \
+  --enable-streaming
+
+gcloud api-gateway gateways describe cravfted-gateway --location="$REGION" \
+  --format='yaml(defaultHostname,effectiveStreamingMode)'
+# effectiveStreamingMode must be EFFECTIVE_STREAMING_MODE_ENABLED
+```
+
+Copy the **new** `defaultHostname` into `VITE_NEST_API_URL` (streaming hostnames
+look like `cravfted-gateway-PROJECTNUMBER.europe-west1.gateway.dev`, not the
+old hash form). Then:
+
+```bash
+pnpm gcp:pulumi refresh --stack dev --non-interactive --yes
+```
+
+Do not `pulumi destroy` the gateway resource first. Same `gatewayId` so Pulumi
+still owns it; it just will not know about streaming. If a later `pulumi up`
+**replaces** the Gateway, run the gcloud create again.
+
+Cloud Run timeout and Gateway `deadline` are both `gcp:nestTimeoutSeconds`
+(default 300).
 
 ## Images and first apply
 
@@ -271,8 +324,8 @@ not mean spending is safe.
 To recover, resolve the spend issue, then **explicitly** re-enable
 `apigateway.googleapis.com` (Console or `gcloud services enable`) and run
 `pulumi up` (set `gcp:schedulerPaused=false` if you want the weekly job back).
-The guard has no enable/resume permission. A later `pulumi up` will also try to
-turn the Gateway API back on because that is still desired state.
+The guard has no enable/resume permission. Set `gcp:apiGatewayEnabled=false`
+before the next `pulumi up` so desired state does not turn Gateway back on.
 
 ## Local validation
 
@@ -299,9 +352,9 @@ These are real limits of this stack, not missing comments:
 - **Never applied to a real project.** Mocks pass; staging `pulumi up` has not
   been run. Floci does not implement Gateway, secret env refs, or Cloud Run
   custom audiences, so emulator smoke is Nest-only.
-- **Gateway OpenAPI is a frozen Nest snapshot** (`curl /api/docs-json`). New
-  Nest routes are not public until you re-export and apply. Hosted AI SSE is
-  not on this Gateway.
+- **Gateway OpenAPI is generated at Nest build / `openapi:export`.** AI SSE
+  paths are injected (not in Swagger). Streaming mode is a Gateway create-time
+  preview flag; custom domains are unsupported while that flag is on.
 - **Gateway checks Firebase JWT only.** Premium, waitlist, bans, and admin stay
   in Nest. Quota on Gateway is per GCP consumer, not per Firebase UID.
 - **Nest ingress is `ALL`.** API Gateway cannot call internal-only Cloud Run.
@@ -312,17 +365,9 @@ These are real limits of this stack, not missing comments:
 - **Spend guard is a delayed circuit breaker**, not a cap. Billing data is late
   and at-least-once. It scales Nest to zero, pauses the weekly job, and disables
   `apigateway.googleapis.com`. It cannot stop Hosting, Postgres, logging, or
-  itself. The guard cannot re-enable Gateway.
-- **Compactor has no failure alerting in Pulumi.** Job retries are 0; Scheduler
-  success means “`:run` accepted,” not “squash finished.” `COMPACTION_MAX_USERS`
-  is hardcoded at 100 in the job env.
-- **Probes use `/health`, not `/ready`.** A process can be up and still fail
-  Postgres readiness.
-- **Secret versions are always `latest`.** There is no pin to a secret version.
-- **Optional GitHub OAuth secret pair** is still wired onto Nest from the old
-  Better Auth path. Product auth is Firebase; those secrets are unused unless
-  Nest still reads them for something else.
-- **Budgets email billing admins** (`disableDefaultIamRecipients: false`) in
-  addition to Pub/Sub.
+  itself. The guard cannot re-enable Gateway. Set `gcp:apiGatewayEnabled=false`
+  so a later apply does not enable the API again.
+- **Scheduler “success” is `:run` accepted**, not “squash finished.” Job retries
+  stay 0. Set `gcp:compactionAlertEmail` for a failed-execution alert.
 - **`minInstanceCount: 0`** means cold starts on the Nest API. Event-log-only
   mode is required so projection pollers do not fight scale-to-zero.

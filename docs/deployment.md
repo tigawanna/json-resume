@@ -130,8 +130,8 @@ cp apps/gcp/Pulumi.dev.yaml.example apps/gcp/Pulumi.dev.yaml
 # Fill real project, region, billing, image digests, secret names, Firebase ID.
 # Never put secret values in Pulumi YAML.
 
-curl -fsS "$NEST_OPENAPI_URL/api/docs-json" > apps/gcp/gateway.openapi.yaml
-# gcp:apiSpecPath: ./gateway.openapi.yaml
+pnpm --filter nest openapi:export
+# gcp:apiSpecPath: ./nest.openapi.json
 # gcp:nestOpenApiPathPrefix: /api
 
 pnpm gcp:pulumi preview --stack dev --non-interactive
@@ -144,7 +144,7 @@ when public routes change. Keep `gcp:schedulerPaused=true` and
 `gcp:compactionDryRun=true` until a dry-run and failure alerts exist.
 
 Cloud Run: port 8080, `min=0`, max 2, concurrency 20, 1 vCPU / 512 MiB, pool 2,
-`/health` and `/ready`. Ingress `all` (Gateway cannot call internal-only Run);
+startup and liveness on `/ready`. Ingress `all` (Gateway cannot call internal-only Run);
 IAM still blocks stray `run.app` callers.
 
 After apply, copy stack output **`gatewayUrl`**. That is `VITE_NEST_API_URL` and

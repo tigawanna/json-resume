@@ -34,6 +34,12 @@ describe("API Gateway OpenAPI transform", () => {
     });
     expect(paths["/api/auth/sign-in"]).toBeUndefined();
     expect(paths["/api/test-users"]).toBeUndefined();
+    expect(paths["/api/ai/dashboard-assistant"]).toMatchObject({
+      post: { security: [{ firebase: [] }] },
+    });
+    expect(paths["/api/ai/event-sourced-resume-tailor"]).toMatchObject({
+      post: { security: [{ firebase: [] }] },
+    });
     expect(paths["/health"]).toMatchObject({ get: { security: [] } });
     expect(paths["/api/me"]).toMatchObject({ options: { security: [] } });
   });

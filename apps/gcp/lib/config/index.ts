@@ -1,4 +1,5 @@
 import * as pulumi from "@pulumi/pulumi";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { API_GATEWAY_REGIONS, GCP_COMPUTE_REGION, GCP_GATEWAY_REGION, gcpNames } from "../names.js";
@@ -24,21 +25,10 @@ export function loadConfig(): GcpConfig {
   if (authProvider !== "firebase") {
     throw new Error("gcp:authProvider must be firebase");
   }
-  const githubClientIdSecretName = readOptionalString({ config, key: "githubClientIdSecretName" });
-  const githubClientSecretSecretName = readOptionalString({
-    config,
-    key: "githubClientSecretSecretName",
-  });
   const observeAppKeySecretName = readOptionalString({ config, key: "observeAppKeySecretName" });
   const observeAppSecretSecretName = readOptionalString({
     config,
     key: "observeAppSecretSecretName",
-  });
-  validateSecretPair({
-    firstName: "githubClientIdSecretName",
-    secondName: "githubClientSecretSecretName",
-    first: githubClientIdSecretName,
-    second: githubClientSecretSecretName,
   });
   validateSecretPair({
     firstName: "observeAppKeySecretName",
@@ -46,6 +36,10 @@ export function loadConfig(): GcpConfig {
     first: observeAppKeySecretName,
     second: observeAppSecretSecretName,
   });
+  const compactionAlertEmail = readOptionalString({ config, key: "compactionAlertEmail" });
+  if (compactionAlertEmail && !compactionAlertEmail.includes("@")) {
+    throw new Error("gcp:compactionAlertEmail must be an email address");
+  }
   const emulatorEndpoint = readOptionalString({ config, key: "emulatorEndpoint" });
   const firebaseAuthEmulatorHost = readOptionalString({
     config,
@@ -69,7 +63,7 @@ export function loadConfig(): GcpConfig {
     firebaseAuthEmulatorHost,
     authProvider,
     apiSpecPath: resolveSpecPath({
-      value: readString({ config, key: "apiSpecPath", fallback: "./gateway.openapi.example.yaml" }),
+      value: readString({ config, key: "apiSpecPath", fallback: defaultApiSpecPath() }),
     }),
     nestOpenApiPathPrefix: readPathPrefix({ config, key: "nestOpenApiPathPrefix" }),
     postgresSecretName: readString({
@@ -77,13 +71,13 @@ export function loadConfig(): GcpConfig {
       key: "postgresSecretName",
       fallback: gcpNames.postgresSecret,
     }),
+    secretVersion: readString({ config, key: "secretVersion", fallback: "latest" }),
     gatewayBackendAudience: readString({
       config,
       key: "gatewayBackendAudience",
       fallback: gcpNames.nestApiAudience,
     }),
-    githubClientIdSecretName,
-    githubClientSecretSecretName,
+    apiGatewayEnabled: readBoolean({ config, key: "apiGatewayEnabled", fallback: true }),
     observeAppKeySecretName,
     observeAppSecretSecretName,
     serverUrl: emulatorEndpoint
@@ -142,6 +136,28 @@ export function loadConfig(): GcpConfig {
       minimum: 60,
       maximum: 1800,
     }),
+    compactionMaxUsers: readInteger({
+      config,
+      key: "compactionMaxUsers",
+      fallback: 100,
+      minimum: 1,
+      maximum: 10_000,
+    }),
+    compactionMaxEventsPerUser: readInteger({
+      config,
+      key: "compactionMaxEventsPerUser",
+      fallback: 5000,
+      minimum: 1,
+      maximum: 100_000,
+    }),
+    compactionTimeBudgetMs: readInteger({
+      config,
+      key: "compactionTimeBudgetMs",
+      fallback: 120_000,
+      minimum: 1_000,
+      maximum: 1_800_000,
+    }),
+    compactionAlertEmail,
   };
 }
 
@@ -151,6 +167,12 @@ function readGatewayRegion({ config }: { config: pulumi.Config }) {
     throw new Error(`gcp:gatewayRegion must be one of ${API_GATEWAY_REGIONS.join(", ")}`);
   }
   return value;
+}
+
+function defaultApiSpecPath() {
+  const generated = path.resolve(packageRoot, "nest.openapi.json");
+  if (existsSync(generated)) return "./nest.openapi.json";
+  return "./gateway.openapi.example.yaml";
 }
 
 function resolveSpecPath({ value }: { value: string }) {

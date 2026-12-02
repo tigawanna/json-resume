@@ -66,3 +66,4 @@ apps/web/tsconfig.tsbuildinfo
 apps/gcp/Pulumi.*.yaml
 !apps/gcp/Pulumi.*.yaml.example
 apps/gcp/Pulumi.*.yaml.lock
+apps/gcp/nest.openapi.json

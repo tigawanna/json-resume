@@ -4,8 +4,16 @@ export function literalEnvironment({ values }: { values: Record<string, string> 
   return Object.entries(values).map(([name, value]) => ({ name, value }));
 }
 
-export function secretEnvironment({ name, secret }: { name: string; secret: string }) {
-  return { name, valueSource: { secretKeyRef: { secret, version: "latest" } } };
+export function secretEnvironment({
+  name,
+  secret,
+  version,
+}: {
+  name: string;
+  secret: string;
+  version: string;
+}) {
+  return { name, valueSource: { secretKeyRef: { secret, version } } };
 }
 
 /** Env for the Nest HTTP Cloud Run service. Web is Hosting; this is API-only. */
@@ -26,22 +34,22 @@ export function nestApiEnvironment({ config }: { config: GcpConfig }) {
           : {}),
       },
     }),
-    secretEnvironment({ name: "POSTGRES_URL", secret: config.postgresSecretName }),
-    ...(config.githubClientIdSecretName && config.githubClientSecretSecretName
-      ? [
-          secretEnvironment({ name: "GITHUB_CLIENT_ID", secret: config.githubClientIdSecretName }),
-          secretEnvironment({
-            name: "GITHUB_CLIENT_SECRET",
-            secret: config.githubClientSecretSecretName,
-          }),
-        ]
-      : []),
+    secretEnvironment({
+      name: "POSTGRES_URL",
+      secret: config.postgresSecretName,
+      version: config.secretVersion,
+    }),
     ...(config.observeAppKeySecretName && config.observeAppSecretSecretName
       ? [
-          secretEnvironment({ name: "OBSERVE_APP_KEY", secret: config.observeAppKeySecretName }),
+          secretEnvironment({
+            name: "OBSERVE_APP_KEY",
+            secret: config.observeAppKeySecretName,
+            version: config.secretVersion,
+          }),
           secretEnvironment({
             name: "OBSERVE_APP_SECRET",
             secret: config.observeAppSecretSecretName,
+            version: config.secretVersion,
           }),
         ]
       : []),
@@ -57,11 +65,15 @@ export function eventLogCompactorEnvironment({ config }: { config: GcpConfig }) 
         POSTGRES_POOL_MAX: "1",
         COMPACTION_RETENTION_MS: "604800000",
         COMPACTION_DRY_RUN: String(config.compactionDryRun),
-        COMPACTION_MAX_USERS: "100",
-        COMPACTION_MAX_EVENTS_PER_USER: "5000",
-        COMPACTION_TIME_BUDGET_MS: "120000",
+        COMPACTION_MAX_USERS: String(config.compactionMaxUsers),
+        COMPACTION_MAX_EVENTS_PER_USER: String(config.compactionMaxEventsPerUser),
+        COMPACTION_TIME_BUDGET_MS: String(config.compactionTimeBudgetMs),
       },
     }),
-    secretEnvironment({ name: "POSTGRES_URL", secret: config.postgresSecretName }),
+    secretEnvironment({
+      name: "POSTGRES_URL",
+      secret: config.postgresSecretName,
+      version: config.secretVersion,
+    }),
   ];
 }

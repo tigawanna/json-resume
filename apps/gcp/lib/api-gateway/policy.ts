@@ -16,3 +16,9 @@ export const REQUIRED_PUBLIC_OPERATIONS = [
   { route: "/api/docs", method: "get" },
   { route: "/api/docs-json", method: "get" },
 ] as const;
+
+/** Nest SSE chat. Excluded from Swagger; Gateway still has to list them to route. */
+export const NEST_AI_OPERATIONS = [
+  { route: "/api/ai/dashboard-assistant", method: "post" },
+  { route: "/api/ai/event-sourced-resume-tailor", method: "post" },
+] as const;

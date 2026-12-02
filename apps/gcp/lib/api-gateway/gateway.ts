@@ -69,6 +69,9 @@ export async function createFirebaseApiGateway({
     { provider, parent, dependsOn: [...dependsOn, api, nestApiInvoker] },
   );
 
+  // Streaming (SSE) is set at create time (`streamingMode`). Pulumi GCP 10.x
+  // cannot set it; after first apply, recreate with
+  // `gcloud api-gateway gateways create ... --enable-streaming` if tokens buffer.
   const gateway = new gcp.apigateway.Gateway(
     "firebase-api-gateway",
     {
