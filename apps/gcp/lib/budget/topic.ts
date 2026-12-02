@@ -1,18 +1,20 @@
 import * as gcp from "@pulumi/gcp";
 import * as pulumi from "@pulumi/pulumi";
 import type { GcpConfig } from "../config/index.js";
-import type { ServiceAccounts } from "../iam/accounts.js";
+import type { RuntimeIdentities } from "../iam/accounts.js";
+import { cravftedLabels, gcpNames } from "../names.js";
 
-export function createBudgetTopic({
+/** Pub/Sub topic Cloud Billing publishes to; Pub/Sub then pushes the spend guard. */
+export function createBudgetAlertTopic({
   config,
-  accounts,
+  identities,
   projectNumber,
   provider,
   parent,
   dependsOn,
 }: {
   config: GcpConfig;
-  accounts: ServiceAccounts;
+  identities: RuntimeIdentities;
   projectNumber: pulumi.Input<string>;
   provider: gcp.Provider;
   parent: pulumi.ComponentResource;
@@ -22,9 +24,9 @@ export function createBudgetTopic({
     "budget-alerts",
     {
       project: config.project,
-      name: "ajr-budget-alerts",
+      name: gcpNames.budgetAlerts,
       messageRetentionDuration: "604800s",
-      labels: { application: "agentic-json-resume", component: "spend-guard" },
+      labels: cravftedLabels({ component: "spend-guard" }),
     },
     { provider, parent, dependsOn },
   );
@@ -41,9 +43,9 @@ export function createBudgetTopic({
   );
 
   const pushTokenCreator = new gcp.serviceaccount.IAMBinding(
-    "pubsub-push-token-creator",
+    "budget-alert-push-token-creator",
     {
-      serviceAccountId: accounts.pubsubPush.name,
+      serviceAccountId: identities.budgetAlertPush.name,
       role: "roles/iam.serviceAccountTokenCreator",
       members: [
         pulumi.interpolate`serviceAccount:service-${projectNumber}@gcp-sa-pubsub.iam.gserviceaccount.com`,

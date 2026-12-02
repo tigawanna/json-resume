@@ -2,7 +2,11 @@ import * as gcp from "@pulumi/gcp";
 import * as pulumi from "@pulumi/pulumi";
 import type { GcpConfig } from "../config/index.js";
 
-export function createBudget({
+/**
+ * Project-scoped monthly budget. Alerts only — not a hard GCP cap.
+ * `spendGuardThreshold` is a fraction (1 = 100% of `budgetAmount`).
+ */
+export function createMonthlyProjectBudget({
   config,
   topicName,
   projectNumber,
@@ -24,7 +28,7 @@ export function createBudget({
     "monthly-project-budget",
     {
       billingAccount: config.budgetBillingAccount,
-      displayName: "Agentic JSON Resume monthly project budget",
+      displayName: "CraVfted monthly project budget",
       amount: {
         specifiedAmount: { currencyCode: config.budgetCurrency, units: String(units), nanos },
       },

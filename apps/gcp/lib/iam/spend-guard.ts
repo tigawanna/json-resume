@@ -1,6 +1,7 @@
 import * as gcp from "@pulumi/gcp";
 import type * as pulumi from "@pulumi/pulumi";
 import type { GcpConfig } from "../config/index.js";
+import { gcpNames } from "../names.js";
 
 const PERMISSIONS = [
   "run.services.get",
@@ -28,9 +29,9 @@ export function grantSpendGuardAccess({
     "spend-guard-role",
     {
       project: config.project,
-      roleId: "ajrSpendGuard",
-      title: "Agentic JSON Resume spend guard",
-      description: "Disable Nest and pause compaction without broader admin access",
+      roleId: gcpNames.spendGuardRole,
+      title: "CraVfted spend guard",
+      description: "Scale Nest API to zero and pause the weekly compactor",
       permissions: PERMISSIONS,
       stage: "GA",
     },

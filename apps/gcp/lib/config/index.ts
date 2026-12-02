@@ -1,6 +1,7 @@
+import * as pulumi from "@pulumi/pulumi";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import * as pulumi from "@pulumi/pulumi";
+import { API_GATEWAY_REGIONS, GCP_COMPUTE_REGION, GCP_GATEWAY_REGION, gcpNames } from "../names.js";
 import {
   readBoolean,
   readHttpUrl,
@@ -59,7 +60,8 @@ export function loadConfig(): GcpConfig {
   return {
     project: readString({ config, key: "project" }),
     projectNumber: readOptionalString({ config, key: "projectNumber" }),
-    region: readString({ config, key: "region", fallback: "us-central1" }),
+    region: readString({ config, key: "region", fallback: GCP_COMPUTE_REGION }),
+    gatewayRegion: readGatewayRegion({ config }),
     emulatorEndpoint,
     nestImage: readString({ config, key: "nestImage" }),
     spendGuardImage: readString({ config, key: "spendGuardImage" }),
@@ -73,12 +75,12 @@ export function loadConfig(): GcpConfig {
     postgresSecretName: readString({
       config,
       key: "postgresSecretName",
-      fallback: "ajr-postgres-url",
+      fallback: gcpNames.postgresSecret,
     }),
     gatewayBackendAudience: readString({
       config,
       key: "gatewayBackendAudience",
-      fallback: "https://ajr-nest",
+      fallback: gcpNames.nestApiAudience,
     }),
     githubClientIdSecretName,
     githubClientSecretSecretName,
@@ -106,7 +108,7 @@ export function loadConfig(): GcpConfig {
     nestMaxInstances: readInteger({
       config,
       key: "nestMaxInstances",
-      fallback: 3,
+      fallback: 2,
       minimum: 1,
       maximum: 100,
     }),
@@ -141,6 +143,14 @@ export function loadConfig(): GcpConfig {
       maximum: 1800,
     }),
   };
+}
+
+function readGatewayRegion({ config }: { config: pulumi.Config }) {
+  const value = readString({ config, key: "gatewayRegion", fallback: GCP_GATEWAY_REGION });
+  if (!new Set<string>(API_GATEWAY_REGIONS).has(value)) {
+    throw new Error(`gcp:gatewayRegion must be one of ${API_GATEWAY_REGIONS.join(", ")}`);
+  }
+  return value;
 }
 
 function resolveSpecPath({ value }: { value: string }) {

@@ -64,18 +64,18 @@ Leave `GATEWAY_*` empty locally (direct Firebase bearer). Leave
 Production/staging (Cloud Run, via Secret Manager + runtime env — not a committed
 file):
 
-| Required                        | Notes                                                                 |
-| ------------------------------- | --------------------------------------------------------------------- |
-| `FIREBASE_PROJECT_ID`           | Same as the web config                                                |
-| `POSTGRES_URL`                  | Secret Manager                                                        |
-| `SERVER_URL`                    | Public API origin (Gateway URL once DNS exists)                       |
-| `FRONTEND_URL`                  | Public web origin (Hosting / custom domain)                           |
-| `GATEWAY_BACKEND_AUDIENCE`      | Must match Gateway OpenAPI `jwtAudience` (default `https://ajr-nest`) |
-| `GATEWAY_SERVICE_ACCOUNT_EMAIL` | Gateway SA **email**, not a key file                                  |
-| `NODE_ENV=production`           |                                                                       |
-| `PORT=8080`                     | Cloud Run                                                             |
-| `POSTGRES_POOL_MAX=2`           |                                                                       |
-| `SYNC_PROJECTION_ENABLED=false` | Event-log-only                                                        |
+| Required                        | Notes                                                                      |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| `FIREBASE_PROJECT_ID`           | Same as the web config                                                     |
+| `POSTGRES_URL`                  | Secret Manager                                                             |
+| `SERVER_URL`                    | Public API origin (Gateway URL once DNS exists)                            |
+| `FRONTEND_URL`                  | Public web origin (Hosting / custom domain)                                |
+| `GATEWAY_BACKEND_AUDIENCE`      | Must match Gateway OpenAPI `jwtAudience` (default `https://cravfted-nest`) |
+| `GATEWAY_SERVICE_ACCOUNT_EMAIL` | Gateway SA **email**, not a key file                                       |
+| `NODE_ENV=production`           |                                                                            |
+| `PORT=8080`                     | Cloud Run                                                                  |
+| `POSTGRES_POOL_MAX=2`           |                                                                            |
+| `SYNC_PROJECTION_ENABLED=false` | Event-log-only                                                             |
 
 Unset: `FIREBASE_AUTH_EMULATOR_HOST`, `HOSTED_AI_ALLOW_ANONYMOUS`,
 `BETTER_AUTH_*` (removed). Optional: both Observe keys or neither.
@@ -96,8 +96,8 @@ From the repo root. Pulumi wants an **immutable digest**, not `:latest`.
 
 ```bash
 export PROJECT_ID="your-gcp-project"
-export REGION="us-central1"
-export REPO="ajr"
+export REGION="europe-west3"
+export REPO="cravfted"
 export TAG="$(git rev-parse --short HEAD)"
 
 gcloud auth configure-docker "$REGION-docker.pkg.dev"
@@ -114,7 +114,7 @@ docker build -f apps/gcp/runtime/Dockerfile \
 docker push "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/spend-guard:$TAG"
 ```
 
-Bootstrap Artifact Registry once if `ajr` does not exist (`apps/gcp/README.md`).
+Bootstrap Artifact Registry once if `cravfted` does not exist (`apps/gcp/README.md`).
 
 Local Cloud Run smoke (not Gateway): Floci + Auth emulator, then
 `pnpm --filter @repo/gcp emulator:deploy:nest`. See the GCP README.
@@ -143,7 +143,7 @@ Replace every `dev` placeholder. Review `apps/gcp/lib/api-gateway/policy.ts`
 when public routes change. Keep `gcp:schedulerPaused=true` and
 `gcp:compactionDryRun=true` until a dry-run and failure alerts exist.
 
-Cloud Run: port 8080, `min=0`, max 3, concurrency 20, 1 vCPU / 512 MiB, pool 2,
+Cloud Run: port 8080, `min=0`, max 2, concurrency 20, 1 vCPU / 512 MiB, pool 2,
 `/health` and `/ready`. Ingress `all` (Gateway cannot call internal-only Run);
 IAM still blocks stray `run.app` callers.
 
@@ -227,12 +227,13 @@ host (`<channel>--mkulima-mdogo-92c1b.web.app`) to Auth authorized domains.
 This pipeline does **not** run Pulumi, migrate Postgres, or `firebase deploy
 --only auth`.
 
-## 7. Compaction job
+## 7. Event-log compactor
 
-Same Nest image, command
-`node apps/nest/dist/jobs/event-log-compaction/main.js`, one task, no retries,
-300s, `POSTGRES_POOL_MAX=1`, `COMPACTION_DRY_RUN=true` first. Scheduler starts
-paused. Details: [Event log](event-log.md).
+Cloud Run Job `cravfted-event-log-compactor` (not the Nest HTTP service). Same Nest
+image, command `node apps/nest/dist/jobs/event-log-compaction/main.js`, one
+task, no retries, 300s, `POSTGRES_POOL_MAX=1`, `COMPACTION_DRY_RUN=true` first.
+Cloud Scheduler `cravfted-weekly-compactor` starts paused. Details:
+[Event log](event-log.md).
 
 ## 8. Prove it before production
 
@@ -250,7 +251,7 @@ Use the **gateway** URL.
 
 ## Cost (about 100 users)
 
-Nest `min=0` / max 3 / concurrency 20 / 512 MiB. Pool cap 2. Weekly compaction
+Nest `min=0` / max 2 / concurrency 20 / 512 MiB. Pool cap 2. Weekly compaction
 job. Web is static Hosting (plus whatever you pay for the Hosting plan).
 Postgres, registry, and logs bill separately. The spend guard can scale Nest to
 zero; it cannot stop Hosting, Postgres, Gateway, or logging.

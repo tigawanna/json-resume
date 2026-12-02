@@ -17,9 +17,9 @@ const REQUIRED_APIS = [
   "pubsub.googleapis.com",
   "cloudbilling.googleapis.com",
   "billingbudgets.googleapis.com",
-];
+] as const;
 
-export function enableApis({
+export function enableGoogleApis({
   config,
   provider,
   parent,
@@ -29,9 +29,9 @@ export function enableApis({
   parent: pulumi.ComponentResource;
 }) {
   return REQUIRED_APIS.map(
-    (service, index) =>
+    (service) =>
       new gcp.projects.Service(
-        `api-${index}`,
+        `enable-${service.replace(".googleapis.com", "")}`,
         {
           project: config.project,
           service,

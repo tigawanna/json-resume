@@ -2,32 +2,39 @@ config:
   gcp:project: your-gcp-project
   # Optional; omit to look up the project number from GCP.
   # gcp:projectNumber: "123456789"
-  gcp:region: us-central1
+  # Nest / jobs / registry: Frankfurt, same metro as Neon AWS eu-central-1.
+  gcp:region: europe-west3
+  # API Gateway is not offered in europe-west3; Belgium is the nearest.
+  gcp:gatewayRegion: europe-west1
   # Optional local Floci GCP emulator endpoint; leave unset for real GCP.
   # gcp:emulatorEndpoint: http://localhost:4588
-  gcp:nestImage: us-central1-docker.pkg.dev/your-gcp-project/ajr/nest@sha256:REPLACE_WITH_DIGEST
-  gcp:spendGuardImage: us-central1-docker.pkg.dev/your-gcp-project/ajr/spend-guard@sha256:REPLACE_WITH_DIGEST
+
+  # Nest API Cloud Run (`cravfted-nest`) image digest, and spend-guard image digest.
+  gcp:nestImage: europe-west3-docker.pkg.dev/your-gcp-project/cravfted/nest@sha256:REPLACE_WITH_DIGEST
+  gcp:spendGuardImage: europe-west3-docker.pkg.dev/your-gcp-project/cravfted/spend-guard@sha256:REPLACE_WITH_DIGEST
   gcp:firebaseProjectId: your-firebase-project
   gcp:authProvider: firebase
-  # Export Nest's /api/docs-json to this file before deploying.
+  # Snapshot of Nest /api/docs-json used to build API Gateway.
   gcp:apiSpecPath: ./gateway.openapi.yaml
   gcp:nestOpenApiPathPrefix: /api
-  gcp:postgresSecretName: ajr-postgres-url
-  gcp:gatewayBackendAudience: https://ajr-nest
-  # Optional pair: set both names or leave both empty.
+  gcp:postgresSecretName: cravfted-postgres-url
+  # Cloud Run custom audience Nest verifies on the Gateway Google identity token.
+  gcp:gatewayBackendAudience: https://cravfted-nest
+  # Optional Nest env pair: set both names or leave both empty.
   gcp:githubClientIdSecretName: ""
   gcp:githubClientSecretSecretName: ""
-  # Optional Observe pair: set both names or leave both empty.
   gcp:observeAppKeySecretName: ""
   gcp:observeAppSecretSecretName: ""
+  # serverUrl = public API (Gateway). frontendUrl = Hosting origin for CORS.
   gcp:serverUrl: https://api-staging.example.com
   gcp:frontendUrl: https://staging.example.com
-  gcp:nestMaxInstances: "3"
+  gcp:nestMaxInstances: "2"
   gcp:nestConcurrency: "20"
   gcp:nestCpu: "1"
   gcp:nestMemory: 512Mi
   gcp:nestTimeoutSeconds: "300"
   gcp:postgresPoolMax: "2"
+  # Event-log compactor (Cloud Run Job + weekly Scheduler). Keep paused/dry-run first.
   gcp:schedulerPaused: "true"
   gcp:schedulerSchedule: "0 3 * * 0"
   gcp:compactionDryRun: "true"

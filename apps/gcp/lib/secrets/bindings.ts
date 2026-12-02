@@ -2,6 +2,7 @@ import * as gcp from "@pulumi/gcp";
 import type * as pulumi from "@pulumi/pulumi";
 import type { GcpConfig } from "../config/index.js";
 
+/** Grant Secret Accessor. Secret values themselves are never in Pulumi config. */
 export function grantSecretAccess({
   config,
   namePrefix,
@@ -20,9 +21,9 @@ export function grantSecretAccess({
   dependsOn: pulumi.Resource[];
 }) {
   return secretNames.map(
-    (secretId, index) =>
+    (secretId) =>
       new gcp.secretmanager.SecretIamMember(
-        `${namePrefix}-secret-${index}`,
+        `${namePrefix}-secret-${secretId}`,
         {
           project: config.project,
           secretId,
@@ -34,7 +35,7 @@ export function grantSecretAccess({
   );
 }
 
-export function nestSecretNames({ config }: { config: GcpConfig }) {
+export function nestApiSecretNames({ config }: { config: GcpConfig }) {
   return [
     config.postgresSecretName,
     ...(config.githubClientIdSecretName && config.githubClientSecretSecretName

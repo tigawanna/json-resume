@@ -1,6 +1,7 @@
 import * as gcp from "@pulumi/gcp";
 import type { GcpConfig } from "../config/index.js";
 
+/** Real GCP, or Floci when `gcp:emulatorEndpoint` is set (Nest-only smoke). */
 export function createProvider({ config }: { config: GcpConfig }) {
   const base = config.emulatorEndpoint?.replace(/\/$/, "");
   if (!base) return new gcp.Provider("gcp", { project: config.project, region: config.region });

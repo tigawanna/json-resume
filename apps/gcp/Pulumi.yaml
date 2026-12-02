@@ -1,5 +1,5 @@
-name: agentic-json-resume-gcp
+name: cravfted-gcp
 runtime:
   name: nodejs
 main: bin/app.ts
-description: Firebase Auth, API Gateway, Cloud Run, and spend controls for Agentic JSON Resume
+description: Firebase Auth, API Gateway, Cloud Run, and spend controls for CraVfted

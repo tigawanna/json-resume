@@ -1,7 +1,9 @@
 import * as gcp from "@pulumi/gcp";
 import type * as pulumi from "@pulumi/pulumi";
 import type { GcpConfig } from "../config/index.js";
+import { cravftedLabels, gcpNames } from "../names.js";
 
+/** Docker repo `cravfted`: Nest API image and spend-guard image. Web is not here. */
 export function createRepository({
   config,
   provider,
@@ -18,10 +20,10 @@ export function createRepository({
     {
       project: config.project,
       location: config.region,
-      repositoryId: "ajr",
-      description: "Agentic JSON Resume Cloud Run images",
+      repositoryId: gcpNames.imageRepository,
+      description: "CraVfted Cloud Run images",
       format: "DOCKER",
-      labels: { application: "agentic-json-resume", managedBy: "pulumi" },
+      labels: cravftedLabels(),
     },
     { provider, parent, dependsOn },
   );

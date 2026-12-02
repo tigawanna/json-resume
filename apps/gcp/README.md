@@ -10,6 +10,29 @@ scheduler execution, or production migration has been run.
 > production inputs remain pending. Gateway validation is not a replacement for
 > Nest authorization.
 
+## Mental model
+
+This package is GCP **runtime** for the API and ops jobs. The browser app is
+Firebase Hosting, not Cloud Run.
+
+| When you think of…               | Look here                              | Live GCP name                                                                      |
+| -------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------- |
+| Nest / main backend              | `lib/cloud-run/nest-api.ts`            | Cloud Run service `cravfted-nest`                                                  |
+| Event-log **compactor**          | `lib/cloud-run/event-log-compactor.ts` | Cloud Run **Job** `cravfted-event-log-compactor` (same Nest image, job entrypoint) |
+| Weekly compaction cron           | `lib/scheduler/weekly-compactor.ts`    | Scheduler `cravfted-weekly-compactor`                                              |
+| Public API URL browsers call     | `lib/api-gateway/`                     | Gateway `cravfted-gateway` (Firebase JWT → Nest)                                   |
+| Budget kill switch               | `lib/spend-guard/` + `runtime/`        | Cloud Run `cravfted-spend-guard`                                                   |
+| Identities (who can invoke whom) | `lib/iam/accounts.ts`                  | `cravfted-nest`, `cravfted-compactor`, `cravfted-gateway`, …                       |
+
+`bin/app.ts` is only stack **outputs**. `lib/program/index.ts` is the wiring
+order. `gcp:nestImage` is used twice: HTTP Nest **and** the compactor job.
+
+**Regions (Neon is AWS Frankfurt `eu-central-1`):** Nest, the event-log
+compactor, Scheduler, Artifact Registry, and the spend guard default to
+`europe-west3`. API Gateway is **not** available in Frankfurt, so
+`gcp:gatewayRegion` defaults to `europe-west1` (Belgium). The Floci emulator
+script still uses `us-central1`.
+
 ## Managed resources
 
 - Required Google Cloud APIs, Artifact Registry, and separate runtime identities
@@ -36,17 +59,21 @@ managed here; `gcp:frontendUrl` is used only for Nest CORS/trusted origins.
 
 ## Layout
 
-| Path                               | Responsibility                                        |
-| ---------------------------------- | ----------------------------------------------------- |
-| `bin/app.ts`                       | Pulumi entrypoint and stack outputs                   |
-| `lib/config/`                      | Validated `gcp:*` stack configuration                 |
-| `lib/platform/`                    | API enablement                                        |
-| `lib/iam/`, `lib/secrets/`         | Runtime identities and secret access                  |
-| `lib/cloud-run/`, `lib/scheduler/` | Services, compaction job, weekly schedule             |
-| `lib/api-gateway/`                 | Nest OpenAPI import and Gateway policy                |
-| `lib/budget/`, `lib/spend-guard/`  | Budget notifications and shutdown wiring              |
-| `runtime/`                         | Standalone spend-guard container                      |
-| `test/`                            | Pulumi mocks, OpenAPI policy, and guard runtime tests |
+| Path                                   | Responsibility                                                     |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| `bin/app.ts`                           | Pulumi outputs: Gateway URL, Nest service, compactor job, schedule |
+| `lib/program/`                         | Wires the pieces below in dependency order                         |
+| `lib/config/`                          | Validated `gcp:*` stack configuration                              |
+| `lib/platform/`                        | Provider + Google API enablement                                   |
+| `lib/iam/`                             | One service account per runtime role                               |
+| `lib/secrets/`                         | Secret Manager accessor IAM (values stay out of Pulumi)            |
+| `lib/cloud-run/nest-api.ts`            | Nest HTTP Cloud Run                                                |
+| `lib/cloud-run/event-log-compactor.ts` | Compactor Cloud Run Job                                            |
+| `lib/scheduler/weekly-compactor.ts`    | Sunday cron that starts the job                                    |
+| `lib/api-gateway/`                     | Nest OpenAPI → Firebase Gateway                                    |
+| `lib/budget/`, `lib/spend-guard/`      | Budget Pub/Sub → spend-guard shutdown                              |
+| `runtime/`                             | Spend-guard container (not Nest)                                   |
+| `test/`                                | Pulumi mocks, OpenAPI policy, guard tests                          |
 
 ## Prerequisites
 
@@ -94,7 +121,7 @@ Start the emulators and build the image:
 ```bash
 floci gcp start --pull always
 firebase emulators:start --only auth --project mkulima-mdogo-92c1b
-docker build -f apps/nest/Dockerfile -t ajr-nest:local .
+docker build -f apps/nest/Dockerfile -t cravfted-nest:local .
 ```
 
 Seed Floci Secret Manager with the local `POSTGRES_URL`, then deploy only Nest
@@ -106,7 +133,7 @@ pnpm --filter @repo/gcp emulator:deploy:nest
 
 The script reads the local Postgres secret, uses literal container env values
 because Floci Cloud Run does not support `env.valueSource`, and defaults to
-service `projects/cravfted/locations/us-central1/services/ajr-nest-emulator`.
+service `projects/cravfted/locations/us-central1/services/cravfted-nest-emulator`.
 Override `FLOCI_GCP_PROJECT`, `FLOCI_NEST_SERVICE_ID`, `FLOCI_FRONTEND_URL`,
 `FLOCI_FIREBASE_AUTH_EMULATOR_HOST`, or `FLOCI_NEST_IMAGE` when needed. Floci
 does not expose the Cloud Run custom-audience field; the local path uses direct
@@ -116,7 +143,7 @@ must verify Cloud Run accepts it with the Gateway service-account token.
 For browser smoke testing, run web with:
 
 ```ini
-VITE_NEST_API_URL=http://localhost:4588/run/v2/projects/cravfted/locations/us-central1/services/ajr-nest-emulator
+VITE_NEST_API_URL=http://localhost:4588/run/v2/projects/cravfted/locations/us-central1/services/cravfted-nest-emulator
 VITE_FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099
 VITE_FIREBASE_PROJECT_ID=mkulima-mdogo-92c1b
 VITE_CREDITS_ENABLED=true
@@ -191,19 +218,19 @@ runtime directory as context:
 
 ```bash
 docker build -f apps/gcp/runtime/Dockerfile \
-  -t "$REGION-docker.pkg.dev/$PROJECT_ID/ajr/spend-guard:$TAG" apps/gcp/runtime
+  -t "$REGION-docker.pkg.dev/$PROJECT_ID/cravfted/spend-guard:$TAG" apps/gcp/runtime
 ```
 
 Artifact Registry must contain the images before the first full apply. If the
-`ajr` repository does not exist, bootstrap it once and adopt it into Pulumi:
+`cravfted` repository does not exist, bootstrap it once and adopt it into Pulumi:
 
 ```bash
 gcloud services enable artifactregistry.googleapis.com --project "$PROJECT_ID"
-gcloud artifacts repositories create ajr --repository-format=docker \
+gcloud artifacts repositories create cravfted --repository-format=docker \
   --location "$REGION" --project "$PROJECT_ID"
 pnpm gcp:pulumi import \
   gcp:artifactregistry/repository:Repository images \
-  "projects/$PROJECT_ID/locations/$REGION/repositories/ajr" --stack dev
+  "projects/$PROJECT_ID/locations/$REGION/repositories/cravfted" --stack dev
 ```
 
 After images and secrets exist:
@@ -259,3 +286,37 @@ Tests cover IAM-private Nest and the absence of frontend resources, Gateway
 method policy and backend auth, paused dry-run compaction, budget/Pub/Sub wiring,
 least-privilege guard permissions, OIDC verification, duplicate/out-of-order
 messages, and partial shutdown failure.
+
+## Shortcomings (known)
+
+These are real limits of this stack, not missing comments:
+
+- **Never applied to a real project.** Mocks pass; staging `pulumi up` has not
+  been run. Floci does not implement Gateway, secret env refs, or Cloud Run
+  custom audiences, so emulator smoke is Nest-only.
+- **Gateway OpenAPI is a frozen Nest snapshot** (`curl /api/docs-json`). New
+  Nest routes are not public until you re-export and apply. Hosted AI SSE is
+  not on this Gateway.
+- **Gateway checks Firebase JWT only.** Premium, waitlist, bans, and admin stay
+  in Nest. Quota on Gateway is per GCP consumer, not per Firebase UID.
+- **Nest ingress is `ALL`.** API Gateway cannot call internal-only Cloud Run.
+  Privacy is IAM (`run.invoker` = Gateway SA), not a private network.
+- **No VPC / Cloud SQL connector.** Postgres must be reachable from Cloud Run
+  (public IP or your own Private Service Connect). This package does not create
+  the database.
+- **Spend guard is a delayed circuit breaker**, not a cap. Billing data is late
+  and at-least-once. It cannot stop Hosting, Postgres, Gateway, logging, or
+  itself. Recovery is a later `pulumi up`, not an auto-resume.
+- **Compactor has no failure alerting in Pulumi.** Job retries are 0; Scheduler
+  success means “`:run` accepted,” not “squash finished.” `COMPACTION_MAX_USERS`
+  is hardcoded at 100 in the job env.
+- **Probes use `/health`, not `/ready`.** A process can be up and still fail
+  Postgres readiness.
+- **Secret versions are always `latest`.** There is no pin to a secret version.
+- **Optional GitHub OAuth secret pair** is still wired onto Nest from the old
+  Better Auth path. Product auth is Firebase; those secrets are unused unless
+  Nest still reads them for something else.
+- **Budgets email billing admins** (`disableDefaultIamRecipients: false`) in
+  addition to Pub/Sub.
+- **`minInstanceCount: 0`** means cold starts on the Nest API. Event-log-only
+  mode is required so projection pollers do not fight scale-to-zero.
