@@ -1,5 +1,5 @@
-import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { transformOpenApi } from "../lib/api-gateway/openapi.js";
 import { gcpConfig } from "./fixtures.js";
 import { requireRecord } from "./mocks.js";
@@ -56,9 +56,9 @@ describe("API Gateway OpenAPI transform", () => {
       label: "API management",
     });
     const backends = requireRecord({ value: management.backends, label: "backends" });
-    expect(backends.nest).toMatchObject({
-      address: "https://ajr-nest-mock.run.app",
-      jwtAudience: "https://ajr-nest",
+    expect(backends["nest-api"]).toMatchObject({
+      address: "https://cravfted-nest-mock.run.app",
+      jwtAudience: "https://cravfted-nest",
       deadline: 300,
     });
   });
@@ -68,7 +68,7 @@ function readDocument({ source }: { source: string }) {
   const transformed = transformOpenApi({
     source,
     config: gcpConfig,
-    backendAddress: "https://ajr-nest-mock.run.app",
+    backendAddress: "https://cravfted-nest-mock.run.app",
   });
   return requireRecord({ value: parse(transformed), label: "OpenAPI document" });
 }

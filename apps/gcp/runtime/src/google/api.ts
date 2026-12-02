@@ -13,20 +13,24 @@ type Dependencies = {
   sleep?: (milliseconds: number) => Promise<void>;
 };
 
+/** Scale the Nest API to zero and pause the weekly compactor. Idempotent. */
 export async function disableWorkloads({
   config,
   client,
   sleep,
 }: { config: SpendGuardConfig } & Dependencies) {
-  await Promise.all([disableNest({ config, client, sleep }), pauseScheduler({ config, client })]);
+  await Promise.all([
+    disableNestApi({ config, client, sleep }),
+    pauseWeeklyCompactor({ config, client }),
+  ]);
 }
 
-async function disableNest({
+async function disableNestApi({
   config,
   client,
   sleep = delay,
 }: { config: SpendGuardConfig } & Dependencies) {
-  const url = `https://run.googleapis.com/v2/${config.nestService}`;
+  const url = `https://run.googleapis.com/v2/${config.nestApiService}`;
   const current = await getCloudRunService({ client, url });
   if (current.scaling?.scalingMode === "MANUAL" && current.scaling.manualInstanceCount === 0)
     return;
@@ -80,14 +84,14 @@ async function waitForOperation({
   throw new Error("Cloud Run disable operation timed out");
 }
 
-async function pauseScheduler({
+async function pauseWeeklyCompactor({
   config,
   client,
 }: {
   config: SpendGuardConfig;
   client: GoogleApiClient;
 }) {
-  const url = `https://cloudscheduler.googleapis.com/v1/${config.schedulerJob}`;
+  const url = `https://cloudscheduler.googleapis.com/v1/${config.weeklyCompactorJob}`;
   const current = await getSchedulerJob({ client, url });
   if (current.state === "PAUSED") return;
 

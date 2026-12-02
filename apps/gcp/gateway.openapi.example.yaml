@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Agentic JSON Resume staging API
+  title: CraVfted staging API
   version: 1.0.0
 servers:
   - url: https://api-staging.example.com

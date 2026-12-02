@@ -1,26 +1,32 @@
 import * as gcp from "@pulumi/gcp";
 import * as pulumi from "@pulumi/pulumi";
 import type { GcpConfig } from "../config/index.js";
-import type { ServiceAccounts } from "../iam/accounts.js";
+import type { RuntimeIdentities } from "../iam/accounts.js";
+import { cravftedLabels, gcpNames } from "../names.js";
 
-export const SPEND_GUARD_AUDIENCE = "https://ajr-spend-guard";
-export const SPEND_GUARD_SUBSCRIPTION = "ajr-budget-spend-guard";
+export const SPEND_GUARD_AUDIENCE = gcpNames.spendGuardAudience;
+export const SPEND_GUARD_SUBSCRIPTION = gcpNames.spendGuardSubscription;
 
+/**
+ * Budget circuit breaker (`apps/gcp/runtime`). Internal-only Cloud Run.
+ * On a qualifying alert: scale Nest API to 0 and pause the weekly compactor.
+ * Does not stop Hosting, Postgres, Gateway, or itself. Cannot re-enable.
+ */
 export function createSpendGuardService({
   config,
-  accounts,
-  budget,
-  nestService,
-  schedule,
+  identities,
+  monthlyBudget,
+  nestApiService,
+  weeklyCompactorSchedule,
   provider,
   parent,
   dependsOn,
 }: {
   config: GcpConfig;
-  accounts: ServiceAccounts;
-  budget: gcp.billing.Budget;
-  nestService: gcp.cloudrunv2.Service;
-  schedule: gcp.cloudscheduler.Job;
+  identities: RuntimeIdentities;
+  monthlyBudget: gcp.billing.Budget;
+  nestApiService: gcp.cloudrunv2.Service;
+  weeklyCompactorSchedule: gcp.cloudscheduler.Job;
   provider: gcp.Provider;
   parent: pulumi.ComponentResource;
   dependsOn: pulumi.Resource[];
@@ -30,12 +36,12 @@ export function createSpendGuardService({
     {
       project: config.project,
       location: config.region,
-      name: "ajr-spend-guard",
+      name: gcpNames.spendGuard,
       ingress: "INGRESS_TRAFFIC_INTERNAL_ONLY",
       customAudiences: [SPEND_GUARD_AUDIENCE],
-      labels: { application: "agentic-json-resume", component: "spend-guard" },
+      labels: cravftedLabels({ component: "spend-guard" }),
       template: {
-        serviceAccount: accounts.spendGuard.email,
+        serviceAccount: identities.spendGuard.email,
         executionEnvironment: "EXECUTION_ENVIRONMENT_GEN2",
         maxInstanceRequestConcurrency: 4,
         timeout: "120s",
@@ -49,18 +55,18 @@ export function createSpendGuardService({
               { name: "NODE_ENV", value: "production" },
               { name: "PORT", value: "8080" },
               { name: "GCP_PROJECT", value: config.project },
-              { name: "NEST_SERVICE", value: nestService.name },
-              { name: "SCHEDULER_JOB", value: schedule.name },
+              { name: "NEST_API_SERVICE", value: nestApiService.name },
+              { name: "WEEKLY_COMPACTOR_JOB", value: weeklyCompactorSchedule.name },
               {
                 name: "BUDGET_ID",
-                value: budget.name.apply((name) => name.split("/").at(-1) ?? ""),
+                value: monthlyBudget.name.apply((name) => name.split("/").at(-1) ?? ""),
               },
               { name: "BILLING_ACCOUNT_ID", value: config.budgetBillingAccount },
               {
                 name: "EXPECTED_SUBSCRIPTION",
                 value: pulumi.interpolate`projects/${config.project}/subscriptions/${SPEND_GUARD_SUBSCRIPTION}`,
               },
-              { name: "PUSH_SERVICE_ACCOUNT", value: accounts.pubsubPush.email },
+              { name: "PUSH_SERVICE_ACCOUNT", value: identities.budgetAlertPush.email },
               { name: "PUSH_AUDIENCE", value: SPEND_GUARD_AUDIENCE },
               { name: "SPEND_GUARD_THRESHOLD", value: String(config.spendGuardThreshold) },
               { name: "CURRENCY_CODE", value: config.budgetCurrency },
@@ -79,17 +85,17 @@ export function createSpendGuardService({
     { provider, parent, dependsOn },
   );
 
-  const invoker = new gcp.cloudrunv2.ServiceIamBinding(
+  const pushInvoker = new gcp.cloudrunv2.ServiceIamBinding(
     "spend-guard-push-invoker",
     {
       project: config.project,
       location: config.region,
       name: service.name,
       role: "roles/run.invoker",
-      members: [accounts.pubsubPush.member],
+      members: [identities.budgetAlertPush.member],
     },
     { provider, parent, dependsOn: [service] },
   );
 
-  return { service, invoker };
+  return { service, pushInvoker };
 }

@@ -4,7 +4,9 @@ export type GcpConfig = {
   project: string;
   projectNumber?: string;
   region: string;
+  gatewayRegion: string;
   emulatorEndpoint?: string;
+  /** Digest of the Nest image. Used by the HTTP Cloud Run service and the compactor job. */
   nestImage: string;
   spendGuardImage: string;
   firebaseProjectId: string;

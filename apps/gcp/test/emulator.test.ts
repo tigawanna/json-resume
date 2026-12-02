@@ -20,16 +20,18 @@ beforeAll(async () => {
   });
   await pulumi.runtime.runInPulumiStack(async () => {
     const program = await createProgram();
-    nestTemplate = await resolveOutput({ output: program.nest.service.template });
-    await resolveOutput({ output: pulumi.all([program.nest.service.uri, program.budget.name]) });
+    nestTemplate = await resolveOutput({ output: program.nestApi.service.template });
+    await resolveOutput({
+      output: pulumi.all([program.nestApi.service.uri, program.monthlyBudget.name]),
+    });
     return {};
   });
 });
 
 describe("Floci emulator profile", () => {
   it("uses the fixed Gateway backend audience", () => {
-    const nest = resources.find((resource) => resource.inputs.name === "ajr-nest");
-    expect(nest?.inputs.customAudiences).toEqual(["https://ajr-nest"]);
+    const nest = resources.find((resource) => resource.inputs.name === "cravfted-nest");
+    expect(nest?.inputs.customAudiences).toEqual(["https://cravfted-nest"]);
   });
 
   it("points the provider at the emulator", () => {
@@ -46,7 +48,7 @@ describe("Floci emulator profile", () => {
             { name: "NODE_ENV", value: "development" },
             { name: "FIREBASE_PROJECT_ID", value: "mkulima-mdogo-92c1b" },
             { name: "FIREBASE_AUTH_EMULATOR_HOST", value: "host.docker.internal:19099" },
-            { name: "GATEWAY_BACKEND_AUDIENCE", value: "https://ajr-nest" },
+            { name: "GATEWAY_BACKEND_AUDIENCE", value: "https://cravfted-nest" },
             { name: "FRONTEND_URL", value: "http://localhost:3042" },
           ]),
         }),
@@ -58,10 +60,12 @@ describe("Floci emulator profile", () => {
     expect(resources.some((resource) => resource.type === "gcp:projects:Service")).toBe(false);
     expect(resources.some((resource) => resource.type.includes("apigateway"))).toBe(false);
     expect(resources.some((resource) => resource.type.includes("artifactregistry"))).toBe(false);
-    expect(resources.some((resource) => resource.inputs.name === "ajr-nest")).toBe(true);
-    expect(resources.some((resource) => resource.inputs.name === "ajr-event-log-compaction")).toBe(
+    expect(resources.some((resource) => resource.inputs.name === "cravfted-nest")).toBe(true);
+    expect(
+      resources.some((resource) => resource.inputs.name === "cravfted-event-log-compactor"),
+    ).toBe(true);
+    expect(resources.some((resource) => resource.inputs.name === "cravfted-budget-alerts")).toBe(
       true,
     );
-    expect(resources.some((resource) => resource.inputs.name === "ajr-budget-alerts")).toBe(true);
   });
 });

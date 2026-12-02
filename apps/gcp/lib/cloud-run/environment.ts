@@ -8,7 +8,8 @@ export function secretEnvironment({ name, secret }: { name: string; secret: stri
   return { name, valueSource: { secretKeyRef: { secret, version: "latest" } } };
 }
 
-export function nestEnvironment({ config }: { config: GcpConfig }) {
+/** Env for the Nest HTTP Cloud Run service. Web is Hosting; this is API-only. */
+export function nestApiEnvironment({ config }: { config: GcpConfig }) {
   return [
     ...literalEnvironment({
       values: {
@@ -47,7 +48,8 @@ export function nestEnvironment({ config }: { config: GcpConfig }) {
   ];
 }
 
-export function compactionEnvironment({ config }: { config: GcpConfig }) {
+/** Env for the event-log Cloud Run Job. No Firebase/Gateway; Postgres only. */
+export function eventLogCompactorEnvironment({ config }: { config: GcpConfig }) {
   return [
     ...literalEnvironment({
       values: {

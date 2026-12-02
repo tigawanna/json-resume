@@ -23,6 +23,10 @@ export function createMocks({
       resources.push({ type: args.type, name: args.name, inputs });
       const name = optionalString({ value: inputs.name });
       const accountId = optionalString({ value: inputs.accountId });
+      const location =
+        optionalString({ value: inputs.location }) ??
+        optionalString({ value: inputs.region }) ??
+        "europe-west3";
       const state: Record<string, unknown> = { ...inputs };
 
       if (args.type === "gcp:serviceaccount/account:Account" && accountId) {
@@ -32,14 +36,14 @@ export function createMocks({
         state.name = `projects/test-project/serviceAccounts/${email}`;
       }
       if (args.type === "gcp:cloudrunv2/service:Service" && name) {
-        state.name = `projects/test-project/locations/us-central1/services/${name}`;
+        state.name = `projects/test-project/locations/${location}/services/${name}`;
         state.uri = `https://${name}-mock.run.app`;
       }
       if (args.type === "gcp:cloudrunv2/job:Job" && name) {
-        state.name = `projects/test-project/locations/us-central1/jobs/${name}`;
+        state.name = `projects/test-project/locations/${location}/jobs/${name}`;
       }
       if (args.type === "gcp:cloudscheduler/job:Job" && name) {
-        state.name = `projects/test-project/locations/us-central1/jobs/${name}`;
+        state.name = `projects/test-project/locations/${location}/jobs/${name}`;
       }
       if (args.type === "gcp:pubsub/topic:Topic" && name) {
         state.name = `projects/test-project/topics/${name}`;
@@ -52,10 +56,11 @@ export function createMocks({
         state.name = `projects/test-project/locations/global/apis/${name}`;
       }
       if (args.type === "gcp:apigateway/apiConfig:ApiConfig") {
-        state.name = "projects/test-project/locations/global/apis/ajr-api/configs/ajr-v1-mock";
+        state.name =
+          "projects/test-project/locations/global/apis/cravfted-api/configs/cravfted-v1-mock";
       }
       if (args.type === "gcp:apigateway/gateway:Gateway") {
-        state.defaultHostname = "ajr-gateway-mock.us-central1.gateway.dev";
+        state.defaultHostname = `cravfted-gateway-mock.${location}.gateway.dev`;
       }
       if (args.type === "gcp:billing/budget:Budget") {
         state.name = "billingAccounts/ABC123/budgets/budget-id";

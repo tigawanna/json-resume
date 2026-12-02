@@ -1,8 +1,10 @@
 export type SpendGuardConfig = {
   port: number;
   project: string;
-  nestService: string;
-  schedulerJob: string;
+  /** Cloud Run resource name of the Nest API (`cravfted-nest`). */
+  nestApiService: string;
+  /** Cloud Scheduler resource name of the weekly event-log compactor. */
+  weeklyCompactorJob: string;
   budgetId: string;
   billingAccountId: string;
   expectedSubscription: string;
@@ -32,8 +34,8 @@ export function parseConfig({
   return {
     port,
     project: required({ env, key: "GCP_PROJECT" }),
-    nestService: required({ env, key: "NEST_SERVICE" }),
-    schedulerJob: required({ env, key: "SCHEDULER_JOB" }),
+    nestApiService: required({ env, key: "NEST_API_SERVICE" }),
+    weeklyCompactorJob: required({ env, key: "WEEKLY_COMPACTOR_JOB" }),
     budgetId: required({ env, key: "BUDGET_ID" }),
     billingAccountId: required({ env, key: "BILLING_ACCOUNT_ID" }),
     expectedSubscription: required({ env, key: "EXPECTED_SUBSCRIPTION" }),

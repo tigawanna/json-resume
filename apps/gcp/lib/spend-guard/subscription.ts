@@ -1,25 +1,26 @@
 import * as gcp from "@pulumi/gcp";
 import * as pulumi from "@pulumi/pulumi";
 import type { GcpConfig } from "../config/index.js";
-import type { ServiceAccounts } from "../iam/accounts.js";
+import type { RuntimeIdentities } from "../iam/accounts.js";
 import { SPEND_GUARD_AUDIENCE, SPEND_GUARD_SUBSCRIPTION } from "./service.js";
 
+/** Billing budget Pub/Sub → spend-guard Cloud Run (OIDC). At-least-once. */
 export function createSpendGuardSubscription({
   config,
-  accounts,
+  identities,
   topic,
-  guardService,
-  guardInvoker,
+  spendGuardService,
+  spendGuardInvoker,
   pushTokenCreator,
   provider,
   parent,
   dependsOn,
 }: {
   config: GcpConfig;
-  accounts: ServiceAccounts;
+  identities: RuntimeIdentities;
   topic: gcp.pubsub.Topic;
-  guardService: gcp.cloudrunv2.Service;
-  guardInvoker: gcp.cloudrunv2.ServiceIamBinding;
+  spendGuardService: gcp.cloudrunv2.Service;
+  spendGuardInvoker: gcp.cloudrunv2.ServiceIamBinding;
   pushTokenCreator: gcp.serviceaccount.IAMBinding;
   provider: gcp.Provider;
   parent: pulumi.ComponentResource;
@@ -34,14 +35,18 @@ export function createSpendGuardSubscription({
       ackDeadlineSeconds: 120,
       messageRetentionDuration: "604800s",
       retryPolicy: { minimumBackoff: "10s", maximumBackoff: "600s" },
-      pushConfig: pulumi.output(guardService.uri).apply((endpoint) => ({
+      pushConfig: pulumi.output(spendGuardService.uri).apply((endpoint) => ({
         pushEndpoint: endpoint,
         oidcToken: {
-          serviceAccountEmail: accounts.pubsubPush.email,
+          serviceAccountEmail: identities.budgetAlertPush.email,
           audience: SPEND_GUARD_AUDIENCE,
         },
       })),
     },
-    { provider, parent, dependsOn: [...dependsOn, guardService, guardInvoker, pushTokenCreator] },
+    {
+      provider,
+      parent,
+      dependsOn: [...dependsOn, spendGuardService, spendGuardInvoker, pushTokenCreator],
+    },
   );
 }

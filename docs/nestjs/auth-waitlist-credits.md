@@ -88,7 +88,7 @@ must run before costly work. Nest throttling and database caps remain necessary.
 - Gateway routes come from Nest OpenAPI plus explicit public method policy.
   Health, public résumé read, waitlist join, docs, and preflight are public;
   `@Public()` alone is not gateway policy.
-- The Gateway OpenAPI backend `jwtAudience` defaults to `https://ajr-nest` and
+- The Gateway OpenAPI backend `jwtAudience` defaults to `https://cravfted-nest` and
   must match `GATEWAY_BACKEND_AUDIENCE`.
 - Hosted AI routes are excluded from the main Nest document and are not currently
   exposed by the Gateway. Add explicit SSE policy before exposing them.

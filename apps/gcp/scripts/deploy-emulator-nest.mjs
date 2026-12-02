@@ -1,3 +1,4 @@
+/** Floci smoke: Nest API Cloud Run only. Does not deploy Gateway, compactor, or spend guard. */
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,7 +10,7 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 const endpoint = process.env.FLOCI_GCP_ENDPOINT ?? "http://localhost:4588";
 const project = process.env.FLOCI_GCP_PROJECT ?? "cravfted";
 const location = process.env.FLOCI_GCP_LOCATION ?? "us-central1";
-const serviceId = process.env.FLOCI_NEST_SERVICE_ID ?? "ajr-nest-emulator";
+const serviceId = process.env.FLOCI_NEST_SERVICE_ID ?? "cravfted-nest-emulator";
 const frontendUrl = process.env.FLOCI_FRONTEND_URL ?? "http://localhost:3042";
 const firebaseProjectId = process.env.FIREBASE_PROJECT_ID ?? "mkulima-mdogo-92c1b";
 const firebaseAuthEmulatorHost =
@@ -17,7 +18,7 @@ const firebaseAuthEmulatorHost =
 const parent = `projects/${project}/locations/${location}`;
 const serviceName = `${parent}/services/${serviceId}`;
 
-const postgresUrl = await readSecret("ajr-postgres-url");
+const postgresUrl = await readSecret("cravfted-postgres-url");
 const env = {
   NODE_ENV: "development",
   PORT: "8080",
@@ -26,7 +27,7 @@ const env = {
   POSTGRES_POOL_MAX: "2",
   SYNC_PROJECTION_ENABLED: "false",
   FIREBASE_PROJECT_ID: firebaseProjectId,
-  GATEWAY_BACKEND_AUDIENCE: "https://ajr-nest",
+  GATEWAY_BACKEND_AUDIENCE: "https://cravfted-nest",
   FIREBASE_AUTH_EMULATOR_HOST: firebaseAuthEmulatorHost,
   POSTGRES_URL: postgresUrl,
 };
@@ -34,11 +35,11 @@ const template = {
   executionEnvironment: "EXECUTION_ENVIRONMENT_GEN2",
   maxInstanceRequestConcurrency: 20,
   timeout: "300s",
-  scaling: { minInstanceCount: 0, maxInstanceCount: 3 },
+  scaling: { minInstanceCount: 0, maxInstanceCount: 2 },
   containers: [
     {
       name: "nest",
-      image: process.env.FLOCI_NEST_IMAGE ?? "ajr-nest:local",
+      image: process.env.FLOCI_NEST_IMAGE ?? "cravfted-nest:local",
       ports: [{ name: "http1", containerPort: 8080 }],
       env: Object.entries(env).map(([name, value]) => ({ name, value })),
       resources: { limits: { cpu: "1", memory: "512Mi" } },
@@ -53,7 +54,7 @@ if (existing.ok) {
     `${endpoint}/v2/${serviceName}?updateMask=template,customAudiences`,
     {
       method: "PATCH",
-      body: { template, customAudiences: ["https://ajr-nest"] },
+      body: { template, customAudiences: ["https://cravfted-nest"] },
     },
   );
 } else {
@@ -62,8 +63,8 @@ if (existing.ok) {
     body: {
       name: serviceName,
       ingress: "INGRESS_TRAFFIC_ALL",
-      customAudiences: ["https://ajr-nest"],
-      labels: { application: "agentic-json-resume", component: "nest", managedBy: "floci" },
+      customAudiences: ["https://cravfted-nest"],
+      labels: { application: "cravfted", component: "nest-api", managedBy: "floci" },
       template,
     },
   });

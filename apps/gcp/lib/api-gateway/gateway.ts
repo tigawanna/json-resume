@@ -1,41 +1,50 @@
-import { readFile } from "node:fs/promises";
 import * as gcp from "@pulumi/gcp";
 import * as pulumi from "@pulumi/pulumi";
+import { readFile } from "node:fs/promises";
 import type { GcpConfig } from "../config/index.js";
-import type { ServiceAccounts } from "../iam/accounts.js";
+import type { RuntimeIdentities } from "../iam/accounts.js";
+import { cravftedLabels, gcpNames } from "../names.js";
 import { transformOpenApi } from "./openapi.js";
 
-export async function createGateway({
+/**
+ * Public HTTPS front door. Validates Firebase ID tokens, then calls Nest Cloud
+ * Run with a Google identity token. Premium/waitlist/admin stay in Nest.
+ *
+ * `gatewayUrl` stack output is `VITE_NEST_API_URL`. The web app is Hosting, not
+ * this Gateway. Region is `gatewayRegion` (not Nest's Frankfurt region): API
+ * Gateway is not available in europe-west3.
+ */
+export async function createFirebaseApiGateway({
   config,
-  accounts,
-  nestService,
-  nestInvoker,
+  identities,
+  nestApiService,
+  nestApiInvoker,
   provider,
   parent,
   dependsOn,
 }: {
   config: GcpConfig;
-  accounts: ServiceAccounts;
-  nestService: gcp.cloudrunv2.Service;
-  nestInvoker: gcp.cloudrunv2.ServiceIamBinding;
+  identities: RuntimeIdentities;
+  nestApiService: gcp.cloudrunv2.Service;
+  nestApiInvoker: gcp.cloudrunv2.ServiceIamBinding;
   provider: gcp.Provider;
   parent: pulumi.ComponentResource;
   dependsOn: pulumi.Resource[];
 }) {
   const source = await readFile(config.apiSpecPath, "utf8");
   const api = new gcp.apigateway.Api(
-    "api",
+    "firebase-api",
     {
       project: config.project,
-      apiId: "ajr-api",
-      displayName: "Agentic JSON Resume API",
-      labels: { application: "agentic-json-resume", managedBy: "pulumi" },
+      apiId: gcpNames.api,
+      displayName: "CraVfted API",
+      labels: cravftedLabels(),
     },
     { provider, parent, dependsOn },
   );
 
   const contents = pulumi
-    .all([nestService.uri, config.firebaseProjectId])
+    .all([nestApiService.uri, config.firebaseProjectId])
     .apply(([uri, projectId]) => {
       const spec = transformOpenApi({
         source,
@@ -46,27 +55,29 @@ export async function createGateway({
     });
 
   const apiConfig = new gcp.apigateway.ApiConfig(
-    "api-config",
+    "firebase-api-config",
     {
       project: config.project,
       api: api.name,
-      apiConfigIdPrefix: "ajr-v1-",
-      displayName: "Agentic JSON Resume API v1",
-      gatewayConfig: { backendConfig: { googleServiceAccount: accounts.gateway.email } },
+      apiConfigIdPrefix: gcpNames.apiConfigPrefix,
+      displayName: "CraVfted API v1",
+      gatewayConfig: {
+        backendConfig: { googleServiceAccount: identities.firebaseApiGateway.email },
+      },
       openapiDocuments: [{ document: { path: "gateway.openapi.yaml", contents } }],
     },
-    { provider, parent, dependsOn: [...dependsOn, api, nestInvoker] },
+    { provider, parent, dependsOn: [...dependsOn, api, nestApiInvoker] },
   );
 
   const gateway = new gcp.apigateway.Gateway(
-    "gateway",
+    "firebase-api-gateway",
     {
       project: config.project,
-      region: config.region,
-      gatewayId: "ajr-gateway",
-      displayName: "Agentic JSON Resume Gateway",
+      region: config.gatewayRegion,
+      gatewayId: gcpNames.gateway,
+      displayName: "CraVfted Gateway",
       apiConfig: apiConfig.name,
-      labels: { application: "agentic-json-resume", managedBy: "pulumi" },
+      labels: cravftedLabels(),
     },
     { provider, parent, dependsOn: [apiConfig] },
   );

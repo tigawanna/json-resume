@@ -1,6 +1,6 @@
 import type { SpendGuardConfig } from "../../runtime/src/config.js";
-import type { GoogleApiClient, GoogleRequest } from "../../runtime/src/google/client.js";
 import type { PushTokenClient } from "../../runtime/src/google/auth.js";
+import type { GoogleApiClient, GoogleRequest } from "../../runtime/src/google/client.js";
 import { spendGuardConfig } from "../fixtures.js";
 
 export function createFakeGoogleApi({
@@ -16,7 +16,7 @@ export function createFakeGoogleApi({
       if (failActions && (request.method === "PATCH" || request.method === "POST")) {
         throw new Error("Action failed");
       }
-      if (request.url === `https://run.googleapis.com/v2/${config.nestService}`) {
+      if (request.url === `https://run.googleapis.com/v2/${config.nestApiService}`) {
         if (request.method === "PATCH") {
           serviceDisabled = true;
           return {
@@ -30,17 +30,20 @@ export function createFakeGoogleApi({
           data: {
             scaling: serviceDisabled
               ? { scalingMode: "MANUAL", manualInstanceCount: 0 }
-              : { scalingMode: "AUTOMATIC", minInstanceCount: 0, maxInstanceCount: 3 },
+              : { scalingMode: "AUTOMATIC", minInstanceCount: 0, maxInstanceCount: 2 },
           },
         };
       }
       if (request.url.includes("/services/operations/disable")) {
         return { data: { done: true } };
       }
-      if (request.url === `https://cloudscheduler.googleapis.com/v1/${config.schedulerJob}`) {
+      if (request.url === `https://cloudscheduler.googleapis.com/v1/${config.weeklyCompactorJob}`) {
         return { data: { state: schedulerPaused ? "PAUSED" : "ENABLED" } };
       }
-      if (request.url === `https://cloudscheduler.googleapis.com/v1/${config.schedulerJob}:pause`) {
+      if (
+        request.url ===
+        `https://cloudscheduler.googleapis.com/v1/${config.weeklyCompactorJob}:pause`
+      ) {
         schedulerPaused = true;
         return { data: { state: "PAUSED" } };
       }

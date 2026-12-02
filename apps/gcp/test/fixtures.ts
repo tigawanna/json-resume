@@ -1,18 +1,20 @@
 import type { GcpConfig } from "../lib/config/index.js";
+import { GCP_COMPUTE_REGION, GCP_GATEWAY_REGION, gcpNames } from "../lib/names.js";
 import type { SpendGuardConfig } from "../runtime/src/config.js";
 
 export const gcpConfig: GcpConfig = {
   project: "test-project",
   projectNumber: undefined,
-  region: "us-central1",
-  nestImage: "us-central1-docker.pkg.dev/test-project/ajr/nest@sha256:nest",
-  spendGuardImage: "us-central1-docker.pkg.dev/test-project/ajr/spend-guard@sha256:guard",
+  region: GCP_COMPUTE_REGION,
+  gatewayRegion: GCP_GATEWAY_REGION,
+  nestImage: `${GCP_COMPUTE_REGION}-docker.pkg.dev/test-project/${gcpNames.imageRepository}/nest@sha256:nest`,
+  spendGuardImage: `${GCP_COMPUTE_REGION}-docker.pkg.dev/test-project/${gcpNames.imageRepository}/spend-guard@sha256:guard`,
   firebaseProjectId: "test-firebase",
   authProvider: "firebase",
   apiSpecPath: "/tmp/gateway.openapi.yaml",
   nestOpenApiPathPrefix: "/api",
-  postgresSecretName: "ajr-postgres-url",
-  gatewayBackendAudience: "https://ajr-nest",
+  postgresSecretName: gcpNames.postgresSecret,
+  gatewayBackendAudience: gcpNames.nestApiAudience,
   serverUrl: "https://api.example.com",
   frontendUrl: "https://example.com",
   schedulerPaused: true,
@@ -22,7 +24,7 @@ export const gcpConfig: GcpConfig = {
   budgetAmount: 50,
   budgetCurrency: "USD",
   spendGuardThreshold: 1,
-  nestMaxInstances: 3,
+  nestMaxInstances: 2,
   nestConcurrency: 20,
   nestCpu: "1",
   nestMemory: "512Mi",
@@ -34,6 +36,7 @@ export const gcpConfig: GcpConfig = {
 export const pulumiConfig = {
   "gcp:project": gcpConfig.project,
   "gcp:region": gcpConfig.region,
+  "gcp:gatewayRegion": gcpConfig.gatewayRegion,
   "gcp:nestImage": gcpConfig.nestImage,
   "gcp:spendGuardImage": gcpConfig.spendGuardImage,
   "gcp:firebaseProjectId": gcpConfig.firebaseProjectId,
@@ -51,13 +54,13 @@ export const pulumiConfig = {
 export const spendGuardConfig: SpendGuardConfig = {
   port: 8080,
   project: "test-project",
-  nestService: "projects/test-project/locations/us-central1/services/ajr-nest",
-  schedulerJob: "projects/test-project/locations/us-central1/jobs/ajr-weekly-compaction",
+  nestApiService: `projects/test-project/locations/us-central1/services/${gcpNames.nestApi}`,
+  weeklyCompactorJob: `projects/test-project/locations/us-central1/jobs/${gcpNames.weeklyCompactor}`,
   budgetId: "budget-id",
   billingAccountId: "ABC123",
-  expectedSubscription: "projects/test-project/subscriptions/ajr-budget-spend-guard",
-  pushServiceAccount: "ajr-pubsub-push@test-project.iam.gserviceaccount.com",
-  pushAudience: "https://ajr-spend-guard",
+  expectedSubscription: `projects/test-project/subscriptions/${gcpNames.spendGuardSubscription}`,
+  pushServiceAccount: `${gcpNames.accounts.budgetAlertPush}@test-project.iam.gserviceaccount.com`,
+  pushAudience: gcpNames.spendGuardAudience,
   threshold: 1,
   currencyCode: "USD",
 };

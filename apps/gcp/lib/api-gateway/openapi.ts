@@ -2,6 +2,7 @@ import { parse, stringify } from "yaml";
 import type { GcpConfig } from "../config/index.js";
 import { HTTP_METHODS, PUBLIC_OPERATIONS, REQUIRED_PUBLIC_OPERATIONS } from "./policy.js";
 
+/** Nest OpenAPI → Gateway spec: Firebase security, `/api` prefix, Nest backend. */
 export function transformOpenApi({
   source,
   config,
@@ -21,10 +22,10 @@ export function transformOpenApi({
     document,
     firebaseProjectId: config.firebaseProjectId,
   });
-  document["x-google-backend"] = "nest";
+  document["x-google-backend"] = "nest-api";
   document["x-google-api-management"] = {
     backends: {
-      nest: {
+      "nest-api": {
         address: backendAddress,
         jwtAudience: config.gatewayBackendAudience,
         pathTranslation: "APPEND_PATH_TO_ADDRESS",

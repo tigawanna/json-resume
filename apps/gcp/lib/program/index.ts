@@ -1,79 +1,91 @@
 import * as gcp from "@pulumi/gcp";
 import * as pulumi from "@pulumi/pulumi";
+import { createFirebaseApiGateway } from "../api-gateway/gateway.js";
 import { createRepository } from "../artifact-registry/repository.js";
-import { createBudget } from "../budget/budget.js";
-import { createBudgetTopic } from "../budget/topic.js";
+import { createMonthlyProjectBudget } from "../budget/budget.js";
+import { createBudgetAlertTopic } from "../budget/topic.js";
+import { createEventLogCompactorJob } from "../cloud-run/event-log-compactor.js";
+import { createNestApiService } from "../cloud-run/nest-api.js";
 import { loadConfig } from "../config/index.js";
-import { createCompactionJob } from "../cloud-run/compaction-job.js";
-import { createNestService } from "../cloud-run/nest-service.js";
-import { createServiceAccounts } from "../iam/accounts.js";
+import { createRuntimeIdentities } from "../iam/accounts.js";
 import { grantSpendGuardAccess } from "../iam/spend-guard.js";
-import { createGateway } from "../api-gateway/gateway.js";
 import { createProvider } from "../platform/provider.js";
-import { enableApis } from "../platform/services.js";
-import { createCompactionSchedule } from "../scheduler/compaction.js";
-import { grantSecretAccess, nestSecretNames } from "../secrets/bindings.js";
+import { enableGoogleApis } from "../platform/services.js";
+import { createWeeklyCompactorSchedule } from "../scheduler/weekly-compactor.js";
+import { grantSecretAccess, nestApiSecretNames } from "../secrets/bindings.js";
 import { createSpendGuardService } from "../spend-guard/service.js";
 import { createSpendGuardSubscription } from "../spend-guard/subscription.js";
 
+/** Nest API (`cravfted-nest`), event-log compactor job + weekly schedule, Firebase API Gateway, spend guard. Web/Postgres/Auth are not here. */
 export async function createProgram() {
   const config = loadConfig();
   const provider = createProvider({ config });
-  const platform = new pulumi.ComponentResource("ajr:gcp:Platform", "agentic-json-resume");
-  const apis = config.emulatorEndpoint ? [] : enableApis({ config, provider, parent: platform });
-  const accounts = createServiceAccounts({ config, provider, parent: platform, dependsOn: apis });
-  const repository = config.emulatorEndpoint
-    ? undefined
-    : createRepository({ config, provider, parent: platform, dependsOn: apis });
-
-  const nestSecrets = grantSecretAccess({
+  const platform = new pulumi.ComponentResource("cravfted:gcp:Platform", "cravfted");
+  const apis = config.emulatorEndpoint
+    ? []
+    : enableGoogleApis({ config, provider, parent: platform });
+  const identities = createRuntimeIdentities({
     config,
-    namePrefix: "nest",
-    serviceAccount: accounts.nest,
-    secretNames: nestSecretNames({ config }),
     provider,
     parent: platform,
     dependsOn: apis,
   });
-  const compactionSecrets = grantSecretAccess({
+  const imageRepository = config.emulatorEndpoint
+    ? undefined
+    : createRepository({ config, provider, parent: platform, dependsOn: apis });
+
+  const nestApiSecrets = grantSecretAccess({
     config,
-    namePrefix: "compaction",
-    serviceAccount: accounts.compaction,
+    namePrefix: "nest-api",
+    serviceAccount: identities.nestApi,
+    secretNames: nestApiSecretNames({ config }),
+    provider,
+    parent: platform,
+    dependsOn: apis,
+  });
+  const eventLogCompactorSecrets = grantSecretAccess({
+    config,
+    namePrefix: "event-log-compactor",
+    serviceAccount: identities.eventLogCompactor,
     secretNames: [config.postgresSecretName],
     provider,
     parent: platform,
     dependsOn: apis,
   });
 
-  const nest = createNestService({
+  const nestApi = createNestApiService({
     config,
-    accounts,
+    identities,
     provider,
     parent: platform,
-    dependsOn: [...apis, ...(repository ? [repository] : []), ...nestSecrets],
+    dependsOn: [...apis, ...(imageRepository ? [imageRepository] : []), ...nestApiSecrets],
   });
-  const compaction = createCompactionJob({
+  const eventLogCompactor = createEventLogCompactorJob({
     config,
-    accounts,
+    identities,
     provider,
     parent: platform,
-    dependsOn: [...apis, ...(repository ? [repository] : []), ...compactionSecrets],
+    dependsOn: [
+      ...apis,
+      ...(imageRepository ? [imageRepository] : []),
+      ...eventLogCompactorSecrets,
+    ],
   });
-  const scheduler = createCompactionSchedule({
+  const weeklyCompactor = createWeeklyCompactorSchedule({
     config,
-    accounts,
-    job: compaction,
+    identities,
+    eventLogCompactor,
     provider,
     parent: platform,
     dependsOn: apis,
   });
-  const gateway = config.emulatorEndpoint
+  const firebaseApiGateway = config.emulatorEndpoint
     ? undefined
-    : await createGateway({
+    : await createFirebaseApiGateway({
         config,
-        accounts,
-        nestService: nest.service,
-        nestInvoker: nest.invoker,
+        identities,
+        nestApiService: nestApi.service,
+        nestApiInvoker: nestApi.gatewayInvoker,
         provider,
         parent: platform,
         dependsOn: apis,
@@ -82,46 +94,46 @@ export async function createProgram() {
   const projectNumber = config.projectNumber
     ? pulumi.output(config.projectNumber)
     : gcp.organizations.getProjectOutput({ projectId: config.project }, { provider }).number;
-  const budgetTopic = createBudgetTopic({
+  const budgetAlertTopic = createBudgetAlertTopic({
     config,
-    accounts,
+    identities,
     projectNumber,
     provider,
     parent: platform,
     dependsOn: apis,
   });
-  const budget = createBudget({
+  const monthlyBudget = createMonthlyProjectBudget({
     config,
-    topicName: budgetTopic.topic.name,
+    topicName: budgetAlertTopic.topic.name,
     projectNumber,
     provider,
     parent: platform,
-    dependsOn: [...apis, budgetTopic.topic, budgetTopic.billingPublisher],
+    dependsOn: [...apis, budgetAlertTopic.topic, budgetAlertTopic.billingPublisher],
   });
-  const guardAccess = grantSpendGuardAccess({
+  const spendGuardAccess = grantSpendGuardAccess({
     config,
-    serviceAccount: accounts.spendGuard,
+    serviceAccount: identities.spendGuard,
     provider,
     parent: platform,
     dependsOn: apis,
   });
-  const guard = createSpendGuardService({
+  const spendGuard = createSpendGuardService({
     config,
-    accounts,
-    budget,
-    nestService: nest.service,
-    schedule: scheduler.schedule,
+    identities,
+    monthlyBudget,
+    nestApiService: nestApi.service,
+    weeklyCompactorSchedule: weeklyCompactor.schedule,
     provider,
     parent: platform,
-    dependsOn: [...apis, guardAccess],
+    dependsOn: [...apis, spendGuardAccess],
   });
-  const subscription = createSpendGuardSubscription({
+  const spendGuardSubscription = createSpendGuardSubscription({
     config,
-    accounts,
-    topic: budgetTopic.topic,
-    guardService: guard.service,
-    guardInvoker: guard.invoker,
-    pushTokenCreator: budgetTopic.pushTokenCreator,
+    identities,
+    topic: budgetAlertTopic.topic,
+    spendGuardService: spendGuard.service,
+    spendGuardInvoker: spendGuard.pushInvoker,
+    pushTokenCreator: budgetAlertTopic.pushTokenCreator,
     provider,
     parent: platform,
     dependsOn: apis,
@@ -129,23 +141,23 @@ export async function createProgram() {
 
   return {
     config,
-    accounts,
-    nest,
-    compaction,
-    scheduler,
-    gateway,
-    budget,
-    budgetTopic,
-    guard,
-    subscription,
+    identities,
+    nestApi,
+    eventLogCompactor,
+    weeklyCompactor,
+    firebaseApiGateway,
+    monthlyBudget,
+    budgetAlertTopic,
+    spendGuard,
+    spendGuardSubscription,
     outputs: {
-      gatewayUrl: gateway
-        ? gateway.gateway.defaultHostname.apply((hostname) => `https://${hostname}`)
+      gatewayUrl: firebaseApiGateway
+        ? firebaseApiGateway.gateway.defaultHostname.apply((hostname) => `https://${hostname}`)
         : pulumi.output(""),
-      nestServiceName: nest.service.name,
-      compactionJobName: compaction.name,
-      schedulerName: scheduler.schedule.name,
-      budgetId: budget.name.apply((name) => name.split("/").at(-1) ?? ""),
+      nestApiServiceName: nestApi.service.name,
+      eventLogCompactorJobName: eventLogCompactor.name,
+      weeklyCompactorScheduleName: weeklyCompactor.schedule.name,
+      budgetId: monthlyBudget.name.apply((name) => name.split("/").at(-1) ?? ""),
     },
   };
 }

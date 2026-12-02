@@ -4,14 +4,14 @@ import { spendGuardConfig } from "../fixtures.js";
 import { createFakeGoogleApi } from "./fakes.js";
 
 describe("shutdown actions", () => {
-  it("disables Nest and pauses Scheduler, then verifies both states", async () => {
+  it("disables the Nest API and pauses the weekly compactor", async () => {
     const fake = createFakeGoogleApi();
     await disableWorkloads({ config: spendGuardConfig, client: fake.client });
     expect(fake.isDisabled()).toBe(true);
     expect(fake.requests).toContainEqual(
       expect.objectContaining({
         method: "PATCH",
-        url: `https://run.googleapis.com/v2/${spendGuardConfig.nestService}`,
+        url: `https://run.googleapis.com/v2/${spendGuardConfig.nestApiService}`,
         params: { updateMask: "scaling.manualInstanceCount" },
         data: { scaling: { manualInstanceCount: 0 } },
       }),
@@ -19,7 +19,7 @@ describe("shutdown actions", () => {
     expect(fake.requests).toContainEqual(
       expect.objectContaining({
         method: "POST",
-        url: `https://cloudscheduler.googleapis.com/v1/${spendGuardConfig.schedulerJob}:pause`,
+        url: `https://cloudscheduler.googleapis.com/v1/${spendGuardConfig.weeklyCompactorJob}:pause`,
       }),
     );
   });

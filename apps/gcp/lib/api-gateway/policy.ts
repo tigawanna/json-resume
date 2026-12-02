@@ -1,3 +1,4 @@
+/** Method+path pairs that skip Firebase at the Gateway. Nest still authorizes. */
 export const HTTP_METHODS = ["get", "post", "put", "patch", "delete", "head", "options"] as const;
 
 export const PUBLIC_OPERATIONS = new Set([

@@ -1,8 +1,9 @@
 import { GoogleAuth, OAuth2Client } from "google-auth-library";
 import { parseConfig } from "./config.js";
-import { createSpendGuardServer } from "./server.js";
 import { createGoogleApiClient } from "./google/client.js";
+import { createSpendGuardServer } from "./server.js";
 
+// Spend-guard process (not Nest): budget Pub/Sub → scale Nest API + pause compactor.
 const config = parseConfig({ env: process.env });
 const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/cloud-platform"] });
 const client = new OAuth2Client();

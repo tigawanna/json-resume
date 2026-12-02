@@ -80,8 +80,8 @@ describe("spend guard configuration", () => {
 function environment(): Record<string, string> {
   return {
     GCP_PROJECT: spendGuardConfig.project,
-    NEST_SERVICE: spendGuardConfig.nestService,
-    SCHEDULER_JOB: spendGuardConfig.schedulerJob,
+    NEST_API_SERVICE: spendGuardConfig.nestApiService,
+    WEEKLY_COMPACTOR_JOB: spendGuardConfig.weeklyCompactorJob,
     BUDGET_ID: spendGuardConfig.budgetId,
     BILLING_ACCOUNT_ID: spendGuardConfig.billingAccountId,
     EXPECTED_SUBSCRIPTION: spendGuardConfig.expectedSubscription,

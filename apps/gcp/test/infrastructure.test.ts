@@ -1,6 +1,6 @@
 import * as pulumi from "@pulumi/pulumi";
-import { parse } from "yaml";
 import { beforeAll, describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { createProgram } from "../lib/program/index.js";
 import { pulumiConfig } from "./fixtures.js";
 import { createMocks, requireRecord, resolveOutput, type RecordedResource } from "./mocks.js";
@@ -17,9 +17,9 @@ beforeAll(async () => {
     await resolveOutput({
       output: pulumi.all([
         requireGateway().apiConfig.openapiDocuments,
-        program.guard.service.uri,
-        program.subscription.pushConfig,
-        program.budget.name,
+        program.spendGuard.service.uri,
+        program.spendGuardSubscription.pushConfig,
+        program.monthlyBudget.name,
       ]),
     });
     return {};
@@ -29,14 +29,16 @@ beforeAll(async () => {
 describe("GCP Pulumi program", () => {
   it("keeps Nest IAM-private and does not deploy the frontend", async () => {
     const current = requireProgram();
-    expect(await resolveOutput({ output: current.nest.service.ingress })).toBe(
+    expect(await resolveOutput({ output: current.nestApi.service.ingress })).toBe(
       "INGRESS_TRAFFIC_ALL",
     );
-    expect(await resolveOutput({ output: current.nest.service.customAudiences })).toEqual([
-      "https://ajr-nest",
+    expect(await resolveOutput({ output: current.nestApi.service.customAudiences })).toEqual([
+      "https://cravfted-nest",
     ]);
-    expect(await resolveOutput({ output: current.nest.service.template })).toMatchObject({
-      scaling: { minInstanceCount: 0, maxInstanceCount: 3 },
+    expect(await resolveOutput({ output: current.nestApi.service.location })).toBe("europe-west3");
+    expect(await resolveOutput({ output: requireGateway().gateway.region })).toBe("europe-west1");
+    expect(await resolveOutput({ output: current.nestApi.service.template })).toMatchObject({
+      scaling: { minInstanceCount: 0, maxInstanceCount: 2 },
       maxInstanceRequestConcurrency: 20,
       containers: [
         {
@@ -46,12 +48,14 @@ describe("GCP Pulumi program", () => {
         },
       ],
     });
-    const gatewayEmail = await resolveOutput({ output: current.accounts.gateway.email });
-    const nestMembers = await resolveOutput({ output: current.nest.invoker.members });
+    const gatewayEmail = await resolveOutput({
+      output: current.identities.firebaseApiGateway.email,
+    });
+    const nestMembers = await resolveOutput({ output: current.nestApi.gatewayInvoker.members });
     expect(nestMembers).toEqual([`serviceAccount:${gatewayEmail}`]);
     expect(nestMembers).not.toContain("allUsers");
-    expect(resources.some((resource) => resource.inputs.name === "ajr-web")).toBe(false);
-    expect(resources.some((resource) => resource.inputs.accountId === "ajr-web")).toBe(false);
+    expect(resources.some((resource) => resource.inputs.name === "cravfted-web")).toBe(false);
+    expect(resources.some((resource) => resource.inputs.accountId === "cravfted-web")).toBe(false);
   });
 
   it("publishes an authenticated gateway config with a private backend", async () => {
@@ -69,7 +73,9 @@ describe("GCP Pulumi program", () => {
     expect(paths["/api/me"]).toMatchObject({ get: { security: [{ firebase: [] }] } });
     expect(paths["/api/waitlist"]).toMatchObject({ post: { security: [] } });
     expect(paths["/health"]).toMatchObject({ get: { security: [] }, options: { security: [] } });
-    const gatewayEmail = await resolveOutput({ output: current.accounts.gateway.email });
+    const gatewayEmail = await resolveOutput({
+      output: current.identities.firebaseApiGateway.email,
+    });
     expect(await resolveOutput({ output: gateway.apiConfig.gatewayConfig })).toMatchObject({
       backendConfig: { googleServiceAccount: gatewayEmail },
     });
@@ -77,7 +83,7 @@ describe("GCP Pulumi program", () => {
 
   it("runs one dry-run compaction task and starts its weekly scheduler paused", async () => {
     const current = requireProgram();
-    expect(await resolveOutput({ output: current.compaction.template })).toMatchObject({
+    expect(await resolveOutput({ output: current.eventLogCompactor.template })).toMatchObject({
       taskCount: 1,
       parallelism: 1,
       template: {
@@ -95,11 +101,15 @@ describe("GCP Pulumi program", () => {
         ],
       },
     });
-    expect(await resolveOutput({ output: current.scheduler.schedule.paused })).toBe(true);
-    expect(await resolveOutput({ output: current.scheduler.schedule.retryConfig })).toMatchObject({
+    expect(await resolveOutput({ output: current.weeklyCompactor.schedule.paused })).toBe(true);
+    expect(
+      await resolveOutput({ output: current.weeklyCompactor.schedule.retryConfig }),
+    ).toMatchObject({
       retryCount: 0,
     });
-    expect(await resolveOutput({ output: current.scheduler.schedule.httpTarget })).toMatchObject({
+    expect(
+      await resolveOutput({ output: current.weeklyCompactor.schedule.httpTarget }),
+    ).toMatchObject({
       httpMethod: "POST",
       oauthToken: { scope: "https://www.googleapis.com/auth/cloud-platform" },
     });
@@ -107,28 +117,30 @@ describe("GCP Pulumi program", () => {
 
   it("wires budget notifications to an authenticated, least-privilege guard", async () => {
     const current = requireProgram();
-    expect(await resolveOutput({ output: current.budget.budgetFilter })).toMatchObject({
+    expect(await resolveOutput({ output: current.monthlyBudget.budgetFilter })).toMatchObject({
       calendarPeriod: "MONTH",
       projects: ["projects/123456789"],
     });
-    expect(await resolveOutput({ output: current.budget.allUpdatesRule })).toMatchObject({
-      pubsubTopic: "projects/test-project/topics/ajr-budget-alerts",
+    expect(await resolveOutput({ output: current.monthlyBudget.allUpdatesRule })).toMatchObject({
+      pubsubTopic: "projects/test-project/topics/cravfted-budget-alerts",
       schemaVersion: "1.0",
     });
-    expect(await resolveOutput({ output: current.budget.thresholdRules })).toEqual([
+    expect(await resolveOutput({ output: current.monthlyBudget.thresholdRules })).toEqual([
       { thresholdPercent: 100, spendBasis: "CURRENT_SPEND" },
     ]);
-    expect(await resolveOutput({ output: current.guard.service.customAudiences })).toEqual([
-      "https://ajr-spend-guard",
+    expect(await resolveOutput({ output: current.spendGuard.service.customAudiences })).toEqual([
+      "https://cravfted-spend-guard",
     ]);
-    expect(await resolveOutput({ output: current.guard.service.ingress })).toBe(
+    expect(await resolveOutput({ output: current.spendGuard.service.ingress })).toBe(
       "INGRESS_TRAFFIC_INTERNAL_ONLY",
     );
-    expect(await resolveOutput({ output: current.subscription.pushConfig })).toMatchObject({
-      pushEndpoint: "https://ajr-spend-guard-mock.run.app",
+    expect(
+      await resolveOutput({ output: current.spendGuardSubscription.pushConfig }),
+    ).toMatchObject({
+      pushEndpoint: "https://cravfted-spend-guard-mock.run.app",
       oidcToken: {
-        serviceAccountEmail: "ajr-pubsub-push@test-project.iam.gserviceaccount.com",
-        audience: "https://ajr-spend-guard",
+        serviceAccountEmail: "cravfted-budget-push@test-project.iam.gserviceaccount.com",
+        audience: "https://cravfted-spend-guard",
       },
     });
     const role = resources.find(
@@ -154,8 +166,8 @@ describe("GCP Pulumi program", () => {
     ).toBe(true);
     expect(bindings.map((binding) => binding.inputs.member)).toEqual(
       expect.arrayContaining([
-        "serviceAccount:ajr-nest@test-project.iam.gserviceaccount.com",
-        "serviceAccount:ajr-compaction@test-project.iam.gserviceaccount.com",
+        "serviceAccount:cravfted-nest@test-project.iam.gserviceaccount.com",
+        "serviceAccount:cravfted-compactor@test-project.iam.gserviceaccount.com",
       ]),
     );
   });
@@ -167,7 +179,7 @@ function requireProgram() {
 }
 
 function requireGateway() {
-  const gateway = requireProgram().gateway;
+  const gateway = requireProgram().firebaseApiGateway;
   if (!gateway) throw new Error("Gateway was not initialized");
   return gateway;
 }
