@@ -254,7 +254,8 @@ Use the **gateway** URL.
 Nest `min=0` / max 2 / concurrency 20 / 512 MiB. Pool cap 2. Weekly compaction
 job. Web is static Hosting (plus whatever you pay for the Hosting plan).
 Postgres, registry, and logs bill separately. The spend guard can scale Nest to
-zero; it cannot stop Hosting, Postgres, Gateway, or logging.
+zero, pause compaction, and disable API Gateway; it cannot stop Hosting,
+Postgres, or logging.
 
 ## Rollback
 

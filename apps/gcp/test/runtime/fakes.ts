@@ -1,6 +1,7 @@
 import type { SpendGuardConfig } from "../../runtime/src/config.js";
 import type { PushTokenClient } from "../../runtime/src/google/auth.js";
 import type { GoogleApiClient, GoogleRequest } from "../../runtime/src/google/client.js";
+import { API_GATEWAY_CONSUMER_SERVICE } from "../../runtime/src/google/service-usage.js";
 import { spendGuardConfig } from "../fixtures.js";
 
 export function createFakeGoogleApi({
@@ -9,7 +10,9 @@ export function createFakeGoogleApi({
   const requests: GoogleRequest[] = [];
   let serviceDisabled = false;
   let schedulerPaused = false;
+  let apiGatewayDisabled = false;
   let failActions = false;
+  const apiGatewayUrl = `https://serviceusage.googleapis.com/v1/projects/${config.project}/services/${API_GATEWAY_CONSUMER_SERVICE}`;
   const client: GoogleApiClient = {
     request: async (request) => {
       requests.push(request);
@@ -47,6 +50,13 @@ export function createFakeGoogleApi({
         schedulerPaused = true;
         return { data: { state: "PAUSED" } };
       }
+      if (request.url === apiGatewayUrl) {
+        return { data: { state: apiGatewayDisabled ? "DISABLED" : "ENABLED" } };
+      }
+      if (request.url === `${apiGatewayUrl}:disable`) {
+        apiGatewayDisabled = true;
+        return { data: { done: true } };
+      }
       throw new Error(`Unexpected request ${request.method} ${request.url}`);
     },
   };
@@ -59,8 +69,9 @@ export function createFakeGoogleApi({
     markDisabled: () => {
       serviceDisabled = true;
       schedulerPaused = true;
+      apiGatewayDisabled = true;
     },
-    isDisabled: () => serviceDisabled && schedulerPaused,
+    isDisabled: () => serviceDisabled && schedulerPaused && apiGatewayDisabled,
   };
 }
 

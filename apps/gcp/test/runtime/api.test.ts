@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { disableWorkloads } from "../../runtime/src/google/api.js";
+import { API_GATEWAY_CONSUMER_SERVICE } from "../../runtime/src/google/service-usage.js";
 import { spendGuardConfig } from "../fixtures.js";
 import { createFakeGoogleApi } from "./fakes.js";
 
 describe("shutdown actions", () => {
-  it("disables the Nest API and pauses the weekly compactor", async () => {
+  it("disables Nest, the weekly compactor, and API Gateway", async () => {
     const fake = createFakeGoogleApi();
     await disableWorkloads({ config: spendGuardConfig, client: fake.client });
     expect(fake.isDisabled()).toBe(true);
@@ -20,6 +21,13 @@ describe("shutdown actions", () => {
       expect.objectContaining({
         method: "POST",
         url: `https://cloudscheduler.googleapis.com/v1/${spendGuardConfig.weeklyCompactorJob}:pause`,
+      }),
+    );
+    expect(fake.requests).toContainEqual(
+      expect.objectContaining({
+        method: "POST",
+        url: `https://serviceusage.googleapis.com/v1/projects/${spendGuardConfig.project}/services/${API_GATEWAY_CONSUMER_SERVICE}:disable`,
+        data: { disableDependentServices: false },
       }),
     );
   });

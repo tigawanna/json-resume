@@ -10,6 +10,8 @@ const PERMISSIONS = [
   "cloudscheduler.jobs.get",
   "cloudscheduler.jobs.pause",
   "serviceusage.services.use",
+  "serviceusage.services.get",
+  "serviceusage.services.disable",
 ];
 
 export function grantSpendGuardAccess({
@@ -31,7 +33,8 @@ export function grantSpendGuardAccess({
       project: config.project,
       roleId: gcpNames.spendGuardRole,
       title: "CraVfted spend guard",
-      description: "Scale Nest API to zero and pause the weekly compactor",
+      description:
+        "Scale Nest to zero, pause the weekly compactor, disable API Gateway. Cannot re-enable.",
       permissions: PERMISSIONS,
       stage: "GA",
     },

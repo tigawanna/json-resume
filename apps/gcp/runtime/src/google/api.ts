@@ -1,6 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import type { SpendGuardConfig } from "../config.js";
 import type { GoogleApiClient, GoogleRequest } from "./client.js";
+import { disableApiGatewayConsumer } from "./service-usage.js";
 import {
   readCloudRunOperation,
   readCloudRunService,
@@ -13,7 +14,7 @@ type Dependencies = {
   sleep?: (milliseconds: number) => Promise<void>;
 };
 
-/** Scale the Nest API to zero and pause the weekly compactor. Idempotent. */
+/** Scale Nest to zero, pause the weekly compactor, disable API Gateway. No resume. */
 export async function disableWorkloads({
   config,
   client,
@@ -22,6 +23,7 @@ export async function disableWorkloads({
   await Promise.all([
     disableNestApi({ config, client, sleep }),
     pauseWeeklyCompactor({ config, client }),
+    disableApiGatewayConsumer({ config, client }),
   ]);
 }
 

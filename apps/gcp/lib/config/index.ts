@@ -103,7 +103,7 @@ export function loadConfig(): GcpConfig {
       key: "spendGuardThreshold",
       fallback: 1,
       minimum: 0.01,
-      maximum: 10,
+      maximum: 2,
     }),
     nestMaxInstances: readInteger({
       config,

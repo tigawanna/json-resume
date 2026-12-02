@@ -9,8 +9,8 @@ export const SPEND_GUARD_SUBSCRIPTION = gcpNames.spendGuardSubscription;
 
 /**
  * Budget circuit breaker (`apps/gcp/runtime`). Internal-only Cloud Run.
- * On a qualifying alert: scale Nest API to 0 and pause the weekly compactor.
- * Does not stop Hosting, Postgres, Gateway, or itself. Cannot re-enable.
+ * On a qualifying alert: scale Nest to 0, pause the weekly compactor, disable
+ * `apigateway.googleapis.com`. Cannot re-enable. Hosting/Postgres stay up.
  */
 export function createSpendGuardService({
   config,

@@ -151,9 +151,11 @@ describe("GCP Pulumi program", () => {
         "run.services.update",
         "run.operations.get",
         "cloudscheduler.jobs.pause",
+        "serviceusage.services.disable",
       ]),
     );
     expect(role?.inputs.permissions).not.toContain("cloudscheduler.jobs.enable");
+    expect(role?.inputs.permissions).not.toContain("serviceusage.services.enable");
   });
 
   it("grants secret access only to the API and compaction identities", () => {
