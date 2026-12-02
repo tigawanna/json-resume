@@ -14,6 +14,8 @@ for implementation work. Files under `do-not-reference/` are historical only.
   claims, Analytics, Hosting rewrites.
 - **[Deployment](deployment.md)** — Nest `.env` and Postgres, GCP/Pulumi,
   Gateway URL into `VITE_NEST_API_URL`, Hosting, GitHub Actions secrets.
+- **[First GCP apply checklist](gcp-first-apply.md)** — checkboxes before and
+  after the first `pulumi up`.
 
 ## NestJS
 

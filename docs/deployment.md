@@ -7,7 +7,7 @@ resource map: [apps/gcp/README.md](../apps/gcp/README.md).
 
 **No `pulumi up`, Scheduler enable, or production migration without explicit
 approval.** Firebase-only auth is in code; staging/production cutover is not
-done.
+done. Tick [First GCP apply](gcp-first-apply.md) before the first `pulumi up`.
 
 Launch mode is **event-log-only**: `SYNC_PROJECTION_ENABLED=false` on Nest and
 `VITE_SYNC_PROJECTION_ENABLED=false` on web. Leave `CREDITS_ENABLED` empty.
