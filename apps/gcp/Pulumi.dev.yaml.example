@@ -1,52 +1,51 @@
 config:
   gcp:project: your-gcp-project
-  # Optional; omit to look up the project number from GCP.
-  # gcp:projectNumber: "123456789"
-  # Nest / jobs / registry: Frankfurt, same metro as Neon AWS eu-central-1.
   gcp:region: europe-west3
+  # Optional; omit to look up the project number from GCP.
+  # cravfted:projectNumber: "123456789"
   # API Gateway is not offered in europe-west3; Belgium is the nearest.
-  gcp:gatewayRegion: europe-west1
+  cravfted:gatewayRegion: europe-west1
   # Optional local Floci GCP emulator endpoint; leave unset for real GCP.
-  # gcp:emulatorEndpoint: http://localhost:4588
+  # cravfted:emulatorEndpoint: http://localhost:4588
 
   # Nest API Cloud Run (`cravfted-nest`) image digest, and spend-guard image digest.
-  gcp:nestImage: europe-west3-docker.pkg.dev/your-gcp-project/cravfted/nest@sha256:REPLACE_WITH_DIGEST
-  gcp:spendGuardImage: europe-west3-docker.pkg.dev/your-gcp-project/cravfted/spend-guard@sha256:REPLACE_WITH_DIGEST
-  gcp:firebaseProjectId: your-firebase-project
-  gcp:authProvider: firebase
+  cravfted:nestImage: europe-west3-docker.pkg.dev/your-gcp-project/cravfted/nest@sha256:REPLACE_WITH_DIGEST
+  cravfted:spendGuardImage: europe-west3-docker.pkg.dev/your-gcp-project/cravfted/spend-guard@sha256:REPLACE_WITH_DIGEST
+  cravfted:firebaseProjectId: your-firebase-project
+  cravfted:authProvider: firebase
   # Nest OpenAPI JSON from `pnpm --filter nest openapi:export` (postbuild of nest build).
-  gcp:apiSpecPath: ./nest.openapi.json
-  gcp:nestOpenApiPathPrefix: /api
-  gcp:postgresSecretName: cravfted-postgres-url
+  cravfted:apiSpecPath: ./nest.openapi.json
+  cravfted:nestOpenApiPathPrefix: /api
+  cravfted:postgresSecretName: cravfted-postgres-url
   # Pin a Secret Manager version instead of latest if you rotate secrets.
-  gcp:secretVersion: latest
+  cravfted:secretVersion: latest
   # Cloud Run custom audience Nest verifies on the Gateway Google identity token.
-  gcp:gatewayBackendAudience: https://cravfted-nest
+  cravfted:gatewayBackendAudience: https://cravfted-nest
   # After spend-guard disables Gateway, set false before the next pulumi up.
-  gcp:apiGatewayEnabled: "true"
-  gcp:observeAppKeySecretName: ""
-  gcp:observeAppSecretSecretName: ""
+  cravfted:apiGatewayEnabled: "true"
+  cravfted:observeAppKeySecretName: ""
+  cravfted:observeAppSecretSecretName: ""
   # serverUrl = public API (Gateway). frontendUrl = Hosting origin for CORS.
-  gcp:serverUrl: https://api-staging.example.com
-  gcp:frontendUrl: https://staging.example.com
-  gcp:nestMaxInstances: "2"
-  gcp:nestConcurrency: "20"
-  gcp:nestCpu: "1"
-  gcp:nestMemory: 512Mi
-  gcp:nestTimeoutSeconds: "300"
-  gcp:postgresPoolMax: "2"
+  cravfted:serverUrl: https://api-staging.example.com
+  cravfted:frontendUrl: https://staging.example.com
+  cravfted:nestMaxInstances: "2"
+  cravfted:nestConcurrency: "20"
+  cravfted:nestCpu: "1"
+  cravfted:nestMemory: 512Mi
+  cravfted:nestTimeoutSeconds: "300"
+  cravfted:postgresPoolMax: "2"
   # Event-log compactor (Cloud Run Job + weekly Scheduler). Keep paused/dry-run first.
-  gcp:schedulerPaused: "true"
-  gcp:schedulerSchedule: "0 3 * * 0"
-  gcp:compactionDryRun: "true"
-  gcp:compactionTimeoutSeconds: "300"
-  gcp:compactionMaxUsers: "100"
-  gcp:compactionMaxEventsPerUser: "5000"
-  gcp:compactionTimeBudgetMs: "120000"
+  cravfted:schedulerPaused: "true"
+  cravfted:schedulerSchedule: "0 3 * * 0"
+  cravfted:compactionDryRun: "true"
+  cravfted:compactionTimeoutSeconds: "300"
+  cravfted:compactionMaxUsers: "100"
+  cravfted:compactionMaxEventsPerUser: "5000"
+  cravfted:compactionTimeBudgetMs: "120000"
   # Optional email when a compaction Cloud Run Job execution fails.
-  # gcp:compactionAlertEmail: ops@example.com
-  gcp:budgetBillingAccount: REPLACE_WITH_BILLING_ACCOUNT_ID
-  gcp:budgetAmount: "50"
-  gcp:budgetCurrency: USD
+  # cravfted:compactionAlertEmail: ops@example.com
+  cravfted:budgetBillingAccount: REPLACE_WITH_BILLING_ACCOUNT_ID
+  cravfted:budgetAmount: "50"
+  cravfted:budgetCurrency: USD
   # 1.0 means shut down at 100% of the monthly budget.
-  gcp:spendGuardThreshold: "1.0"
+  cravfted:spendGuardThreshold: "1.0"

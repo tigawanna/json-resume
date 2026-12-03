@@ -25,7 +25,7 @@ Firebase Hosting, not Cloud Run.
 | Identities (who can invoke whom) | `lib/iam/accounts.ts`                  | `cravfted-nest`, `cravfted-compactor`, `cravfted-gateway`, …                       |
 
 `bin/app.ts` is only stack **outputs**. `lib/program/index.ts` is the wiring
-order. `gcp:nestImage` is used twice: HTTP Nest **and** the compactor job.
+order. `cravfted:nestImage` is used twice: HTTP Nest **and** the compactor job.
 
 **Regions (Neon is AWS Frankfurt `eu-central-1`):** Nest, the event-log
 compactor, Scheduler, Artifact Registry, and the spend guard default to
@@ -55,7 +55,7 @@ script still uses `us-central1`.
 
 Postgres, the frontend deployment, Firebase project/providers, DNS, certificates,
 and secret values remain external prerequisites. The Gateway custom domain is not
-managed here; `gcp:frontendUrl` is used only for Nest CORS/trusted origins.
+managed here; `cravfted:frontendUrl` is used only for Nest CORS/trusted origins.
 
 ## Layout
 
@@ -87,7 +87,7 @@ managed here; `gcp:frontendUrl` is used only for Nest CORS/trusted origins.
   in the repo.
 - A billing account linked to the project and permission to create budgets and
   grant the Cloud Billing service agent Pub/Sub Publisher on the budget topic.
-- Firebase Authentication configured in `gcp:firebaseProjectId`.
+- Firebase Authentication configured in `cravfted:firebaseProjectId`.
 - Reachable Postgres and committed migrations applied from the control plane.
 - An existing Secret Manager secret for Postgres. Configure both names or neither
   for the optional GitHub and Observe pairs.
@@ -162,8 +162,8 @@ need Postgres. `pnpm --filter @repo/gcp preview` / `up` run that export first.
 
 ```bash
 pnpm --filter nest openapi:export
-# gcp:apiSpecPath: ./nest.openapi.json
-# gcp:nestOpenApiPathPrefix: /api
+# cravfted:apiSpecPath: ./nest.openapi.json
+# cravfted:nestOpenApiPathPrefix: /api
 ```
 
 `lib/api-gateway/openapi.ts` prefixes Nest paths, adds health/docs/preflight
@@ -291,11 +291,11 @@ After images and secrets exist:
 ```bash
 pnpm gcp:pulumi preview --stack dev --non-interactive
 # Explicit approval required:
-pnpm gcp:pulumi up --stack dev --non-interactive
+pnpm gcp:pulumi up --stack dev --non-interactive --yes
 ```
 
-Keep `gcp:schedulerPaused=true` and `gcp:compactionDryRun=true` until a manual
-dry-run and failure alerts are understood. Point `gcp:serverUrl` at the Gateway
+Keep `cravfted:schedulerPaused=true` and `cravfted:compactionDryRun=true` until a manual
+dry-run and failure alerts are understood. Point `cravfted:serverUrl` at the Gateway
 custom domain only after DNS/certificate setup; stack output `gatewayUrl` is the
 default managed hostname.
 
@@ -323,8 +323,8 @@ not mean spending is safe.
 
 To recover, resolve the spend issue, then **explicitly** re-enable
 `apigateway.googleapis.com` (Console or `gcloud services enable`) and run
-`pulumi up` (set `gcp:schedulerPaused=false` if you want the weekly job back).
-The guard has no enable/resume permission. Set `gcp:apiGatewayEnabled=false`
+`pulumi up` (set `cravfted:schedulerPaused=false` if you want the weekly job back).
+The guard has no enable/resume permission. Set `cravfted:apiGatewayEnabled=false`
 before the next `pulumi up` so desired state does not turn Gateway back on.
 
 ## Local validation
@@ -365,7 +365,7 @@ These are real limits of this stack, not missing comments:
 - **Spend guard is a delayed circuit breaker**, not a cap. Billing data is late
   and at-least-once. It scales Nest to zero, pauses the weekly job, and disables
   `apigateway.googleapis.com`. It cannot stop Hosting, Postgres, logging, or
-  itself. The guard cannot re-enable Gateway. Set `gcp:apiGatewayEnabled=false`
+  itself. The guard cannot re-enable Gateway. Set `cravfted:apiGatewayEnabled=false`
   so a later apply does not enable the API again.
 - **Scheduler “success” is `:run` accepted**, not “squash finished.” Job retries
   stay 0. Set `gcp:compactionAlertEmail` for a failed-execution alert.
