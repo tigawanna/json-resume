@@ -6,18 +6,18 @@ import * as Redacted from "effect/Redacted";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const bareApiDir = fileURLToPath(new URL("../../../bare-api", import.meta.url));
+/** Monorepo root: Nest Dockerfile COPYs workspace packages. */
+const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 
 /**
  * Laptop-only: `gcloud auth print-access-token` + docker push.
- * Import this from the stack, never from Gateway. Gateway construction
- * re-runs in Cloud Run; there is no gcloud there (spawnSync ENOENT).
+ * Import from the stack only — never from a Function class.
  */
 export const nestImage = Effect.gen(function* () {
   const images = yield* GCP.ArtifactRegistry.Repository("Images", {
-    repositoryId: "bare-api",
+    repositoryId: "nest",
     format: "DOCKER",
-    description: "Learning stack: Nest books API images",
+    description: "Product Nest API images",
   });
 
   const accessToken = Redacted.make(
@@ -26,11 +26,12 @@ export const nestImage = Effect.gen(function* () {
     }).trim(),
   );
 
-  const image = yield* Docker.Image("BareApiImage", {
-    name: Output.interpolate`${images.registryUri}/books`,
+  const image = yield* Docker.Image("NestImage", {
+    name: Output.interpolate`${images.registryUri}/api`,
     tag: "latest",
     build: {
-      context: bareApiDir,
+      context: repoRoot,
+      dockerfile: "apps/nest/Dockerfile",
       platform: "linux/amd64",
     },
     registry: {

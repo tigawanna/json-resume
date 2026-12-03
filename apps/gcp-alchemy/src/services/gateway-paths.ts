@@ -1,16 +1,19 @@
-/** Nest is mounted here. `/b` is the short alias. Strip before the hop. */
-export const nestPrefixes = ["/bare-api", "/b"] as const;
+/**
+ * Web: `VITE_NEST_API_URL` is the origin (no slash). Kubb uses
+ * `${origin}/api`. Sync uses `${origin}/api/sync/...`. Nest global prefix
+ * is `api`; `/health` and `/ready` are excluded. Do not strip `/api`.
+ */
+export const nestApiPrefix = "/api";
 
-/** Gateway-owned. Nest's own health would be `/bare-api/health`, not this. */
-export const gatewayHealthPath = "/health";
+/** Function-only. Nest liveness is GET /health (forwarded). */
+export const gatewayHealthPath = "/gw/health";
 
 export function nestUpstreamPath({ pathname, search }: { pathname: string; search: string }) {
-  for (const prefix of nestPrefixes) {
-    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
-      const rest = pathname.slice(prefix.length);
-      const nestPathname = rest.length === 0 ? "/" : rest;
-      return `${nestPathname}${search}`;
-    }
+  if (pathname === "/health" || pathname === "/ready") {
+    return `${pathname}${search}`;
+  }
+  if (pathname === nestApiPrefix || pathname.startsWith(`${nestApiPrefix}/`)) {
+    return `${pathname}${search}`;
   }
   return undefined;
 }
