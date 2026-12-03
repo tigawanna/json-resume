@@ -3,13 +3,15 @@ import * as GCP from "@alchemy.run/gcp";
 import * as Alchemy from "alchemy";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { bareApi } from "./src/services/bare-api.ts";
+import { nestImage } from "./src/services/bare-api-image.ts";
+import BareApi from "./src/services/bare-api.ts";
 import Gateway from "./src/services/gateway.ts";
 
 // Stack = name + which clouds + where state lives + an Effect.gen.
 // Docker.providers() is here because we build/push images, not only GCP APIs.
-// yield* bareApi then yield* Gateway: same logical ids inside Gateway's
-// construction reuse the Nest service; InvokeService then grants invoker.
+// Push Nest first (gcloud on the laptop). Then BareApi. Then Gateway.
+// InvokeService(BareApi) re-runs the BareApi class Effect in the Function
+// container — that class must stay free of gcloud/Docker.
 export default Alchemy.Stack(
   "Alchemy experiment",
   {
@@ -17,14 +19,13 @@ export default Alchemy.Stack(
     state: GCP.state(),
   },
   Effect.gen(function* () {
-    const api = yield* bareApi;
+    yield* nestImage;
+    const api = yield* BareApi;
     const gateway = yield* Gateway;
     return {
-      registry: api.registry,
-      image: api.image,
-      nestUrl: api.url,
+      nestUrl: api.uri,
       gatewayUrl: gateway.uri,
-      databaseSecretId: api.databaseSecretId,
+      nestServiceId: api.serviceId,
     };
   }),
 );
