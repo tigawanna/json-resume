@@ -25,7 +25,7 @@ export const API_GATEWAY_REGIONS = [
 export function cravftedLabels({ component }: { component?: string } = {}) {
   return {
     application: GCP_APPLICATION,
-    managedBy: "pulumi",
+    "managed-by": "pulumi",
     ...(component ? { component } : {}),
   };
 }

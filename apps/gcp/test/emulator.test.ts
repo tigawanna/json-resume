@@ -11,12 +11,12 @@ beforeAll(async () => {
   await pulumi.runtime.setMocks(createMocks({ resources }), "test-project", "emulator", false);
   pulumi.runtime.setAllConfig({
     ...pulumiConfig,
-    "gcp:emulatorEndpoint": "http://localhost:4588",
     "gcp:project": "cravfted",
-    "gcp:firebaseProjectId": "mkulima-mdogo-92c1b",
-    "gcp:firebaseAuthEmulatorHost": "host.docker.internal:19099",
-    "gcp:serverUrl": "http://localhost:4588",
-    "gcp:frontendUrl": "http://localhost:3042",
+    "cravfted:emulatorEndpoint": "http://localhost:4588",
+    "cravfted:firebaseProjectId": "mkulima-mdogo-92c1b",
+    "cravfted:firebaseAuthEmulatorHost": "host.docker.internal:19099",
+    "cravfted:serverUrl": "http://localhost:4588",
+    "cravfted:frontendUrl": "http://localhost:3042",
   });
   await pulumi.runtime.runInPulumiStack(async () => {
     const program = await createProgram();

@@ -106,7 +106,7 @@ docker build -f apps/nest/Dockerfile \
 docker push "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/nest:$TAG"
 ```
 
-Record the digest for `gcp:nestImage`. Spend-guard image:
+Record the digest for `cravfted:nestImage`. Spend-guard image:
 
 ```bash
 docker build -f apps/gcp/runtime/Dockerfile \
@@ -131,17 +131,17 @@ cp apps/gcp/Pulumi.dev.yaml.example apps/gcp/Pulumi.dev.yaml
 # Never put secret values in Pulumi YAML.
 
 pnpm --filter nest openapi:export
-# gcp:apiSpecPath: ./nest.openapi.json
+# cravfted:apiSpecPath: ./nest.openapi.json
 # gcp:nestOpenApiPathPrefix: /api
 
 pnpm gcp:pulumi preview --stack dev --non-interactive
 # Explicit approval:
-pnpm gcp:pulumi up --stack dev --non-interactive
+pnpm gcp:pulumi up --stack dev --non-interactive --yes
 ```
 
 Replace every `dev` placeholder. Review `apps/gcp/lib/api-gateway/policy.ts`
-when public routes change. Keep `gcp:schedulerPaused=true` and
-`gcp:compactionDryRun=true` until a dry-run and failure alerts exist.
+when public routes change. Keep `cravfted:schedulerPaused=true` and
+`cravfted:compactionDryRun=true` until a dry-run and failure alerts exist.
 
 Cloud Run: port 8080, `min=0`, max 2, concurrency 20, 1 vCPU / 512 MiB, pool 2,
 startup and liveness on `/ready`. Ingress `all` (Gateway cannot call internal-only Run);

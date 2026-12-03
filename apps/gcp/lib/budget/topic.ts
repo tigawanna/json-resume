@@ -31,6 +31,21 @@ export function createBudgetAlertTopic({
     { provider, parent, dependsOn },
   );
 
+  const serviceAgents = config.emulatorEndpoint
+    ? []
+    : [
+        new gcp.projects.ServiceIdentity(
+          "pubsub-agent",
+          { project: config.project, service: "pubsub.googleapis.com" },
+          { provider, parent, dependsOn },
+        ),
+        new gcp.projects.ServiceIdentity(
+          "billing-agent",
+          { project: config.project, service: "cloudbilling.googleapis.com" },
+          { provider, parent, dependsOn },
+        ),
+      ];
+
   const billingPublisher = new gcp.pubsub.TopicIAMMember(
     "billing-publisher",
     {
@@ -39,7 +54,7 @@ export function createBudgetAlertTopic({
       role: "roles/pubsub.publisher",
       member: pulumi.interpolate`serviceAccount:service-${projectNumber}@gcp-sa-billing.iam.gserviceaccount.com`,
     },
-    { provider, parent, dependsOn: [topic] },
+    { provider, parent, dependsOn: [topic, ...serviceAgents] },
   );
 
   const pushTokenCreator = new gcp.serviceaccount.IAMBinding(
@@ -51,7 +66,7 @@ export function createBudgetAlertTopic({
         pulumi.interpolate`serviceAccount:service-${projectNumber}@gcp-sa-pubsub.iam.gserviceaccount.com`,
       ],
     },
-    { provider, parent, dependsOn: [topic] },
+    { provider, parent, dependsOn: [topic, ...serviceAgents] },
   );
 
   return { topic, billingPublisher, pushTokenCreator };

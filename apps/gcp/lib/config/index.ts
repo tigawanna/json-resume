@@ -20,10 +20,11 @@ export type { AuthProvider, GcpConfig } from "./types.js";
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 export function loadConfig(): GcpConfig {
-  const config = new pulumi.Config("gcp");
+  const gcp = new pulumi.Config("gcp");
+  const config = new pulumi.Config("cravfted");
   const authProvider = readString({ config, key: "authProvider", fallback: "firebase" });
   if (authProvider !== "firebase") {
-    throw new Error("gcp:authProvider must be firebase");
+    throw new Error("cravfted:authProvider must be firebase");
   }
   const observeAppKeySecretName = readOptionalString({ config, key: "observeAppKeySecretName" });
   const observeAppSecretSecretName = readOptionalString({
@@ -38,7 +39,7 @@ export function loadConfig(): GcpConfig {
   });
   const compactionAlertEmail = readOptionalString({ config, key: "compactionAlertEmail" });
   if (compactionAlertEmail && !compactionAlertEmail.includes("@")) {
-    throw new Error("gcp:compactionAlertEmail must be an email address");
+    throw new Error("cravfted:compactionAlertEmail must be an email address");
   }
   const emulatorEndpoint = readOptionalString({ config, key: "emulatorEndpoint" });
   const firebaseAuthEmulatorHost = readOptionalString({
@@ -47,14 +48,14 @@ export function loadConfig(): GcpConfig {
   });
   const budgetCurrency = readString({ config, key: "budgetCurrency", fallback: "USD" });
   if (!/^[A-Z]{3}$/.test(budgetCurrency))
-    throw new Error("gcp:budgetCurrency must be a 3-letter code");
+    throw new Error("cravfted:budgetCurrency must be a 3-letter code");
   const nestCpu = readString({ config, key: "nestCpu", fallback: "1" });
-  if (!["1", "2", "4", "6", "8"].includes(nestCpu)) throw new Error("gcp:nestCpu is unsupported");
+  if (!["1", "2", "4", "6", "8"].includes(nestCpu)) throw new Error("cravfted:nestCpu is unsupported");
 
   return {
-    project: readString({ config, key: "project" }),
+    project: readString({ config: gcp, key: "project" }),
     projectNumber: readOptionalString({ config, key: "projectNumber" }),
-    region: readString({ config, key: "region", fallback: GCP_COMPUTE_REGION }),
+    region: readString({ config: gcp, key: "region", fallback: GCP_COMPUTE_REGION }),
     gatewayRegion: readGatewayRegion({ config }),
     emulatorEndpoint,
     nestImage: readString({ config, key: "nestImage" }),
@@ -164,7 +165,7 @@ export function loadConfig(): GcpConfig {
 function readGatewayRegion({ config }: { config: pulumi.Config }) {
   const value = readString({ config, key: "gatewayRegion", fallback: GCP_GATEWAY_REGION });
   if (!new Set<string>(API_GATEWAY_REGIONS).has(value)) {
-    throw new Error(`gcp:gatewayRegion must be one of ${API_GATEWAY_REGIONS.join(", ")}`);
+    throw new Error(`cravfted:gatewayRegion must be one of ${API_GATEWAY_REGIONS.join(", ")}`);
   }
   return value;
 }
@@ -191,6 +192,6 @@ function validateSecretPair({
   second?: string;
 }) {
   if (Boolean(first) !== Boolean(second)) {
-    throw new Error(`gcp:${firstName} and gcp:${secondName} must be configured together`);
+    throw new Error(`cravfted:${firstName} and cravfted:${secondName} must be configured together`);
   }
 }
