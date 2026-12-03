@@ -26,7 +26,9 @@ describe("API Gateway OpenAPI transform", () => {
   it("normalizes Nest paths and applies explicit method-level policy", () => {
     const document = readDocument({ source });
     const paths = requireRecord({ value: document.paths, label: "paths" });
-    expect(paths["/api/me"]).toMatchObject({ get: { security: [{ firebase: [] }] } });
+    expect(paths["/api/me"]).toMatchObject({
+      get: { security: [{ firebase: [] }] },
+    });
     expect(paths["/api/waitlist"]).toMatchObject({ post: { security: [] } });
     expect(paths["/api/public-resumes/{id}"]).toMatchObject({
       get: { security: [] },
@@ -40,6 +42,9 @@ describe("API Gateway OpenAPI transform", () => {
     expect(paths["/api/ai/event-sourced-resume-tailor"]).toMatchObject({
       post: { security: [{ firebase: [] }] },
     });
+    expect(paths["/api/public-resumes/{id}"].get.parameters).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: "id", in: "path", required: true })]),
+    );
     expect(paths["/health"]).toMatchObject({ get: { security: [] } });
     expect(paths["/api/me"]).toMatchObject({ options: { security: [] } });
   });

@@ -1,12 +1,17 @@
 import * as GCP from "@alchemy.run/gcp";
+import { adopt } from "alchemy/AdoptPolicy";
 import * as Output from "alchemy/Output";
 import * as Effect from "effect/Effect";
+import {
+  FIREBASE_PROJECT_ID,
+  GATEWAY_ACCOUNT_ID,
+  GATEWAY_BACKEND_AUDIENCE,
+} from "./gateway-names.ts";
 import { grantPostgresAccessor, nestSecrets, postgresUrlEnv } from "./nest-secrets.ts";
 
 /**
- * Product Nest HTTP (`apps/nest`). No `main`, no Docker/`gcloud`.
- * Paper cut 1: `invokerIamDisabled` so we can curl `/health` without a
- * Gateway. Next cut: IAM on + Google API Gateway Firebase JWT.
+ * Product Nest HTTP. Cut 2: IAM on; only GatewayRuntime has `run.invoker`.
+ * Ingress stays ALL — API Gateway cannot reach internal-only Run.
  */
 export default class NestApi extends GCP.Run.Service<NestApi>()(
   "NestApi",
@@ -21,6 +26,11 @@ export default class NestApi extends GCP.Run.Service<NestApi>()(
       displayName: "cravfted-nest Cloud Run",
     });
 
+    const gatewayRuntime = yield* GCP.IAM.ServiceAccount("GatewayRuntime", {
+      accountId: GATEWAY_ACCOUNT_ID,
+      displayName: "cravfted API Gateway → Nest",
+    }).pipe(adopt(true));
+
     const { postgresUrl } = yield* nestSecrets;
 
     yield* grantPostgresAccessor({
@@ -31,7 +41,8 @@ export default class NestApi extends GCP.Run.Service<NestApi>()(
 
     return {
       serviceId: "cravfted-nest",
-      invokerIamDisabled: true,
+      invokerIamDisabled: false,
+      customAudiences: [GATEWAY_BACKEND_AUDIENCE],
       template: {
         serviceAccount: runtime.email,
         containers: [
@@ -40,15 +51,13 @@ export default class NestApi extends GCP.Run.Service<NestApi>()(
             ports: [{ containerPort: 8080 }],
             env: [
               { name: "NODE_ENV", value: "production" },
-              { name: "FIREBASE_PROJECT_ID", value: "mkulima-mdogo-92c1b" },
+              { name: "FIREBASE_PROJECT_ID", value: FIREBASE_PROJECT_ID },
               { name: "SYNC_PROJECTION_ENABLED", value: "false" },
               { name: "POSTGRES_POOL_MAX", value: "2" },
-              // Nest production schema requires these before listen, even
-              // without API Gateway (cut 2). Values must match Gateway later.
-              { name: "GATEWAY_BACKEND_AUDIENCE", value: "https://cravfted-nest" },
+              { name: "GATEWAY_BACKEND_AUDIENCE", value: GATEWAY_BACKEND_AUDIENCE },
               {
                 name: "GATEWAY_SERVICE_ACCOUNT_EMAIL",
-                value: "cravfted-gateway@cravfted.iam.gserviceaccount.com",
+                value: Output.interpolate`${gatewayRuntime.email}`,
               },
               {
                 name: "SERVER_URL",

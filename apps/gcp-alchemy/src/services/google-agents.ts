@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import {
   BILLING_ACCOUNT_ID,
   BUDGET_ALERTS_TOPIC_ID,
+  BUDGET_AMOUNT_USD,
   BUDGET_DISPLAY_NAME,
   GCP_PROJECT_ID,
 } from "./spend-guard-names.ts";
@@ -58,6 +59,10 @@ export function ensureMonthlyProjectBudget() {
       budgetId,
       args: [`--filter-projects=projects/${GCP_PROJECT_ID}`],
     });
+    updateBudget({
+      budgetId,
+      args: [`--budget-amount=${BUDGET_AMOUNT_USD}`],
+    });
     if (!existing.thresholdRules?.length) {
       updateBudget({ budgetId, args: ["--add-threshold-rule=percent=1.0"] });
     }
@@ -70,7 +75,7 @@ export function ensureMonthlyProjectBudget() {
     "create",
     `--billing-account=${BILLING_ACCOUNT_ID}`,
     `--display-name=${BUDGET_DISPLAY_NAME}`,
-    "--budget-amount=50",
+    `--budget-amount=${BUDGET_AMOUNT_USD}`,
     "--calendar-period=month",
     `--billing-project=${GCP_PROJECT_ID}`,
     "--format=value(name)",

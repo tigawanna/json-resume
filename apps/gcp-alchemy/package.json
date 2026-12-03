@@ -12,6 +12,7 @@
     "destroy": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi destroy",
     "emulator:deploy:nest": "node scripts/deploy-emulator-nest.mjs",
     "alchemy:deploy": "GOOGLE_CLOUD_QUOTA_PROJECT=cravfted alchemy deploy",
+    "alchemy:gateway-spec": "pnpm --dir ../nest openapi:export",
     "alchemy:destroy": "GOOGLE_CLOUD_QUOTA_PROJECT=cravfted alchemy destroy"
   },
   "dependencies": {

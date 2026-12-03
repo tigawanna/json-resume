@@ -3,6 +3,7 @@ import * as GCP from "@alchemy.run/gcp";
 import * as Alchemy from "alchemy";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import { firebaseGateway } from "./src/services/firebase-gateway.ts";
 import NestApi from "./src/services/nest-api.ts";
 import { nestImage } from "./src/services/nest-image.ts";
 import { spendGuardImage } from "./src/services/spend-guard-image.ts";
@@ -14,7 +15,7 @@ import { weeklyCompactor } from "./src/services/weekly-compactor.ts";
 process.env.GOOGLE_CLOUD_QUOTA_PROJECT ??= GCP_PROJECT_ID;
 process.env.GOOGLE_CLOUD_PROJECT ??= GCP_PROJECT_ID;
 
-// Cut 1 Nest HTTP + cut 3 job/schedule + cut 4 spend-guard. README.md.
+// Cut 1 Nest + cut 2 Gateway + cut 3 job + cut 4 spend-guard. README.md.
 export default Alchemy.Stack(
   "Cravfted backend on GCP",
   {
@@ -25,10 +26,12 @@ export default Alchemy.Stack(
     yield* nestImage;
     yield* spendGuardImage;
     const nest = yield* NestApi;
+    const gateway = yield* firebaseGateway;
     const compaction = yield* weeklyCompactor;
     const guard = yield* spendGuard;
     return {
       nestUrl: nest.uri,
+      gatewayUrl: gateway.gatewayUrl,
       nestServiceId: nest.serviceId,
       compactorJobId: compaction.job.jobId,
       weeklyScheduleId: compaction.schedule.jobId,

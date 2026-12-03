@@ -6,15 +6,30 @@ import {
   PUBLIC_OPERATIONS,
   REQUIRED_PUBLIC_OPERATIONS,
 } from "./policy.js";
+import {
+  ensurePathParameters,
+  opaqueJsonRequestBodies,
+  stripOpenApi31ForGateway,
+} from "./sanitize.js";
 
 /** Nest OpenAPI → Gateway spec: Firebase security, `/api` prefix, Nest backend. */
+export type GatewayOpenApiConfig = Pick<
+  GcpConfig,
+  | "serverUrl"
+  | "firebaseProjectId"
+  | "gatewayBackendAudience"
+  | "nestTimeoutSeconds"
+  | "nestOpenApiPathPrefix"
+  | "authProvider"
+>;
+
 export function transformOpenApi({
   source,
   config,
   backendAddress,
 }: {
   source: string;
-  config: GcpConfig;
+  config: GatewayOpenApiConfig;
   backendAddress: string;
 }) {
   const parsed: unknown = parse(source);
@@ -54,15 +69,24 @@ export function transformOpenApi({
       if (method === "options") continue;
       if (operation === undefined) continue;
       const operationRecord = requireRecord({ value: operation, label: `${route} ${method}` });
+      if (
+        typeof operationRecord.operationId !== "string" ||
+        operationRecord.operationId.length === 0
+      ) {
+        operationRecord.operationId = `${method}${route.replace(/[^A-Za-z0-9]+/g, "_")}`;
+      }
       operationRecord.security = PUBLIC_OPERATIONS.has(`${method} ${route}`)
         ? []
         : [{ firebase: [] }];
     }
-    pathItem.options = corsOperation();
+    pathItem.options = corsOperation({ route });
     paths[route] = pathItem;
   }
 
-  return stringify(document);
+  ensurePathParameters({ paths });
+  opaqueJsonRequestBodies({ paths });
+  document.openapi = "3.0.3";
+  return stringify(stripOpenApi31ForGateway({ value: document }));
 }
 
 function normalizePaths({
@@ -70,7 +94,7 @@ function normalizePaths({
   config,
 }: {
   document: Record<string, unknown>;
-  config: GcpConfig;
+  config: GatewayOpenApiConfig;
 }) {
   const source = requireRecord({ value: document.paths, label: "OpenAPI paths" });
   const prefix = config.nestOpenApiPathPrefix?.replace(/\/$/, "");
@@ -78,8 +102,10 @@ function normalizePaths({
   const paths: Record<string, unknown> = {};
 
   for (const [sourceRoute, value] of Object.entries(source)) {
-    const route =
+    const prefixed =
       prefix && !sourceRoute.startsWith(`${prefix}/`) ? `${prefix}${sourceRoute}` : sourceRoute;
+    const route = prefixed.length > 1 && prefixed.endsWith("/") ? prefixed.slice(0, -1) : prefixed;
+    if (paths[route] !== undefined && route !== prefixed) continue;
     if (route === `${apiRoot}/test-users` || route.startsWith(`${apiRoot}/test-users/`)) continue;
     if (
       config.authProvider === "firebase" &&
@@ -104,6 +130,7 @@ function withFirebaseSecurity({
     label: "OpenAPI components",
   });
   components.securitySchemes = {
+    api_key: { type: "apiKey", name: "key", in: "query" },
     firebase: {
       type: "oauth2",
       flows: { implicit: { authorizationUrl: "", scopes: {} } },
@@ -118,14 +145,18 @@ function withFirebaseSecurity({
   return components;
 }
 
-function corsOperation() {
+function corsOperation({ route }: { route: string }) {
   const headers = {
     "Access-Control-Allow-Origin": { schema: { type: "string" } },
     "Access-Control-Allow-Methods": { schema: { type: "string" } },
     "Access-Control-Allow-Headers": { schema: { type: "string" } },
     "Access-Control-Max-Age": { schema: { type: "string" } },
   };
-  return { security: [], responses: { "204": { description: "CORS preflight", headers } } };
+  return {
+    operationId: `cors${route.replace(/[^A-Za-z0-9]+/g, "_")}`,
+    security: [],
+    responses: { "204": { description: "CORS preflight", headers } },
+  };
 }
 
 function requireRecord({

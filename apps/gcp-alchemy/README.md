@@ -1,9 +1,9 @@
 # `@repo/gcp-alchemy`
 
 Live deploy log for product Nest on GCP with Alchemy. We are still in the
-storm (Gateway not applied; compaction paused/dry-run; spend-guard
-landed). Keep new lessons **here** until the topology is boring;
-then split a how-to-deploy doc.
+storm (Gateway in cut 2; compaction paused/dry-run; spend-guard landed).
+Keep new lessons **here** until the topology is boring; then split a
+how-to-deploy doc.
 
 Paper-cut order is below. Pre-product Function experiments:
 [baby-steps.md](./baby-steps.md) — do not copy that Function into product.
@@ -25,8 +25,8 @@ registry, service accounts, and **adopted** resources this stack owns
 
 ## Cut 1 (landed 2026-12-03) — Nest HTTP only
 
-`cravfted-nest`, Artifact Registry `nest/api:latest`,
-`invokerIamDisabled: true` so curl works without a Gateway. Probe
+`cravfted-nest`, Artifact Registry `nest/api:latest`. Cut 2 turns
+**IAM on** — curl `nestUrl` without a Gateway token is 403. Probe
 `GET /health` on 8080 (no DB).
 
 | Resource                | Alchemy id             | GCP                                              |
@@ -83,6 +83,9 @@ match the real Gateway service account and `jwtAudience`.
 | `Forbidden` Billing Budgets / ADC quota project                                      | Project id on the stack is enough      | User ADC needs `GOOGLE_CLOUD_QUOTA_PROJECT=cravfted` (set in `alchemy.run.ts`). Nested Run/Sub fails were follow-ons.                                |
 | Gen2 memory below 512 Mi with CPU always allocated                                   | Pulumi 256Mi is valid on Alchemy       | Alchemy GEN2 defaults unthrottled CPU. Spend-guard memory limit is **512Mi**.                                                                        |
 | `DestroyError` leftover `MonthlyProjectBudget`                                       | Dropping it from the stack deletes GCP | Alchemy still tried the Billing Budgets API. `alchemy state delete …/MonthlyProjectBudget` drops **state only**; the gcloud budget stays.            |
+| `Cannot convert to service config` (OpenAPI)                                         | Nest Swagger is Gateway-ready          | Converter is OpenAPI **3.0** ESP. See Cut 2 table.                                                                                                   |
+| Gateway `create` ALREADY_EXISTS after `update` ABORTED                               | Describe-then-update-or-create         | Name exists while **CREATING**. Wait for **ACTIVE**; do not create in the catch.                                                                     |
+| GCS `Decode error` `FirebaseApiConfig.json` / lease `Transport error`                | Config resource is gone                | State object in the bucket is truncated after a long Gateway wait. Retry; do not `alchemy destroy`.                                                  |
 
 Probe logs (not Alchemy stderr):
 
@@ -124,6 +127,14 @@ gcloud logging read \
 - **Follow-on failures** (GCS lock, Billing 403 on Run/Sub) often mean
   the first resource failed. Fix that, retry.
 - **Non-interactive apply:** `pnpm alchemy deploy --yes`.
+- **API Gateway OpenAPI is 3.0 ESP**, not Nest Swagger 3.1. Transform in
+  `apps/gcp/lib/api-gateway/` (`sanitize.ts` + `openapi.ts`).
+- **gcloud Gateway create vs update:** `--enable-streaming` is create-only.
+  If `state=CREATING`, wait. `update` ABORTED must not fall through to
+  `create`.
+- **Secret `latest` is frozen at Cloud Run instance start.** A new Secret
+  Manager version does not refresh Nest until a new revision/instance.
+  `PostgresUrl` **no change** in Alchemy is expected.
 - Docker/`gcloud` only in files the **stack** imports — never in a
   Function/class that re-runs at container boot. Secret **version**
   before `secretKeyRef`. No `GCP.Function` as the product JWT door.
@@ -160,19 +171,62 @@ destroy.
 ## Cut 2 — Google API Gateway + Firebase JWT
 
 Default-deny OpenAPI (`apps/gcp/lib/api-gateway/policy.ts` +
-`transformOpenApi`). Gateway in **europe-west1**. Nest IAM **on**; only
-Gateway service account `run.invoker`. Unsigned calls die at Gateway
-except public
-ops (`/health`, `/ready`, docs, waitlist POST, public resume GET).
+`transformOpenApi`). Gateway in **europe-west1** (`cravfted-gateway`).
+Nest IAM **on**; only service account `cravfted-gateway` has
+`run.invoker`. Unsigned calls die at Gateway except public ops
+(`/health`, `/ready`, docs, waitlist POST, public resume GET).
 
 Gateway checks iss/aud/exp/signature. **Not** custom claims (`premium`).
 Nest still does roles/waitlist/credits.
 
-Alchemy has `ApisConfig` only — expect **gcloud** for Api + Gateway +
-`--enable-streaming`. Then `VITE_NEST_API_URL` = Gateway URL. Keep
-`GATEWAY_*` already on Nest; they must match. Drop
-`invokerIamDisabled`. Do not reintroduce `GCP.Function` as the JWT
-front door.
+Alchemy models **ApisConfig** only. Parent API `cravfted-api` and the
+Gateway (with `--enable-streaming` on **create**) are gcloud in
+`gateway-gcloud.ts`. Printout `gatewayUrl` is `VITE_NEST_API_URL`.
+`GATEWAY_*` on Nest must match `jwtAudience` `https://cravfted-nest`.
+Do not reintroduce `GCP.Function` (`gateway.ts`) as the JWT front door.
+
+**2026-12-03 landed:** Nest IAM + invoker; parent API `cravfted-api`;
+config `cravfted-v1`; Gateway **ACTIVE**
+`https://cravfted-gateway-1039119674459.europe-west1.gateway.dev`.
+`curl` Nest `run.app` `/health` is **403**. Gateway `/health` is still
+**401** (live config still has the dummy `api_key` on public routes).
+Code now uses empty `security` for public ops; that config is **not**
+on the Gateway yet (GCS decode/lease flake on the last deploy).
+
+| Resource                | Alchemy id           | GCP                                 |
+| ----------------------- | -------------------- | ----------------------------------- |
+| Gateway service account | `GatewayRuntime`     | `cravfted-gateway`                  |
+| Nest invoker            | `GatewayInvokesNest` | `run.invoker` on `cravfted-nest`    |
+| OpenAPI config          | `FirebaseApiConfig`  | `cravfted-v1` on API `cravfted-api` |
+| Gateway                 | gcloud               | `cravfted-gateway` in europe-west1  |
+
+Smoke: `curl "$GATEWAY_URL/health"` should be public once the new
+config is attached. `curl "$NEST_URL/health"` must stay **403**.
+Protected routes need a Firebase ID token (not a Google API key).
+
+### Cut 2 — converter and gcloud challenges
+
+Google’s **service-config** step is the real gate. Alchemy `ApisConfig`
+create fails with `Cannot convert to service config`. Fix the spec in
+`transformOpenApi`, then retry. `use_rpc_security_policy … DELEGATED`
+lines are **spam** (internal Google auth); ignore them until the `kind:
+ERROR` lines are gone.
+
+| Symptom                                                   | Bad assumption                                           | Reality                                                                                                                                                                           |
+| --------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `propertyNames` / `unevaluatedProperties` / `prefixItems` | Nest OpenAPI 3.1 is fine                                 | ESP is 3.0. `stripOpenApi31ForGateway` drops those keywords and forces `openapi: 3.0.3`.                                                                                          |
+| `{id}` “declared path parameter … needs to be defined”    | Swagger path templates are enough                        | Every **operation** needs `in: path` params. `ensurePathParameters`.                                                                                                              |
+| `options` / `/health` missing `operationId`               | CORS stub and Nest ops already have ids                  | **Every** operation, including injected CORS. Unique `cors{path}` ids.                                                                                                            |
+| `body field path 'body' must be a non-repeated message`   | JSON array DTO (`OutboundEventBatchDto`) is a valid body | ESP maps the body to a protobuf **message**, not a repeated field. `opaqueJsonRequestBodies` sets request JSON schema to `{ type: object }`. Nest still validates the real array. |
+| Trailing path `/api/` “unexpected end of input”           | Keep Nest’s slash                                        | Strip a trailing `/` except `/`.                                                                                                                                                  |
+| Dummy `api_key` on public routes                          | Converter requires a key on every method                 | That **did** convert, then public `/health` returned **401** “unregistered callers”. Public ops must be `security: []`. Firebase-only on protected ops.                           |
+| `gateways.update` ABORTED + `create` ALREADY_EXISTS       | Catch-all: if update fails, create                       | Resource exists in **CREATING**. `waitUntilGatewayIdle`; update only when **ACTIVE**. `--enable-streaming` is **create-only**.                                                    |
+| GCS lease `Transport error` after ~7m Gateway wait        | Stack is corrupted                                       | Follow-on network. Gateway can already be **ACTIVE**. Retry deploy.                                                                                                               |
+| `Decode error` GET `…/FirebaseApiConfig.json`             | Delete the Alchemy resource                              | State blob unreadable. Retry; if it stays bad, `alchemy state delete` **that id only**, then adopt/create. Do not destroy Nest.                                                   |
+| `PostgresUrl` no change after `versions add`              | Alchemy must update the secret                           | Secret **id** is unchanged. Cloud Run reads `latest` at **instance start**. Bounce Nest (new revision or scale 0→1). Host must not be localhost (Neon pooler is fine).            |
+| Docker push timeout mid-Gateway-fail                      | Image is broken                                          | Follow-on / registry flake. Retry.                                                                                                                                                |
+
+`pnpm alchemy:gateway-spec` (`openapi:export`) refreshes `apps/gcp/nest.openapi.json` before a config replace.
 
 ## Cut 3 (landed 2026-12-03) — Event-log compaction, not a second HTTP Nest
 
@@ -236,18 +290,18 @@ internal Cloud Run `cravfted-spend-guard`. Process code stays in
 `spend-guard:latest`. Ingress `INTERNAL_ONLY`, audience
 `https://cravfted-spend-guard`, **512Mi**, no `PORT` in the spec.
 
-| Resource              | Alchemy id                     | GCP                                                         |
-| --------------------- | ------------------------------ | ----------------------------------------------------------- |
-| Guard service account | `SpendGuardRuntime`            | `cravfted-spend-guard`                                      |
-| Push service account  | `BudgetAlertPush`              | `cravfted-budget-push` (OIDC only)                          |
-| Custom role           | `SpendGuardCustomRole`         | bind `projects/cravfted/roles/cravftedSpendGuard`           |
-| Topic                 | `BudgetAlerts`                 | `cravfted-budget-alerts`                                    |
-| Publisher             | `BillingPublishesBudgetAlerts` | `billing-budget-alert@system.gserviceaccount.com`           |
-| Budget                | gcloud, not Alchemy            | `BUDGET_ID` `966b454c-9ccb-4add-905d-bdd7974e5d6b`, $50 USD |
-| Cloud Run             | `SpendGuard`                   | `cravfted-spend-guard`                                      |
-| Invoker               | `PushInvokesSpendGuard`        | `run.invoker` for the push service account                  |
-| Token mint            | `PubSubMintsPushToken`         | Pub/Sub agent `serviceAccountTokenCreator`                  |
-| Subscription          | `SpendGuardPush`               | `cravfted-budget-spend-guard`                               |
+| Resource              | Alchemy id                     | GCP                                                        |
+| --------------------- | ------------------------------ | ---------------------------------------------------------- |
+| Guard service account | `SpendGuardRuntime`            | `cravfted-spend-guard`                                     |
+| Push service account  | `BudgetAlertPush`              | `cravfted-budget-push` (OIDC only)                         |
+| Custom role           | `SpendGuardCustomRole`         | bind `projects/cravfted/roles/cravftedSpendGuard`          |
+| Topic                 | `BudgetAlerts`                 | `cravfted-budget-alerts`                                   |
+| Publisher             | `BillingPublishesBudgetAlerts` | `billing-budget-alert@system.gserviceaccount.com`          |
+| Budget                | gcloud, not Alchemy            | `BUDGET_ID` `966b454c-9ccb-4add-905d-bdd7974e5d6b`, $2 USD |
+| Cloud Run             | `SpendGuard`                   | `cravfted-spend-guard`                                     |
+| Invoker               | `PushInvokesSpendGuard`        | `run.invoker` for the push service account                 |
+| Token mint            | `PubSubMintsPushToken`         | Pub/Sub agent `serviceAccountTokenCreator`                 |
+| Subscription          | `SpendGuardPush`               | `cravfted-budget-spend-guard`                              |
 
 Landed printout: `spendGuardUrl` is internal-only (Pub/Sub can POST;
 public curl should not). `budgetId` /
@@ -263,7 +317,7 @@ late “still over” never **turns things back on**.
 | Step        | Who                                               | What happens                                                                                                                                                                                                                                                                |
 | ----------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Meter    | Cloud Billing                                     | Project `cravfted` usage is attributed to billing account `01D028-3B28FF-914AF4`. Numbers are delayed/estimated.                                                                                                                                                            |
-| 2. Compare  | Budget `966b454c-…`                               | Calendar **month**, filter **this project**, amount **$50 USD**. Threshold **1.0** = 100% of **current** spend (not forecast).                                                                                                                                              |
+| 2. Compare  | Budget `966b454c-…`                               | Calendar **month**, filter **this project**, amount **$2 USD** (whole project, not per service). Threshold **1.0** = 100% of **current** spend (not forecast).                                                                                                              |
 | 3. Publish  | `billing-budget-alert@system.gserviceaccount.com` | Writes schema **1.0** to topic `cravfted-budget-alerts` (`roles/pubsub.publisher`). Google may add this binding when the budget is connected; we also grant it in Alchemy.                                                                                                  |
 | 4. Push     | Subscription `cravfted-budget-spend-guard`        | Ack deadline 120s, retain 7d, backoff 10s–600s. HTTPS POST to the spend-guard **Run URI** with an OIDC JWT: service account `cravfted-budget-push`, `aud` = `https://cravfted-spend-guard`. Pub/Sub agent needs `serviceAccountTokenCreator` on that service account.       |
 | 5. Invoke   | Cloud Run IAM                                     | Only that push service account has `run.invoker`. Ingress is internal, so the hop is Google → Run, not the public internet.                                                                                                                                                 |
@@ -277,7 +331,7 @@ late “still over” never **turns things back on**.
 **Does not stop:** Firebase Hosting / the public web app, Neon Postgres,
 Artifact Registry, logging, GCS state, or the spend-guard service
 itself. Those still bill. Frontend spend is often **outside** this
-project-scoped $50.
+project-scoped $2.
 
 **Recover (human only):** fix spend, `gcloud services enable
 apigateway.googleapis.com` if you use Gateway, deploy to scale Nest
@@ -298,17 +352,18 @@ gcloud logging read \
 
 Do not `pulumi up` the same names while this stack owns them.
 
-| Pulumi piece                                              | Alchemy now               | Still missing / different                                                                                                                             |
-| --------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nest HTTP `cravfted-nest`                                 | Cut 1                     | `invokerIamDisabled: true` (open curl). Pulumi: IAM on, Gateway only.                                                                                 |
-| Image pin `@sha256:…`                                     | `:latest` on every deploy | No digest pin; laptop Docker push.                                                                                                                    |
-| Registry `cravfted/`                                      | Registry `nest/`          | Different repo id; same region.                                                                                                                       |
-| Firebase API Gateway `europe-west1` + OpenAPI + streaming | Cut 2 not applied         | `gateway.ts` is a learning Function, **not** in `alchemy.run.ts`. Need gcloud Api + Gateway; drop `invokerIamDisabled`; match `GATEWAY_*`.            |
-| Compactor job + weekly schedule                           | Cut 3                     | Still **paused** + `COMPACTION_DRY_RUN=true`. No email alert (`createCompactorFailedAlert`).                                                          |
-| Spend-guard + budget + Pub/Sub                            | Cut 4                     | Budget is **gcloud**, not an Alchemy resource. Custom **role** bound, not created (Alchemy has no `IAMCustomRole`). Memory **512Mi** vs Pulumi 256Mi. |
-| `enableGoogleApis`                                        | Assumed already on        | No Service Usage resources in the stack.                                                                                                              |
-| `cravfted:apiGatewayEnabled=false` after trip             | n/a                       | When Gateway lands, need a flag so the next deploy does not re-enable it.                                                                             |
-| Dual stack                                                | This stack is owner       | Leave Pulumi `dev` alone for these names.                                                                                                             |
+| Pulumi piece                                              | Alchemy now               | Still missing / different                                                                                                                                                                  |
+| --------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Nest HTTP `cravfted-nest`                                 | Cut 1 + 2                 | IAM on; only Gateway service account. `run.app` curl is 403.                                                                                                                               |
+| Image pin `@sha256:…`                                     | `:latest` on every deploy | No digest pin; laptop Docker push.                                                                                                                                                         |
+| Registry `cravfted/`                                      | Registry `nest/`          | Different repo id; same region.                                                                                                                                                            |
+| Firebase API Gateway `europe-west1` + OpenAPI + streaming | Cut 2                     | Gateway **ACTIVE**; public `/health` still **401** until config without `api_key` attaches. Web `VITE_NEST_API_URL` not pointed. `SERVER_URL` placeholder. Api + Gateway still **gcloud**. |
+| Compactor job + weekly schedule                           | Cut 3                     | Still **paused** + `COMPACTION_DRY_RUN=true`. No email alert (`createCompactorFailedAlert`).                                                                                               |
+| Spend-guard + budget + Pub/Sub                            | Cut 4                     | Budget is **gcloud**, not an Alchemy resource. Custom **role** bound, not created (Alchemy has no `IAMCustomRole`). Memory **512Mi** vs Pulumi 256Mi.                                      |
+| `enableGoogleApis`                                        | Assumed already on        | No Service Usage resources in the stack.                                                                                                                                                   |
+| `cravfted:apiGatewayEnabled=false` after trip             | n/a                       | When Gateway lands, need a flag so the next deploy does not re-enable it.                                                                                                                  |
+| Dual stack                                                | This stack is owner       | Leave Pulumi `dev` alone for these names.                                                                                                                                                  |
 
-Next paper cut is still **Google API Gateway + Firebase JWT** (cut 2).
-Spend-guard’s Gateway disable only matters once that exists.
+Next: attach the public-route OpenAPI (empty `security` on `/health`),
+point the web app at the Gateway hostname, bounce Nest so `/ready` picks
+up secret version 2, then unpause compaction after a dry-run execute.

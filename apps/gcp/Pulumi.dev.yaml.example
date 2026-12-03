@@ -45,7 +45,7 @@ config:
   # Optional email when a compaction Cloud Run Job execution fails.
   # cravfted:compactionAlertEmail: ops@example.com
   cravfted:budgetBillingAccount: REPLACE_WITH_BILLING_ACCOUNT_ID
-  cravfted:budgetAmount: "50"
+  cravfted:budgetAmount: "2"
   cravfted:budgetCurrency: USD
   # 1.0 means shut down at 100% of the monthly budget.
   cravfted:spendGuardThreshold: "1.0"

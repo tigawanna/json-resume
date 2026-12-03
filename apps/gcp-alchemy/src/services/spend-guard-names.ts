@@ -10,7 +10,7 @@ export const BUDGET_DISPLAY_NAME = "CraVfted monthly project budget";
 /** Cloud Billing budget id (gcloud, not Alchemy). */
 export const BUDGET_ID = "966b454c-9ccb-4add-905d-bdd7974e5d6b";
 
-export const BUDGET_AMOUNT_USD = "50";
+export const BUDGET_AMOUNT_USD = "2";
 export const BUDGET_CURRENCY = "USD";
 /** Fraction of the monthly cap that fires the guard (`1` = 100%). */
 export const SPEND_GUARD_THRESHOLD = 1;
