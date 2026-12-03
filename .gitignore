@@ -62,6 +62,9 @@ apps/web/tsconfig.tsbuildinfo
 # Local wide-event logs
 .evlog
 
+# Alchemy Function bundles, docker build tmp, deploy ndjson (state is GCS)
+**/.alchemy/
+
 # Pulumi stack config and local state (may contain sensitive values)
 apps/gcp/Pulumi.*.yaml
 !apps/gcp/Pulumi.*.yaml.example

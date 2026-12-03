@@ -366,7 +366,9 @@ import * as GCP from "@alchemy.run/gcp";
 import * as Alchemy from "alchemy";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { bareApi } from "./src/services/bare-api.ts";
+import { nestImage } from "./src/services/bare-api-image.ts";
+import BareApi from "./src/services/bare-api.ts";
+import Gateway from "./src/services/gateway.ts";
 
 export default Alchemy.Stack(
   "Alchemy experiment",
@@ -375,14 +377,23 @@ export default Alchemy.Stack(
     state: GCP.state(),
   },
   Effect.gen(function* () {
-    return yield* bareApi;
+    yield* nestImage;
+    const api = yield* BareApi;
+    const gateway = yield* Gateway;
+    return {
+      nestUrl: api.uri,
+      gatewayUrl: gateway.uri,
+      nestServiceId: api.serviceId,
+    };
   }),
 );
 ```
 
-Whatever `bareApi` returns is still the console output.
+`nestImage` is Docker + `gcloud` (laptop only). `BareApi` is the Nest Cloud
+Run **class**. `Gateway` is a `GCP.Function` in front. Curl **gatewayUrl**,
+not nestUrl.
 
-### `src/services/bare-api.ts` — three `yield*`s
+### `src/services/bare-api.ts` — image service, no `gcloud`
 
 Order matters. Each resource needs the previous one's outputs.
 `Output.interpolate` is Alchemy's typed string concat for those outputs
@@ -398,21 +409,14 @@ not the running API. It is only the shelf the image sits on.
 push arm64 and the revision would fail to start. `registry` is the login
 for the push.
 
-**3. `GCP.Run.Service`** — no `main`. `template.containers[0].image` is
-the digest from step 2 (`repoDigest` if we have it, else the tag). Cloud
-Run's control plane pulls from Artifact Registry when it starts a
-revision. Your laptop is out of the picture after the push.
+**3. `GCP.Run.Service` class `BareApi`** — no `main`. Image is
+`${registryUri}/books:latest` after the stack push. Cloud Run pulls from
+Artifact Registry. **No `invokerIamDisabled`.** Curl nestUrl → 403. The
+gateway SA is the only invoker (`InvokeService`).
 
-`invokerIamDisabled: true` on this learning service so `curl` works
-without an identity token. Product Nest does **not** do this.
-
-```ts
-return {
-  registry: images.registryUri,
-  image: image.imageRef,
-  url: nest.uri,
-};
-```
+`gcloud` / `Docker.Image` live in `bare-api-image.ts`, imported **only**
+from `alchemy.run.ts`. Putting them on the `BareApi` class made Gateway
+crash (see [6](#6-function-as-front-door-what-we-stumbled-on)).
 
 ### Deploy
 
@@ -440,23 +444,28 @@ REGION=europe-west3
 gcloud artifacts repositories list --location="$REGION"
 gcloud artifacts docker images list "$REGION-docker.pkg.dev/$PROJECT/bare-api"
 
-# The running service (look at URL, image digest, IAM disabled?)
+# Running services. Nest id is `bare-api`. Gateway is a generated name.
 gcloud run services list --region="$REGION"
-gcloud run services describe BareApi --region="$REGION" \
+gcloud run services describe bare-api --region="$REGION" \
   --format='yaml(status.url, spec.template.spec.containers[0].image)'
 
-# Who can invoke? Learning deploy: invoker IAM disabled, so this may be empty.
-# After we go private, you want *only* the Gateway SA here, never allUsers.
-gcloud run services get-iam-policy BareApi --region="$REGION"
+# Who can invoke Nest? Only the Gateway runtime SA (`roles/run.invoker`).
+# Not allUsers. Not your user. Curl nestUrl without a token must be 403.
+gcloud run services get-iam-policy bare-api --region="$REGION"
 
 # Logs from the Nest process (the "Listening on …" line from main.ts)
 gcloud run services logs read BareApi --region="$REGION" --limit=20
 ```
 
-Hit the books API (learning: public URL):
+Hit books through the **gateway** (public). Prefix `/bare-api` or `/b`:
 
 ```sh
-curl "$(gcloud run services describe BareApi --region="$REGION" --format='value(status.url)')/books"
+GW=$(gcloud run services list --region="$REGION" \
+  --format='value(status.url)' \
+  --filter='metadata.name:alchemy-experiment-gatewa')
+curl "$GW/health"
+curl "$GW/bare-api/books"
+curl "$GW/b/"
 ```
 
 If Cloud Run is up but `/books` 404s, the image is running a different
@@ -478,94 +487,176 @@ gcloud run services list --region="$REGION"
 gcloud artifacts repositories list --location="$REGION"
 ```
 
-## 6. Next: private Cloud Run + API Gateway
+## 6. Function as front door (what we stumbled on)
 
-Once this Nest URL works, the next learning step is the topology product
-already uses in Pulumi (`apps/gcp`):
+Alchemy does **not** yet model Google API Gateway (Api + Gateway in
+`europe-west1`) the way Pulumi does. The learning stand-in is
+`GCP.Function` (`src/services/gateway.ts`): public URL, IAM-private Nest,
+`InvokeService` for the hop.
 
 ```
-browser  --Firebase JWT-->  API Gateway  --Google identity-->  Cloud Run (Nest)
+curl gatewayUrl  --(no JWT yet)-->  Gateway Function  --Google ID token-->  Nest
 ```
 
-Cloud Run becomes **IAM private**. The browser must not call `*.run.app`.
+Product later:
 
-### What "private" means here (easy to get wrong)
-
-- **Not** `ingress: internal only`. API Gateway cannot reach
-  internal-only Cloud Run. Ingress stays `INGRESS_TRAFFIC_ALL`.
-- **Privacy is IAM.** Only identities with `roles/run.invoker` on that
-  service can get a 200. Everyone else gets 403, URL or not.
-- **Never** `allUsers` on Nest. **Never** `invokerIamDisabled: true` once
-  Gateway exists.
-
-Alchemy sketch (not implemented in this stack yet):
-
-```ts
-// Drop invokerIamDisabled. Default = IAM required.
-const nest =
-  yield *
-  GCP.Run.Service("BareApi", {
-    template: {
-      containers: [{ image: image.repoDigest ?? image.imageRef, ports: [{ containerPort: 8080 }] }],
-    },
-  });
-
-const gatewaySa =
-  yield *
-  GCP.IAM.ServiceAccount("Gateway", {
-    displayName: "API Gateway caller",
-  });
-
-// This is the important binding: Gateway may invoke Run. Nothing else.
-yield *
-  GCP.IAM.Member("GatewayInvokesNest", {
-    kind: "run.service",
-    name: nest.name,
-    role: "roles/run.invoker",
-    member: Output.interpolate`serviceAccount:${gatewaySa.email}`,
-  });
+```
+browser  --Firebase JWT-->  API Gateway  --Google identity-->  Nest
 ```
 
-Roles worth knowing (the "who is allowed to do what" battle):
+Firebase check is **commented** in Gateway `fetch` (JSDoc `@example`). Do
+not forward the Firebase token. `InvokeService` already sends the Gateway
+SA's Google identity token. Nest would trust that SA, not the Firebase JWT.
 
-| Role                           | On what               | Who                        | Why                                                    |
-| ------------------------------ | --------------------- | -------------------------- | ------------------------------------------------------ |
-| `roles/run.invoker`            | Cloud Run **service** | Gateway SA only            | May HTTP-call Nest                                     |
-| `roles/iam.serviceAccountUser` | Gateway SA            | whoever deploys Gateway    | Gateway runtime may _be_ that SA                       |
-| Artifact Registry reader       | the Docker repo       | Cloud Run's own runtime SA | Pull the image (Alchemy usually wires this)            |
-| `roles/apigateway.admin` etc.  | project               | you / CI                   | Creating the Gateway config (deploy time, not runtime) |
+### What "private" means (easy to get wrong)
 
-Product Pulumi also gives Nest a **custom audience** that matches the
-Gateway backend JWT audience, and Nest checks
-`GATEWAY_SERVICE_ACCOUNT_EMAIL` so a random SA with `run.invoker` is not
-enough. Alchemy Gateway (`GCP.ApiGateway`) is the next resource to try
-after this public Nest deploy works.
+- **Not** `ingress: internal only`. A gateway cannot reach internal-only
+  Run. Ingress stays ALL.
+- **Privacy is IAM.** `roles/run.invoker` on Nest. Curl nestUrl → 403.
+- Gateway itself uses `invokerIamDisabled: true` so we can curl it.
+  Nest does **not**.
 
-Verify privacy _before_ celebrating Gateway:
+`InvokeService` (the `yield*`) is the IAM grant + bound URI. `.provide(
+GCP.Run.InvokeServiceHttp)` is only Effect DI (metadata tokens +
+HttpClient). Mixing those up is why "is provide a dependency?" kept
+coming up. Provide does **not** grant `run.invoker`.
+
+### Deploy vs destroy
+
+Same stack name (`"Alchemy experiment"`) + `GCP.state()` (the
+`alchemy-state-cravfted` bucket) **updates** resources. Do not destroy
+just to add Gateway. Destroy is a blank slate (Run, Function, registry,
+secret, SAs). Resources **removed from code** still in state get deleted
+on the next deploy (the first Storage bucket went that way).
+
+### Secret Manager: container ≠ version
+
+Alchemy created secret id `bare-api-secrets`. Cloud Run
+`secretKeyRef` `latest` **requires a version**. Empty secret →
+
+`Secret …/versions/latest was not found`
+
+Add the dummy yourself (not in git):
 
 ```sh
-# Must 403 without a token, once invoker IAM is on
-curl -i "$NEST_URL/books"
-
-# Must 200 with a token minted as the Gateway SA (not your user, unless you
-# also granted yourself invoker — don't, if you are testing the real path)
-gcloud auth print-identity-token --audiences="$NEST_URL"
+printf 'postgres://dummy:dummy@localhost:5432/dummy' | \
+  gcloud secrets versions add bare-api-secrets --data-file=-
 ```
 
-Gateway's public URL is what the web app would get as `VITE_NEST_API_URL`.
-Direct `run.app` stays a 403.
+Then GET `/bare-api/` (hello) echoes `DATABASE_URL`. Grant
+`secretAccessor` on the **Nest runtime SA** (`BareApiRuntime`) _before_
+the Run service exists, or the first revision cannot read the secret.
+
+### `gcf-admin-robot` is not our SA
+
+First Gateway create died with:
+
+`Service account service-<PROJECT_NUMBER>@gcf-admin-robot.iam.gserviceaccount.com does not exist`
+
+That is Google's **Cloud Functions service agent** (builds Function
+source). Not `BareApiRuntime`, not the Gateway runtime SA, not super
+admin. Enable the API and mint the identity:
+
+```sh
+gcloud services enable cloudfunctions.googleapis.com
+gcloud beta services identity create --service=cloudfunctions.googleapis.com
+```
+
+### Construction runs twice — `gcloud` ENOENT / PORT 8080
+
+Alchemy Part 2: Function **construction** runs at `alchemy deploy` **and
+again when the container starts**. `fetch` is per request.
+
+Cloud Run then said "failed to listen on PORT=8080". Logs were:
+
+`spawnSync gcloud ENOENT` (`auth print-access-token`)
+
+I imported Nest's image-build Effect into Gateway. Alchemy **classes are
+Effects**. `yield* GCP.Run.InvokeService(BareApi)` **re-runs BareApi's
+props** at Gateway boot. There is no `gcloud` in the Function image, so
+Node exited before bind.
+
+`Service.lookup({ serviceId: "bare-api" })` is the wrong escape: lookup
+is for a service **this stack does not manage**, and it failed until
+`bare-api` existed (`LookupNotFoundError`).
+
+Fix: `bare-api-image.ts` (Docker + `gcloud`) imported **only** from the
+stack. `bare-api.ts` is the class Gateway InvokeService's — Artifact
+Registry, runtime SA, secret, `:latest` image. No `child_process`.
+
+### JSON looked like text
+
+`HttpServerResponse.text(body, { status })` with no `contentType` is
+`text/plain`. Nest `/books` was JSON in the body. Copy
+`response.headers["content-type"]`. Forward the request `Content-Type` on
+POST too.
+
+### Paths so Gateway and Nest do not collide
+
+| URL                                  | Who                                                  |
+| ------------------------------------ | ---------------------------------------------------- |
+| `GET {gateway}/health`               | Gateway only `{ ok, service: "gateway" }`            |
+| `GET {gateway}/bare-api/…` or `/b/…` | Strip prefix, hop to Nest (`/books`, `/`, `/events`) |
+| `GET {gateway}/`                     | 404                                                  |
+| `{nestUrl}/books`                    | 403 (IAM)                                            |
+
+If Nest adds `/health`, that is `{gateway}/bare-api/health`.
+
+SSE: `backend.fetch()` buffers `response.text`. Use `httpClient` +
+`HttpClientResponse.stream` + `HttpServerResponse.stream`. Product API
+Gateway needs `--enable-streaming` for the same reason.
+
+IN / HOP / OUT in `gateway.ts`: browser hits Gateway, signed hop to Nest,
+response back on the Gateway connection.
+
+### SAs (who is who)
+
+| Account                     | What                                                           |
+| --------------------------- | -------------------------------------------------------------- |
+| Your user / gcloud          | Deploy. Super admin on the project if you set it. Not runtime. |
+| `BareApiRuntime`            | Nest process. `secretAccessor`. No `run.invoker` on itself.    |
+| Gateway Function runtime SA | `run.invoker` on Nest via `InvokeService`.                     |
+| `service-…@gcf-admin-robot` | Google. Builds Function images.                                |
+
+### `react-devtools-core` UNRESOLVED_IMPORT
+
+Alchemy bundles Gateway and walks `@alchemy.run/sigil`. Sigil optional
+`import("react-devtools-core")` for local DevTools. Not installed. Deploy
+still succeeds. Ignore on Cloud Run.
+
+### Roles
+
+| Role                                 | On what            | Who                | Why            |
+| ------------------------------------ | ------------------ | ------------------ | -------------- |
+| `roles/run.invoker`                  | Nest service       | Gateway runtime SA | HTTP hop       |
+| `roles/secretmanager.secretAccessor` | `bare-api-secrets` | `BareApiRuntime`   | `DATABASE_URL` |
+| Artifact Registry reader             | Docker repo        | Nest runtime SA    | Pull image     |
+| Cloud Functions service agent        | project            | Google robot       | Build Gateway  |
+
+### Verify after deploy
+
+```sh
+# Must 403
+curl -i "$NEST_URL/books"
+
+# Gateway
+curl "$GATEWAY_URL/health"
+curl "$GATEWAY_URL/bare-api/books"
+```
+
+Direct `run.app` (Nest) stays 403. `gatewayUrl` is the public URL. Google
+API Gateway + Firebase JWT is still the product shape, not this Function.
 
 ## 7. Two battles at once
 
 If something fails, decide which layer first:
 
 - **Effect / Alchemy** — "did `yield*` run? is the logical id stable? did
-  we `Layer.mergeAll` Docker? is `Output.interpolate` missing?" Plan
-  output and Alchemy state.
-- **GCP** — "did the image exist in Artifact Registry? did Cloud Run pull
-  that digest? does IAM allow this caller?" The `gcloud` commands in
-  section 5.
+  Function construction spawn `gcloud` at boot? is `InvokeService`
+  pointing at a class that Docker-builds?" Plan output and Alchemy state.
+- **GCP** — "does the secret have a version? does `gcf-admin-robot`
+  exist? did Cloud Run listen on 8080? is nestUrl 403?" Section 5 + 6.
 
-The first bucket was only battle one (a resource + state). Nest on Cloud
-Run is both: Effect resources that create GCP objects that have to play
-nice (registry push, Run pull, later Gateway invoker).
+The first bucket was only battle one (a resource + state). Nest + Gateway
+is both: Effect resources that create GCP objects that have to play nice
+(registry push, Run pull, Function bundle, invoker IAM).

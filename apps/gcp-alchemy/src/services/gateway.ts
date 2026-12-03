@@ -3,7 +3,8 @@ import * as Effect from "effect/Effect";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { bareApi } from "./bare-api.ts";
+import BareApi from "./bare-api.ts";
+import { gatewayHealthPath, hopContentType, nestUpstreamPath } from "./gateway-paths.ts";
 
 function header(headers: Record<string, string | undefined>, name: string) {
   const value = headers[name] ?? headers[name.toLowerCase()];
@@ -28,13 +29,10 @@ export default class Gateway extends GCP.Function<Gateway>()(
   "Gateway",
   { main: import.meta.url, invokerIamDisabled: true },
   Effect.gen(function* () {
-    const api = yield* bareApi;
-    // IAM lives here, not on .provide() below.
-    // Deploy time: grant THIS Function's runtime Service Account roles/run.invoker on
-    // BareApi (and bind nest.uri into the gateway env).
-    // Request time: mint a Google ID token (audience = nest.uri) and send
-    // Authorization: Bearer. Nest has invoker IAM on, so curl nestUrl → 403.
-    const backend = yield* GCP.Run.InvokeService(api.nest);
+    // BareApi is an Effect (Alchemy classes are). InvokeService runs it
+    // here at boot. Keep gcloud/Docker out of bare-api.ts — they live in
+    // bare-api-image.ts, imported only from the stack.
+    const backend = yield* GCP.Run.InvokeService(BareApi);
 
     return {
       fetch: Effect.gen(function* () {
@@ -65,12 +63,31 @@ export default class Gateway extends GCP.Function<Gateway>()(
          */
 
         const url = new URL(request.originalUrl, "http://localhost");
-        const path = `${url.pathname}${url.search}`;
+
+        // Gateway health — not forwarded. Nest hello is GET /bare-api/ (or /b/).
+        if (url.pathname === gatewayHealthPath) {
+          return yield* HttpServerResponse.json({
+            ok: true,
+            service: "gateway",
+          });
+        }
+
+        const path = nestUpstreamPath({
+          pathname: url.pathname,
+          search: url.search,
+        });
+        if (path === undefined) {
+          return HttpServerResponse.text(
+            "mount Nest at /bare-api or /b (example: GET /bare-api/books)",
+            { status: 404 },
+          );
+        }
+
         const accept = header(request.headers, "accept");
         const wantsSse = accept.includes("text/event-stream");
 
         if (wantsSse) {
-          // 2. HOP ──> signed GET to Nest (same path). ID token added by InvokeService.
+          // 2. HOP ──> signed GET to Nest (stripped path). Token from InvokeService.
           const clientResponse = yield* backend.httpClient.get(path);
           // 3. OUT ──> do not buffer. Pipe Nest's byte stream to the caller as SSE.
           return HttpServerResponse.stream(
@@ -86,15 +103,21 @@ export default class Gateway extends GCP.Function<Gateway>()(
           );
         }
 
-        // 2. HOP ──> signed request to Nest (path + method + body). Books, hello, etc.
+        // 2. HOP ──> signed request to Nest. Copy Nest's Content-Type (books
+        // is JSON). HttpServerResponse.text without contentType is text/plain.
         const body = yield* request.text;
+        const requestType = header(request.headers, "content-type");
         const response = yield* backend.fetch(path, {
           method: request.method,
           body: body.length > 0 ? body : undefined,
+          headers: requestType.length > 0 ? { "content-type": requestType } : undefined,
         });
-        // 3. OUT ──> wait for the full Nest body, then send it back on the gateway response.
+        // 3. OUT ──> full Nest body, same status + content-type.
         const text = yield* response.text;
-        return HttpServerResponse.text(text, { status: response.status });
+        return HttpServerResponse.text(text, {
+          status: response.status,
+          contentType: hopContentType({ headers: response.headers }),
+        });
       }).pipe(Effect.orDie),
     };
   }).pipe(
