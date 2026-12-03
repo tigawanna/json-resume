@@ -5,8 +5,12 @@ import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { bareApiSecrets } from "./bare-api-secrets.ts";
 
-// Docker build context = the Nest app (Dockerfile lives there).
+// Docker build *context* = the Nest app folder. The Dockerfile lives there
+// (`apps/bare-api/Dockerfile`). Alchemy runs `docker build` with that
+// directory as `.`, so COPY package.json etc. are relative to Nest, not
+// to gcp-alchemy.
 const bareApiDir = fileURLToPath(new URL("../../../bare-api", import.meta.url));
 
 export const bareApi = Effect.gen(function* () {
@@ -48,17 +52,44 @@ export const bareApi = Effect.gen(function* () {
     },
   });
 
-  // 4. Cloud Run *pulls* that image (prefer digest so :latest cannot drift)
-  //    and runs Nest. PORT=8080 is injected by Cloud Run. invokerIamDisabled:
-  //    learning only — curl without a Google token. Product Nest does not.
+  // 4. Our own runtime SA (not the project default). We grant it
+  //    secretAccessor *before* Cloud Run starts, so the revision can read
+  //    DATABASE_URL on first boot.
+  const runtime = yield* GCP.IAM.ServiceAccount("BareApiRuntime", {
+    displayName: "bare-api Cloud Run",
+  });
+
+  // 5. Secret Manager container (payload is added with gcloud, not here).
+  const { databaseUrl } = yield* bareApiSecrets;
+
+  yield* GCP.IAM.Member("BareApiReadsDatabaseUrl", {
+    kind: "secretmanager.secret",
+    name: databaseUrl.name,
+    role: "roles/secretmanager.secretAccessor",
+    member: Output.interpolate`serviceAccount:${runtime.email}`,
+  });
+
+  // 6. Cloud Run *pulls* that image (prefer digest so :latest cannot drift)
+  //    and runs Nest. PORT=8080 is injected by Cloud Run.
+  //    IAM private: no invokerIamDisabled. Curl to nest.uri is 403.
+  //    Only the gateway SA (InvokeService) gets run.invoker.
+  //    Ingress stays ALL — a gateway cannot reach internal-only Run.
   const nest = yield* GCP.Run.Service("BareApi", {
-    invokerIamDisabled: true,
     template: {
+      serviceAccount: runtime.email,
       containers: [
         {
           image: image.repoDigest ?? image.imageRef,
           ports: [{ containerPort: 8080 }],
-          env: [{ name: "NODE_ENV", value: "production" }],
+          env: [
+            { name: "NODE_ENV", value: "production" },
+            {
+              name: "DATABASE_URL",
+              valueSource: {
+                secretKeyRef: { secret: databaseUrl.secretId, version: "latest" },
+              },
+            },
+          ],
           startupProbe: {
             httpGet: { path: "/", port: 8080 },
             periodSeconds: 2,
@@ -69,10 +100,12 @@ export const bareApi = Effect.gen(function* () {
     },
   });
 
-  // Printed after alchemy deploy — check these with gcloud too.
+  // Printed after alchemy deploy — ping gatewayUrl, not nestUrl.
   return {
+    nest,
     registry: images.registryUri,
     image: image.imageRef,
     url: nest.uri,
+    databaseSecretId: databaseUrl.secretId,
   };
 });
