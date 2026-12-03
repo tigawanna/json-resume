@@ -4,7 +4,8 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["alchemy.run.ts"]
+  "include": ["alchemy.run.ts", "src/**/*.ts"]
 }
