@@ -3,8 +3,8 @@ import * as Effect from "effect/Effect";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import BareApi from "./bare-api.ts";
 import { gatewayHealthPath, hopContentType, nestUpstreamPath } from "./gateway-paths.ts";
+import NestApi from "./nest-api.ts";
 
 function header(headers: Record<string, string | undefined>, name: string) {
   const value = headers[name] ?? headers[name.toLowerCase()];
@@ -12,6 +12,9 @@ function header(headers: Record<string, string | undefined>, name: string) {
 }
 
 /**
+ * Learning Function — **not in alchemy.run.ts**. Cut 2 is Google API
+ * Gateway + Firebase JWT, not this file. Kept so baby-steps still compile.
+ *
  * Public HTTP front door. Alchemy does not yet model Google API Gateway
  * (Api + Gateway in europe-west1) the way Pulumi does. This is the same
  * *shape*: public caller → identity → private Cloud Run.
@@ -32,7 +35,7 @@ export default class Gateway extends GCP.Function<Gateway>()(
     // BareApi is an Effect (Alchemy classes are). InvokeService runs it
     // here at boot. Keep gcloud/Docker out of bare-api.ts — they live in
     // bare-api-image.ts, imported only from the stack.
-    const backend = yield* GCP.Run.InvokeService(BareApi);
+    const backend = yield* GCP.Run.InvokeService(NestApi);
 
     return {
       fetch: Effect.gen(function* () {
@@ -64,7 +67,7 @@ export default class Gateway extends GCP.Function<Gateway>()(
 
         const url = new URL(request.originalUrl, "http://localhost");
 
-        // Gateway health — not forwarded. Nest hello is GET /bare-api/ (or /b/).
+        // Function liveness. Nest /health and /ready are forwarded (product).
         if (url.pathname === gatewayHealthPath) {
           return yield* HttpServerResponse.json({
             ok: true,
@@ -78,7 +81,7 @@ export default class Gateway extends GCP.Function<Gateway>()(
         });
         if (path === undefined) {
           return HttpServerResponse.text(
-            "mount Nest at /bare-api or /b (example: GET /bare-api/books)",
+            "Nest is at /api (web: VITE_NEST_API_URL + /api/...). /health and /ready are root.",
             { status: 404 },
           );
         }
@@ -87,7 +90,7 @@ export default class Gateway extends GCP.Function<Gateway>()(
         const wantsSse = accept.includes("text/event-stream");
 
         if (wantsSse) {
-          // 2. HOP ──> signed GET to Nest (stripped path). Token from InvokeService.
+          // 2. HOP ──> signed GET to Nest (same path the web uses). Token from InvokeService.
           const clientResponse = yield* backend.httpClient.get(path);
           // 3. OUT ──> do not buffer. Pipe Nest's byte stream to the caller as SSE.
           return HttpServerResponse.stream(

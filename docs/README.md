@@ -42,6 +42,8 @@ These stay next to the code they describe:
 - [PGBoxDB skill](../.agents/skills/pgboxdb/SKILL.md)
 - [GCP Pulumi](../apps/gcp/README.md) — Cloud Run, API Gateway, compaction,
   budgets, and the spend guard
+- [GCP Alchemy](../apps/gcp-alchemy/README.md) — live deploy log (cuts,
+  env, failures). Landing Function diary: `baby-steps.md`.
 
 ## Archive
 
