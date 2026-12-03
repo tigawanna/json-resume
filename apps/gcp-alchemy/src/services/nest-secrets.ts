@@ -12,10 +12,14 @@ import * as Effect from "effect/Effect";
  * `alchemy destroy` deletes this secret and versions.
  */
 export const nestSecrets = Effect.gen(function* () {
+  // Declare the Secret Manager resource Alchemy tracks as "PostgresUrl".
+  // secretId is the GCP name; adopt(true) binds an existing secret instead
+  // of creating a second one.
   const postgresUrl = yield* GCP.SecretManager.Secret("PostgresUrl", {
     secretId: "cravfted-postgres-url",
   }).pipe(adopt(true));
 
+  // Callers share this one handle (HTTP service + compaction job).
   return { postgresUrl };
 });
 
@@ -28,10 +32,12 @@ export function grantPostgresAccessor({
   postgresUrl: { name: Output.Output<string> };
   member: Output.Output<string> | string;
 }) {
+  // IAM binding on this secret: this SA may read versions.
   return GCP.IAM.Member(id, {
     kind: "secretmanager.secret",
     name: postgresUrl.name,
     role: "roles/secretmanager.secretAccessor",
+    // Cloud Run wants `serviceAccount:email`; a full member string is used as-is.
     member: typeof member === "string" ? member : Output.interpolate`serviceAccount:${member}`,
   });
 }
@@ -41,6 +47,8 @@ export function postgresUrlEnv({
 }: {
   postgresUrl: { secretId: Output.Output<string> | string };
 }) {
+  // Cloud Run env entry: inject POSTGRES_URL from the latest secret version
+  // (not a plaintext value in the service spec).
   return {
     name: "POSTGRES_URL",
     valueSource: {
