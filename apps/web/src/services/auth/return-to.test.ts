@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { sanitizeReturnTo } from "./return-to";
+import { hrefFromRouterLocation, returnToNavigate, sanitizeReturnTo } from "./return-to";
 
 describe("sanitizeReturnTo", () => {
   it("keeps same-origin relative paths, queries, and hashes", () => {
@@ -17,5 +17,22 @@ describe("sanitizeReturnTo", () => {
     "javascript:alert(1)",
   ])("rejects unsafe return destination %s", (value) => {
     expect(sanitizeReturnTo({ value })).toBe("/");
+  });
+});
+
+describe("returnToNavigate", () => {
+  it("splits the fragment so post-login navigation can restore the section", () => {
+    expect(returnToNavigate({ value: "/profile#waitlist" })).toEqual({
+      to: "/profile",
+      hash: "waitlist",
+    });
+  });
+});
+
+describe("hrefFromRouterLocation", () => {
+  it("rebuilds a relative href including the hash", () => {
+    expect(hrefFromRouterLocation({ pathname: "/profile", searchStr: "", hash: "waitlist" })).toBe(
+      "/profile#waitlist",
+    );
   });
 });

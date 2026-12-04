@@ -1,20 +1,23 @@
 import { claimWaitlistMutationOptions } from "@/data-access-layer/waitlist/waitlist-query-options";
-import { shouldOfferWaitlistClaim } from "@/modules/waitlist/claim";
+import { PROFILE_WAITLIST_HASH, shouldOfferWaitlistClaim } from "@/modules/waitlist/claim";
 import { authService } from "@/services/auth";
 import { useAuth } from "@/services/auth/use-auth";
 import { unwrapUnknownError } from "@/utils/errors";
 import { useMutation } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 export function ClaimWaitlistButton({ className }: { className?: string }) {
   const auth = useAuth();
+  const navigate = useNavigate();
   const userId = auth.user?.id ?? null;
   const mutation = useMutation({
     ...claimWaitlistMutationOptions,
     async onSuccess(result) {
       if (!result.claimed) {
-        toast.message("No waitlist seat for this email", {
-          description: "Join the waitlist first, then claim it from your profile.",
+        void navigate({
+          to: "/profile",
+          hash: PROFILE_WAITLIST_HASH,
         });
         return;
       }
@@ -42,8 +45,7 @@ export function ClaimWaitlistButton({ className }: { className?: string }) {
       className={className ?? "btn btn-sm btn-primary"}
       disabled={mutation.isPending}
       data-test="claim-waitlist"
-      onClick={() => mutation.mutate()}
-    >
+      onClick={() => mutation.mutate()}>
       {mutation.isPending ? "Claiming…" : "Claim waitlist seat"}
     </button>
   );

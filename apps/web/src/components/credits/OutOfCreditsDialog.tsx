@@ -7,13 +7,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { CREDIT_POLICY } from "@/config/credits";
 import {
-  OUT_OF_CREDITS_EVENT,
-  PREMIUM_REQUIRED_EVENT,
   CreditAction,
   CreditDenial,
+  OUT_OF_CREDITS_EVENT,
+  PREMIUM_REQUIRED_EVENT,
 } from "@/data-access-layer/event-sourced/resume/resume-credit-guard";
-import { CREDIT_POLICY } from "@/config/credits";
+import { PROFILE_WAITLIST_HASH } from "@/modules/waitlist/claim";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
@@ -80,8 +81,7 @@ export function OutOfCreditsDialog() {
     <Dialog open={state !== null} onOpenChange={(open) => !open && setState(null)}>
       <DialogContent
         className="sm:max-w-md"
-        data-test={premiumRequired ? "premium-required-dialog" : "out-of-credits-dialog"}
-      >
+        data-test={premiumRequired ? "premium-required-dialog" : "out-of-credits-dialog"}>
         <DialogHeader>
           <DialogTitle>
             {premiumRequired ? "Premium required" : "Out of résumé credits"}
@@ -97,7 +97,10 @@ export function OutOfCreditsDialog() {
             Got it
           </Button>
           <Button asChild onClick={() => setState(null)}>
-            <Link to="/credits" data-test="out-of-credits-credits-link">
+            <Link
+              to={premiumRequired ? "/profile" : "/credits"}
+              hash={premiumRequired ? PROFILE_WAITLIST_HASH : undefined}
+              data-test="out-of-credits-credits-link">
               {premiumRequired ? "Join waitlist" : "View credits"}
             </Link>
           </Button>

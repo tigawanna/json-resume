@@ -1,7 +1,8 @@
-import { creditWalletQueryOptions } from "@/data-access-layer/credits/credits-query-options";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { creditWalletQueryOptions } from "@/data-access-layer/credits/credits-query-options";
 import { clientEnv } from "@/lib/env/client-env";
 import { CreditsAccess } from "@/modules/credits/access";
+import { PROFILE_WAITLIST_RETURN_TO } from "@/modules/waitlist/claim";
 import { useAuth } from "@/services/auth/use-auth";
 import { formatLocaleDate } from "@/utils/date-helpers";
 import { useQuery } from "@tanstack/react-query";
@@ -82,8 +83,7 @@ function LockedSummary({ access, waitlisted }: { access: CreditsAccess; waitlist
         <Link
           className="text-sm text-primary underline"
           to="/auth"
-          search={{ returnTo: "/credits" }}
-        >
+          search={{ returnTo: PROFILE_WAITLIST_RETURN_TO }}>
           Sign in
         </Link>
       ) : null}

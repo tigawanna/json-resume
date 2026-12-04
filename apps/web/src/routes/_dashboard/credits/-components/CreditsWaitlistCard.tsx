@@ -1,7 +1,8 @@
-import { WaitlistJoinDialog } from "@/routes/-components/waitlist/WaitlistJoinDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CreditsAccess } from "@/modules/credits/access";
+import { PROFILE_WAITLIST_RETURN_TO } from "@/modules/waitlist/claim";
+import { WaitlistJoinDialog } from "@/routes/-components/waitlist/WaitlistJoinDialog";
 import { useAuth } from "@/services/auth/use-auth";
 import { Link } from "@tanstack/react-router";
 import { Clock3, Mailbox } from "lucide-react";
@@ -45,7 +46,7 @@ export function CreditsWaitlistCard({ access }: { access: CreditsAccess }) {
         </p>
         {access === "anonymous" ? (
           <Button asChild type="button" size="sm">
-            <Link to="/auth" search={{ returnTo: "/credits" }}>
+            <Link to="/auth" search={{ returnTo: PROFILE_WAITLIST_RETURN_TO }}>
               Sign in to join
             </Link>
           </Button>

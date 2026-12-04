@@ -1,13 +1,10 @@
-import { Button } from "@/components/ui/button";
 import { clientEnv } from "@/lib/env/client-env";
 import { classifyCreditsAccess, hasPremium } from "@/modules/credits/access";
-import { ClaimWaitlistButton } from "@/routes/-components/waitlist/ClaimWaitlistButton";
-import { WaitlistJoinDialog } from "@/routes/-components/waitlist/WaitlistJoinDialog";
 import { AuthSnapshot } from "@/services/auth/types";
 import { Link } from "@tanstack/react-router";
 import { Coins, KeyRound, Layers3, Mailbox, Sparkles } from "lucide-react";
-import { useState } from "react";
 import { ProfileGroup, ProfileRow } from "./ProfileFields";
+import { ProfileWaitlistInvite } from "./ProfileWaitlistInvite";
 
 export function profilePlan({
   auth,
@@ -22,7 +19,6 @@ export function profilePlan({
 }
 
 export function ProfilePlanCard({ auth, plan }: { auth: AuthSnapshot; plan: string }) {
-  const [joinOpen, setJoinOpen] = useState(false);
   const premium = hasPremium({ snapshot: auth });
   const creditsState = readCreditsState({ auth });
   const canJoin =
@@ -62,21 +58,7 @@ export function ProfilePlanCard({ auth, plan }: { auth: AuthSnapshot; plan: stri
           }
         />
       </ProfileGroup>
-      {canJoin ? (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-base-100 px-5 py-4 ring-1 ring-base-content/10">
-          <p className="text-sm text-muted-foreground">
-            Join the waitlist to activate promotional Pro access and résumé credits. Claim only
-            after your email is verified.
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" onClick={() => setJoinOpen(true)}>
-              Join the waitlist
-            </Button>
-            <ClaimWaitlistButton />
-          </div>
-          <WaitlistJoinDialog open={joinOpen} onOpenChange={setJoinOpen} source="dashboard" />
-        </section>
-      ) : null}
+      {canJoin ? <ProfileWaitlistInvite emailVerified={auth.user?.emailVerified === true} /> : null}
     </>
   );
 }

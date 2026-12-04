@@ -1,7 +1,8 @@
-import { creditWalletQueryOptions } from "@/data-access-layer/credits/credits-query-options";
 import { useViewer } from "@/data-access-layer/auth/viewer";
+import { creditWalletQueryOptions } from "@/data-access-layer/credits/credits-query-options";
 import { clientEnv } from "@/lib/env/client-env";
 import { classifyCreditsAccess } from "@/modules/credits/access";
+import { PROFILE_WAITLIST_HASH } from "@/modules/waitlist/claim";
 import { useAuth } from "@/services/auth/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -27,11 +28,12 @@ function CreditBalanceCardContent() {
   }
 
   const message = accessMessage({ access, waitlisted: auth.claims.waitlist });
+  const openWaitlist = access !== "premium" && !auth.claims.waitlist;
   return (
     <Link
-      to="/credits"
-      className="flex items-center gap-3 rounded-lg border border-border/60 bg-base-100 px-4 py-3 transition-colors hover:border-primary/40"
-    >
+      to={openWaitlist ? "/profile" : "/credits"}
+      hash={openWaitlist ? PROFILE_WAITLIST_HASH : undefined}
+      className="flex items-center gap-3 rounded-lg border border-border/60 bg-base-100 px-4 py-3 transition-colors hover:border-primary/40">
       <Coins className="size-5 shrink-0 text-primary" />
       <span className="text-sm text-muted-foreground">{message}</span>
       <span className="ml-auto text-xs text-primary">View →</span>
@@ -49,8 +51,7 @@ function PremiumCreditBalance({ userId }: { userId: string }) {
   return (
     <Link
       to="/credits"
-      className="flex items-center gap-3 rounded-lg border border-border/60 bg-base-100 px-4 py-3 transition-colors hover:border-primary/40"
-    >
+      className="flex items-center gap-3 rounded-lg border border-border/60 bg-base-100 px-4 py-3 transition-colors hover:border-primary/40">
       <Coins className="size-5 shrink-0 text-primary" />
       {isPending || !wallet ? (
         <span className="text-sm text-muted-foreground">

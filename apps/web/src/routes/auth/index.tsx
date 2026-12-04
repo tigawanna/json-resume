@@ -1,3 +1,4 @@
+import { returnToNavigate } from "@/services/auth/return-to";
 import { AppConfig } from "@/utils/system";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/auth/")({
     const viewer = ctx.context?.viewer;
     const returnTo = ctx.search?.returnTo ?? "/";
     if (viewer?.user) {
-      throw redirect({ to: returnTo });
+      throw redirect(returnToNavigate({ value: returnTo }));
     }
   },
   head: () => ({
