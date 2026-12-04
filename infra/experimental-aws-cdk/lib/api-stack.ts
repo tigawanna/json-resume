@@ -29,6 +29,16 @@ export class ApiStack extends Stack {
       memorySize: 512,
       timeout: Duration.seconds(29),
       environment: { ...apiConfigEnvironment(), API_SECRET_ARN: secret.secretArn },
+      // Nest core optionally imports these; the app does not use them.
+      bundling: {
+        externalModules: [
+          "@aws-sdk/*",
+          "@nestjs/microservices",
+          "@nestjs/microservices/*",
+          "@nestjs/websockets",
+          "@nestjs/websockets/*",
+        ],
+      },
     });
     secret.grantRead(api);
 

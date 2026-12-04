@@ -15,7 +15,8 @@
     "test:sanity": "turbo run test && turbo run test:e2e:smoke",
     "check-types": "turbo run check-types",
     "verify:gcp": "pnpm --filter @repo/gcp check-types && pnpm --filter @repo/gcp test && pnpm --filter @repo/gcp-runtime check-types && pnpm --filter @repo/gcp-runtime build",
-    "gcp:pulumi": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pnpm --filter @repo/experimental-gcp-pulumi exec pulumi",
+    "gcp:deploy": "pnpm --filter @repo/gcp alchemy:deploy --yes",
+    "gcp:destroy": "pnpm --filter @repo/gcp alchemy:destroy",
     "quality": "turbo run //#lint //#format",
     "quality:fix": "turbo run //#lint:fix //#format:fix",
     "prepare": "vp config && git config core.hooksPath .githooks"
