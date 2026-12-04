@@ -197,7 +197,6 @@ Workflows already in the repo:
 
 - `.github/workflows/firebase-hosting-merge.yml` — push to `main` → live channel
 - `.github/workflows/firebase-hosting-pull-request.yml` — PR preview channel
-- `.github/workflows/backend.yml` — Nest lint/test/image (does not deploy GCP)
 
 The Hosting jobs **must** `pnpm --dir apps/web build` from the repo root. The
 Firebase wizard’s `npm ci && npm run build` does not produce
