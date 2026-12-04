@@ -21,6 +21,10 @@ jobs:
           VITE_NEST_API_URL: ${{ secrets.VITE_NEST_API_URL }}
           VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
           VITE_SYNC_PROJECTION_ENABLED: "false"
+      - name: Require prerendered Hosting HTML
+        run: |
+          test -f apps/web/.output/public/index.html
+          test -f apps/web/.output/public/spa-shell/index.html
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}

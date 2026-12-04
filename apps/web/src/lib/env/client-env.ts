@@ -2,6 +2,13 @@ import z from "zod";
 
 const originSchema = z.url().transform((value) => value.replace(/\/+$/, ""));
 
+const optionalUrl = z.preprocess((value) => {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (trimmed === "") return undefined;
+  return trimmed;
+}, z.url().optional());
+
 const envSchema = z.object({
   /** Public origin of the Nest API. Required; there is no localhost fallback. */
   VITE_NEST_API_URL: z
@@ -9,7 +16,7 @@ const envSchema = z.object({
     .trim()
     .min(1, "VITE_NEST_API_URL is required")
     .pipe(originSchema),
-  VITE_SENTRY_DSN: z.url().optional(),
+  VITE_SENTRY_DSN: optionalUrl,
   /** Legacy projected read models and maintenance actions. Off for event-log-only launch. */
   VITE_SYNC_PROJECTION_ENABLED: z.enum(["true", "false"]).default("false"),
   /** Master switch for résumé credits, mirrored client-side. Explicit false disables it. */
