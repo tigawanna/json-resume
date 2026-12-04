@@ -84,7 +84,8 @@ export function WaitlistJoinForm({ source }: { source: WaitlistSource }) {
     return (
       <div
         className="flex flex-col items-center gap-2 py-6 text-center"
-        data-test="waitlist-join-success">
+        data-test="waitlist-join-success"
+      >
         <CheckCircle2 className="size-8 text-primary" />
         <p className="font-medium">You're on the list.</p>
         <p className="text-sm text-muted-foreground">
@@ -103,7 +104,8 @@ export function WaitlistJoinForm({ source }: { source: WaitlistSource }) {
         void form.handleSubmit();
       }}
       className="flex flex-col gap-4"
-      data-test="waitlist-join-form">
+      data-test="waitlist-join-form"
+    >
       <form.AppField name="email" validators={{ onChange: z.email("Enter a valid email address") }}>
         {(field) => <field.EmailField label="Email" autoComplete="email" inputMode="email" />}
       </form.AppField>

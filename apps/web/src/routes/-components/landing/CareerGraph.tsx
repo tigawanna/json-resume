@@ -174,7 +174,8 @@ export function CareerGraph({
               x={n.x}
               y={n.y + 3}
               textAnchor="middle"
-              className="fill-base-content font-mono text-[9px] tracking-wider">
+              className="fill-base-content font-mono text-[9px] tracking-wider"
+            >
               {n.label}
             </text>
           </g>

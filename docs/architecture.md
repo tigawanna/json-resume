@@ -122,16 +122,16 @@ Firebase (or equivalent) identity in front of the API.
 
 ## Repository
 
-| Path                                     | Role                                 |
-| ---------------------------------------- | ------------------------------------ |
-| `apps/web`                               | UI, routes, local collections, PDF   |
-| `apps/nest`                              | Auth mapping, sync, admin, hosted AI |
-| `infra/gcp`                         | **Production GCP** (Alchemy)         |
-| `infra/experimental-gcp-pulumi`       | Experiment: Pulumi topology sketch   |
+| Path                                      | Role                                 |
+| ----------------------------------------- | ------------------------------------ |
+| `apps/web`                                | UI, routes, local collections, PDF   |
+| `apps/nest`                               | Auth mapping, sync, admin, hosted AI |
+| `infra/gcp`                               | **Production GCP** (Alchemy)         |
+| `infra/experimental-gcp-pulumi`           | Experiment: Pulumi topology sketch   |
 | `apps/api` / `infra/experimental-aws-cdk` | Legacy Hono + CDK experiment         |
-| `packages/event-log`                     | Compaction, checkpoints, locks       |
-| `packages/db`                            | Drizzle schema and migrations        |
-| `packages/isomorphic`                    | Shared tools, schemas, sync planner  |
+| `packages/event-log`                      | Compaction, checkpoints, locks       |
+| `packages/db`                             | Drizzle schema and migrations        |
+| `packages/isomorphic`                     | Shared tools, schemas, sync planner  |
 
 `POSTGRES_URL` is the only application database URL. Dev uses native Postgres
 `agentic_json_resume_nest`. Tests use PGBoxDB (`testing` skill). Do not point

@@ -81,7 +81,8 @@ export function OutOfCreditsDialog() {
     <Dialog open={state !== null} onOpenChange={(open) => !open && setState(null)}>
       <DialogContent
         className="sm:max-w-md"
-        data-test={premiumRequired ? "premium-required-dialog" : "out-of-credits-dialog"}>
+        data-test={premiumRequired ? "premium-required-dialog" : "out-of-credits-dialog"}
+      >
         <DialogHeader>
           <DialogTitle>
             {premiumRequired ? "Premium required" : "Out of résumé credits"}
@@ -100,7 +101,8 @@ export function OutOfCreditsDialog() {
             <Link
               to={premiumRequired ? "/profile" : "/credits"}
               hash={premiumRequired ? PROFILE_WAITLIST_HASH : undefined}
-              data-test="out-of-credits-credits-link">
+              data-test="out-of-credits-credits-link"
+            >
               {premiumRequired ? "Join waitlist" : "View credits"}
             </Link>
           </Button>

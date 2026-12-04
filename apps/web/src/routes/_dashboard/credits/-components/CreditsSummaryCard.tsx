@@ -83,7 +83,8 @@ function LockedSummary({ access, waitlisted }: { access: CreditsAccess; waitlist
         <Link
           className="text-sm text-primary underline"
           to="/auth"
-          search={{ returnTo: PROFILE_WAITLIST_RETURN_TO }}>
+          search={{ returnTo: PROFILE_WAITLIST_RETURN_TO }}
+        >
           Sign in
         </Link>
       ) : null}

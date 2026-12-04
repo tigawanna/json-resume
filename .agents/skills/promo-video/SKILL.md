@@ -37,12 +37,12 @@ PREVIEW_FRAMES=24,150,260 node render.mjs
 
 ## What to edit
 
-| Change | File |
-| --- | --- |
-| On-screen words | `marketing/cravfted-promo/index.html` |
-| Colors, fonts, spacing | `marketing/cravfted-promo/assets/styles.css` (tokens from `apps/web/src/styles.css`) |
-| Timing, order, animation | `marketing/cravfted-promo/timeline.js` (absolute seconds) |
-| Shot list / open decisions | `marketing/cravfted-promo/MOTION.md` |
+| Change                     | File                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------ |
+| On-screen words            | `marketing/cravfted-promo/index.html`                                                |
+| Colors, fonts, spacing     | `marketing/cravfted-promo/assets/styles.css` (tokens from `apps/web/src/styles.css`) |
+| Timing, order, animation   | `marketing/cravfted-promo/timeline.js` (absolute seconds)                            |
+| Shot list / open decisions | `marketing/cravfted-promo/MOTION.md`                                                 |
 
 Then rerun `node render.mjs`.
 

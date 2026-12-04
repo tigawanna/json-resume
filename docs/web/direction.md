@@ -33,8 +33,8 @@ Public marketing lives in `apps/web/src/routes/-components/landing/`. Copy is
 adding another marketing surface.
 
 Message: one career, a thousand ways to tell it — a connected career graph, not
-six flat documents. Recurring phrase: *Same career. New perspective. Every
-time.* Claim as present: local-first editing, JSON portability,
+six flat documents. Recurring phrase: _Same career. New perspective. Every
+time._ Claim as present: local-first editing, JSON portability,
 bring-your-own-key, reversible event history, ATS-friendly PDF. Hosted sync
 and team features stay future/waitlist until they ship.
 
@@ -68,10 +68,10 @@ listed in `apps/web/e2e/TODO.md`.
 
 One tool layer in `apps/web/src/features/agentic-tools/`. Two surfaces:
 
-| Surface | Where | Role |
-| --- | --- | --- |
-| Résumé AI tab | `routes/_dashboard/resumes/$resumeId/-components/ResumeAiTab/` | Edit the open résumé |
-| Page assistant | Sparkles dock/sheet on dashboard routes | Route-scoped help; not on the editor or `/dev` |
+| Surface        | Where                                                          | Role                                           |
+| -------------- | -------------------------------------------------------------- | ---------------------------------------------- |
+| Résumé AI tab  | `routes/_dashboard/resumes/$resumeId/-components/ResumeAiTab/` | Edit the open résumé                           |
+| Page assistant | Sparkles dock/sheet on dashboard routes                        | Route-scoped help; not on the editor or `/dev` |
 
 Editor chat queues prompts FIFO while a reply streams; queued prompts can be
 cancelled or sent immediately. Composer: markdown, slash commands, section

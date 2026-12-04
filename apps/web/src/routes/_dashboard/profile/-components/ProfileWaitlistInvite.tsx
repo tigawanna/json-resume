@@ -38,7 +38,8 @@ export function ProfileWaitlistInvite({ emailVerified }: { emailVerified: boolea
           highlighted
             ? "bg-primary/12 ring-primary/45 shadow-[0_0_0_4px] shadow-primary/15"
             : "bg-primary/[0.07] ring-primary/20",
-        )}>
+        )}
+      >
         <div
           aria-hidden
           className="pointer-events-none absolute -right-8 -top-10 size-36 rounded-full bg-primary/10 blur-2xl"
@@ -86,7 +87,8 @@ export function ProfileWaitlistInvite({ emailVerified }: { emailVerified: boolea
                 type="button"
                 size="sm"
                 onClick={() => setJoinOpen(true)}
-                data-test="profile-waitlist-join">
+                data-test="profile-waitlist-join"
+              >
                 Join the waitlist
               </Button>
               <ClaimWaitlistButton className="btn btn-sm btn-ghost ring-1 ring-base-content/10" />
@@ -115,12 +117,14 @@ function WaitlistStep({
       className={cn(
         "flex items-start gap-3 rounded-xl px-3 py-2.5 ring-1",
         active ? "bg-base-100/80 ring-primary/30" : "bg-base-100/50 ring-base-content/10",
-      )}>
+      )}
+    >
       <span
         className={cn(
           "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
           active ? "bg-primary text-primary-content" : "bg-base-200 text-muted-foreground",
-        )}>
+        )}
+      >
         {step}
       </span>
       <span className="min-w-0">

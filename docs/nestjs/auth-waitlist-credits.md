@@ -14,7 +14,7 @@ implemented. Staging/production remain gated; see
 | Client `AuthService` and Firebase SDK wrapper     | `apps/web/src/services/auth/` + `lib/firebase/` |
 | HTTP, token verification, guards, sync, AI, admin | `apps/nest`                                     |
 | Firebase identity mapping and claim outbox        | `packages/db` + `apps/nest`                     |
-| Edge JWT validation and Cloud Run ingress         | API Gateway + `infra/gcp`                        |
+| Edge JWT validation and Cloud Run ingress         | API Gateway + `infra/gcp`                       |
 | Scheduled event-log compaction                    | Cloud Run Job; manual action remains in Nest    |
 
 `apps/nest` does not run Drizzle Kit; generate/apply SQL from `packages/db`.

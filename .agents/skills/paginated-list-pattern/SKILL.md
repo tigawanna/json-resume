@@ -16,12 +16,12 @@ File placement is `tanstack-src-layout`. Query/mutation style is `web-ui`.
 
 Paths below are relative to `apps/web/src/`.
 
-| Utility | Path | Role |
-| --- | --- | --- |
-| `usePageSearchQuery(routeID)` | `components/search/use-page-search-query.ts` | Local input + debounced URL `q`; resets `page` on commit; `clearSearch` |
-| `SearchBox` | `components/search/SearchBox.tsx` | Controlled search; spinner while `isDebouncing` |
-| `TSRListPagination` | `components/pagination/TSRListPagination.tsx` | Reads `page` from route search; preserves other params |
-| `ADMIN_LIST_PER_PAGE` | `components/pagination/constants.ts` | Default page size for server-paginated admin lists |
+| Utility                       | Path                                          | Role                                                                    |
+| ----------------------------- | --------------------------------------------- | ----------------------------------------------------------------------- |
+| `usePageSearchQuery(routeID)` | `components/search/use-page-search-query.ts`  | Local input + debounced URL `q`; resets `page` on commit; `clearSearch` |
+| `SearchBox`                   | `components/search/SearchBox.tsx`             | Controlled search; spinner while `isDebouncing`                         |
+| `TSRListPagination`           | `components/pagination/TSRListPagination.tsx` | Reads `page` from route search; preserves other params                  |
+| `ADMIN_LIST_PER_PAGE`         | `components/pagination/constants.ts`          | Default page size for server-paginated admin lists                      |
 
 Pass the **file route id** (for example `"/_dashboard/admin/waitlist/"`), not the public path.
 
@@ -111,9 +111,7 @@ Row-level edit/delete dialogs stay on the row. Create, bulk import, and filters 
 ## React Query: server-paginated
 
 ```tsx
-const { data, isPending } = useQuery(
-  thingsQueryOptions({ page, perPage: ADMIN_LIST_PER_PAGE, q }),
-);
+const { data, isPending } = useQuery(thingsQueryOptions({ page, perPage: ADMIN_LIST_PER_PAGE, q }));
 const items = data?.items ?? [];
 const totalPages = data?.pagination.totalPages ?? 0;
 ```
@@ -146,10 +144,10 @@ const { data: items } = useLiveQuery(
 );
 ```
 
-| Smell | Prefer |
-| --- | --- |
-| Syncing input ↔ URL by hand | `usePageSearchQuery` |
-| Page `navigate` + `useTransition` | `TSRListPagination` |
+| Smell                                 | Prefer                                |
+| ------------------------------------- | ------------------------------------- |
+| Syncing input ↔ URL by hand           | `usePageSearchQuery`                  |
+| Page `navigate` + `useTransition`     | `TSRListPagination`                   |
 | Effects that only derive render flags | Compute during render / early returns |
 
 ## Route checklist

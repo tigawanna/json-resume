@@ -50,7 +50,8 @@ export function loadConfig(): GcpConfig {
   if (!/^[A-Z]{3}$/.test(budgetCurrency))
     throw new Error("cravfted:budgetCurrency must be a 3-letter code");
   const nestCpu = readString({ config, key: "nestCpu", fallback: "1" });
-  if (!["1", "2", "4", "6", "8"].includes(nestCpu)) throw new Error("cravfted:nestCpu is unsupported");
+  if (!["1", "2", "4", "6", "8"].includes(nestCpu))
+    throw new Error("cravfted:nestCpu is unsupported");
 
   return {
     project: readString({ config: gcp, key: "project" }),

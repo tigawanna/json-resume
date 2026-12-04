@@ -45,7 +45,8 @@ export function ClaimWaitlistButton({ className }: { className?: string }) {
       className={className ?? "btn btn-sm btn-primary"}
       disabled={mutation.isPending}
       data-test="claim-waitlist"
-      onClick={() => mutation.mutate()}>
+      onClick={() => mutation.mutate()}
+    >
       {mutation.isPending ? "Claiming…" : "Claim waitlist seat"}
     </button>
   );

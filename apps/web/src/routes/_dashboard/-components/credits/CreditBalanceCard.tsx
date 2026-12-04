@@ -33,7 +33,8 @@ function CreditBalanceCardContent() {
     <Link
       to={openWaitlist ? "/profile" : "/credits"}
       hash={openWaitlist ? PROFILE_WAITLIST_HASH : undefined}
-      className="flex items-center gap-3 rounded-lg border border-border/60 bg-base-100 px-4 py-3 transition-colors hover:border-primary/40">
+      className="flex items-center gap-3 rounded-lg border border-border/60 bg-base-100 px-4 py-3 transition-colors hover:border-primary/40"
+    >
       <Coins className="size-5 shrink-0 text-primary" />
       <span className="text-sm text-muted-foreground">{message}</span>
       <span className="ml-auto text-xs text-primary">View →</span>
@@ -51,7 +52,8 @@ function PremiumCreditBalance({ userId }: { userId: string }) {
   return (
     <Link
       to="/credits"
-      className="flex items-center gap-3 rounded-lg border border-border/60 bg-base-100 px-4 py-3 transition-colors hover:border-primary/40">
+      className="flex items-center gap-3 rounded-lg border border-border/60 bg-base-100 px-4 py-3 transition-colors hover:border-primary/40"
+    >
       <Coins className="size-5 shrink-0 text-primary" />
       {isPending || !wallet ? (
         <span className="text-sm text-muted-foreground">

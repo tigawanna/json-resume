@@ -22,7 +22,7 @@ backfill. New Firebase subjects create fresh users; email collisions fail closed
 | Disable/ban/revoke     | Partial     | DB ban fields and guard exist; no Firebase sync/admin endpoints                            |
 | Admin credit grants    | Mostly done | SQL grants/audit/UI exist; retry idempotency and concurrency hardening are missing         |
 | Admin UI               | Partial     | Existing users table; no detail drawer, claim editor, or ban controls                      |
-| GCP admin runtime      | Partial     | `infra/gcp` exists; no admin reconciliation job or deployed runtime                         |
+| GCP admin runtime      | Partial     | `infra/gcp` exists; no admin reconciliation job or deployed runtime                        |
 
 ## Core decisions
 
