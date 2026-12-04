@@ -1,5 +1,5 @@
 import { authService, type AuthResult } from "@/services/auth";
-import { sanitizeReturnTo } from "@/services/auth/return-to";
+import { returnToNavigate, sanitizeReturnTo } from "@/services/auth/return-to";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -8,7 +8,7 @@ import { Route } from "../index";
 export function useSignin() {
   const router = useRouter();
   const { returnTo, callbackURL } = Route.useSearch();
-  const navigate = useNavigate({ from: "/auth/" });
+  const navigate = useNavigate();
   const destination = sanitizeReturnTo({ value: callbackURL || returnTo });
 
   const finishLogin = async ({ result }: { result: AuthResult }) => {
@@ -20,7 +20,7 @@ export function useSignin() {
       description: `Welcome back ${result.user?.name ?? "there"}`,
     });
     await router.invalidate();
-    void navigate({ to: destination, search: { returnTo: destination } });
+    void navigate(returnToNavigate({ value: destination }));
   };
 
   const mutation = useMutation({

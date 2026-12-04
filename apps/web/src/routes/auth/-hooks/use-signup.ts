@@ -1,5 +1,5 @@
 import { authService, type AuthResult } from "@/services/auth";
-import { sanitizeReturnTo } from "@/services/auth/return-to";
+import { returnToNavigate, sanitizeReturnTo } from "@/services/auth/return-to";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -37,7 +37,7 @@ export function useSignup() {
         });
       }
       await router.invalidate();
-      void navigate({ to: destination });
+      void navigate(returnToNavigate({ value: destination }));
     },
     onError(error: unknown) {
       toast.error("Couldn't create account", {
@@ -55,7 +55,7 @@ export function useSignup() {
         return;
       }
       await router.invalidate();
-      void navigate({ to: destination });
+      void navigate(returnToNavigate({ value: destination }));
     },
     onError(error: unknown) {
       toast.error("GitHub sign-up failed", {
@@ -73,7 +73,7 @@ export function useSignup() {
         return;
       }
       await router.invalidate();
-      void navigate({ to: destination });
+      void navigate(returnToNavigate({ value: destination }));
     },
     onError(error: unknown) {
       toast.error("Google sign-up failed", {

@@ -14,3 +14,30 @@ export function sanitizeReturnTo({ value }: { value: string | undefined }): stri
     return "/";
   }
 }
+
+/** Split a sanitized returnTo into TanStack `to` + `hash` so fragments survive login. */
+export function returnToNavigate({ value }: { value: string | undefined }): {
+  to: string;
+  hash: string | undefined;
+} {
+  const url = new URL(sanitizeReturnTo({ value }), SAFE_RETURN_ORIGIN);
+  const hash = url.hash.replace(/^#/, "");
+  return {
+    to: url.pathname || "/",
+    hash: hash === "" ? undefined : hash,
+  };
+}
+
+export function hrefFromRouterLocation({
+  pathname,
+  searchStr,
+  hash,
+}: {
+  pathname: string;
+  searchStr: string;
+  hash: string;
+}): string {
+  const query = searchStr === "" || searchStr.startsWith("?") ? searchStr : `?${searchStr}`;
+  const fragment = hash === "" ? "" : hash.startsWith("#") ? hash : `#${hash}`;
+  return sanitizeReturnTo({ value: `${pathname}${query}${fragment}` });
+}
