@@ -1,4 +1,10 @@
-# `@repo/gcp-alchemy`
+# Production GCP (`@repo/gcp`)
+
+> **This is the production GCP app.** Alchemy deploys Nest, API Gateway, and
+> related Cloud Run jobs. Do not confuse it with the Pulumi experiment in
+> [`infra/experimental-gcp-pulumi`](../experimental-gcp-pulumi/README.md) or
+> the AWS CDK experiment in [`infra/experimental-aws-cdk`](../experimental-aws-cdk/README.md).
+> Do not run `alchemy deploy` / destroy unless the user explicitly authorizes it.
 
 Live deploy log for product Nest on GCP with Alchemy. We are still in the
 storm (Gateway `/health` 200; web not pointed; compaction paused/dry-run;
@@ -79,7 +85,7 @@ match the real Gateway service account and `jwtAudience`.
 | `OperationFailed` startup probe                                                      | Image / probe / Postgres               | Nest **exit(1)** before listen. Logs: `GATEWAY_BACKEND_AUDIENCE` and `GATEWAY_SERVICE_ACCOUNT_EMAIL` required in production.                         |
 | `OwnedBySomeoneElse` `CompactorRuntime` / `WeeklyCompactorScheduler`                 | First Alchemy cut 3 create is a no-op  | Those **account ids** already existed (console, gcloud, or another tool). Plan refuses until `adopt(true)` on **that** resource.                     |
 | Cannot coerce `Project.lookup` Output `.stack` to a string                           | Lookup the project number at plan time | Lookup is a phantom resource in state. Stamp `GCP_PROJECT_NUMBER` (`1039119674459`) in `spend-guard-names.ts`.                                       |
-| Docker context `…/gcp/runtime` missing                                               | URL from `services/` skips `apps/`     | Context is `apps/gcp/runtime` (`../../../../apps/gcp/runtime/` from the image file).                                                                 |
+| Docker context `…/gcp/runtime` missing                                               | URL from `services/` skips `apps/`     | Context is `apps/infra/gcp/runtime` (`../../runtime/` from the image file).                                                                          |
 | `IamMemberNotFound` `service-…@gcp-sa-billing` / identity create INVALID_ARGUMENT    | Mint `gcp-sa-billing` like Pub/Sub     | `cloudbilling.googleapis.com` is not a service producer. Publisher is `billing-budget-alert@system.gserviceaccount.com` (Budget API also grants it). |
 | `Forbidden` Billing Budgets / ADC quota project                                      | Project id on the stack is enough      | User ADC needs `GOOGLE_CLOUD_QUOTA_PROJECT=cravfted` (set in `alchemy.run.ts`). Nested Run/Sub fails were follow-ons.                                |
 | Gen2 memory below 512 Mi with CPU always allocated                                   | Pulumi 256Mi is valid on Alchemy       | Alchemy GEN2 defaults unthrottled CPU. Spend-guard memory limit is **512Mi**.                                                                        |
@@ -101,49 +107,49 @@ gcloud logging read \
 ### Tips for later
 
 - `adopt(true)` **on the one effect**, never `alchemy deploy --adopt`. If
-the GCP name is free, Alchemy creates; adopt only when the object
-already exists and we know who made it.
+  the GCP name is free, Alchemy creates; adopt only when the object
+  already exists and we know who made it.
 - `Output.interpolate` **only on resource fields** (`email`, `name`,
-`uri`). A mapped Output (`Output.map` of a lookup) cannot go inside
-interpolate — compose the whole string in one `map`, or stamp a
-constant.
+  `uri`). A mapped Output (`Output.map` of a lookup) cannot go inside
+  interpolate — compose the whole string in one `map`, or stamp a
+  constant.
 - **Do not** `Project.lookup`**.** Alchemy treats it as a resource and then
-stringifies `.stack` for GCS state keys. Stamp `GCP_PROJECT_NUMBER`.
+  stringifies `.stack` for GCS state keys. Stamp `GCP_PROJECT_NUMBER`.
 - `fileURLToPath` **from** `src/services/`**:** `../../../../` is the repo
-root, so runtime is `../../../../apps/gcp/runtime/`.
+  root. Spend-guard context is `../../runtime/`.
 - `cloudbilling.googleapis.com` **is not a service producer.** Do not
-`gcloud beta services identity create` for it. Budget Pub/Sub
-publisher is `billing-budget-alert@system.gserviceaccount.com`.
+  `gcloud beta services identity create` for it. Budget Pub/Sub
+  publisher is `billing-budget-alert@system.gserviceaccount.com`.
 - **Do not declare** `GCP.BillingBudgets.BillingBudget`**.** Distilled does
-not send a quota project on user ADC. Own the budget with gcloud
-(`--billing-project=cravfted`); stamp `BUDGET_ID`. Create is
-amount-only; filter uses `projects/cravfted` (id, not number); Pub/Sub
-attach **after** topic IAM.
+  not send a quota project on user ADC. Own the budget with gcloud
+  (`--billing-project=cravfted`); stamp `BUDGET_ID`. Create is
+  amount-only; filter uses `projects/cravfted` (id, not number); Pub/Sub
+  attach **after** topic IAM.
 - **Leftover Alchemy resource:** `alchemy state delete "Cravfted backend on GCP/live_dennis/<id>"` drops **state**. It does
-not delete GCP. `alchemy destroy` **does** delete adopted objects.
+  not delete GCP. `alchemy destroy` **does** delete adopted objects.
 - **Gen2 + CPU always allocated** needs **512Mi**. Pulumi’s 256Mi is
-not valid under Alchemy’s default CPU mode.
+  not valid under Alchemy’s default CPU mode.
 - **Cloud Run owns** `PORT`**.** Image `ENV PORT=8080` is fine; spec env is
-not.
+  not.
 - **Follow-on failures** (GCS lock, Billing 403 on Run/Sub) often mean
-the first resource failed. Fix that, retry.
+  the first resource failed. Fix that, retry.
 - **Non-interactive apply:** `pnpm alchemy deploy --yes`.
 - **API Gateway OpenAPI is 3.0 ESP**, not Nest Swagger 3.1. Transform in
-`apps/gcp/lib/api-gateway/` (`sanitize.ts` + `openapi.ts`).
+  `infra/experimental-gcp-pulumi/lib/api-gateway/` (`sanitize.ts` + `openapi.ts`).
 - **gcloud Gateway create vs update:** `--enable-streaming` is create-only.
-If `state=CREATING`, wait. `update` ABORTED must not fall through to
-`create`.
+  If `state=CREATING`, wait. `update` ABORTED must not fall through to
+  `create`.
 - **Never reuse one** `apiConfigId` **across OpenAPI changes.** Documents are
-immutable. Same id → Alchemy `deleteFirst` → GCP `config is in use`.
-Hash the spec, gcloud-create + attach, then let Alchemy GC the old id.
-Do not `gcloud api-configs delete cravfted-v1` while the gateway still
-lists it.
+  immutable. Same id → Alchemy `deleteFirst` → GCP `config is in use`.
+  Hash the spec, gcloud-create + attach, then let Alchemy GC the old id.
+  Do not `gcloud api-configs delete cravfted-v1` while the gateway still
+  lists it.
 - **Secret** `latest` **is frozen at Cloud Run instance start.** A new Secret
-Manager version does not refresh Nest until a new revision/instance.
-`PostgresUrl` **no change** in Alchemy is expected.
+  Manager version does not refresh Nest until a new revision/instance.
+  `PostgresUrl` **no change** in Alchemy is expected.
 - Docker/`gcloud` only in files the **stack** imports — never in a
-Function/class that re-runs at container boot. Secret **version**
-before `secretKeyRef`. No `GCP.Function` as the product JWT door.
+  Function/class that re-runs at container boot. Secret **version**
+  before `secretKeyRef`. No `GCP.Function` as the product JWT door.
 
 ## Adopting existing GCP resources
 
@@ -155,11 +161,11 @@ is not “ours” until we adopt it. Plan then fails with
 Adopt when **all** of these are true:
 
 - Names match what the stack would create (`accountId`, `jobId`,
-`secretId`, Cloud Run Job id, Scheduler id).
+  `secretId`, Cloud Run Job id, Scheduler id).
 - Same project and location (Jobs: **europe-west3**; Scheduler follows
-the stack region).
+  the stack region).
 - We know who created it originally (console, gcloud, Pulumi, a prior
-experiment) and we **want this stack to own it going forward**.
+  experiment) and we **want this stack to own it going forward**.
 
 Do **not** invent a second service account/job with a different name to
 dodge the error. Wrap **that** effect in `adopt(true)` — not
@@ -175,7 +181,7 @@ destroy.
 
 ## Cut 2 — Google API Gateway + Firebase JWT
 
-Default-deny OpenAPI (`apps/gcp/lib/api-gateway/policy.ts` +
+Default-deny OpenAPI (`infra/experimental-gcp-pulumi/lib/api-gateway/policy.ts` +
 `transformOpenApi`). Gateway in **europe-west1** (`cravfted-gateway`).
 Nest IAM **on**; only service account `cravfted-gateway` has
 `run.invoker`. Unsigned calls die at Gateway except public ops
@@ -311,7 +317,7 @@ hashed id; GC of `cravfted-v1` can succeed. Files:
 
 First hashed apply is **slow** (service-config minutes + Gateway
 update). Later applies with the same spec are a describe + no-op
-attach. Refresh `apps/gcp/nest.openapi.json` with
+attach. Refresh `apps/infra/gcp/nest.openapi.json` with
 `pnpm alchemy:gateway-spec` when Nest routes change.
 
 ### Cut 2 — converter and gcloud challenges
@@ -337,7 +343,7 @@ lines are **spam** (internal Google auth); ignore them until the `kind: ERROR` l
 | `PostgresUrl` no change after `versions add`              | Alchemy must update the secret                           | Secret **id** is unchanged. Cloud Run reads `latest` at **instance start**. Bounce Nest (new revision or scale 0→1). Host must not be localhost (Neon pooler is fine).                                                                       |
 | Docker push timeout mid-Gateway-fail                      | Image is broken                                          | Follow-on / registry flake. Retry.                                                                                                                                                                                                           |
 
-`pnpm alchemy:gateway-spec` (`openapi:export`) refreshes `apps/gcp/nest.openapi.json` before a config replace.
+`pnpm alchemy:gateway-spec` (`openapi:export`) refreshes `apps/infra/gcp/nest.openapi.json` before a config replace.
 
 ## Cut 3 (landed 2026-12-03) — Event-log compaction, not a second HTTP Nest
 
@@ -365,23 +371,23 @@ dry-run off only after a manual `gcloud run jobs execute` looks right.
 ### Job / Scheduler deploy quirks
 
 - **Service vs Job.** `GCP.Run.Service` (`NestApi`) is HTTP. `GCP.Run.Job`
-is one-shot; Scheduler POSTs
-`https://run.googleapis.com/v2/${job.name}:run`. There is no
-`nestUrl`-style host for the job.
+  is one-shot; Scheduler POSTs
+  `https://run.googleapis.com/v2/${job.name}:run`. There is no
+  `nestUrl`-style host for the job.
 - **Do not reuse NestRuntime.** Compactor service account is
-`cravfted-compactor`. Scheduler service account is
-`cravfted-compactor-scheduler` and gets `roles/run.invoker` on the
-**job** only — not `secretAccessor`.
+  `cravfted-compactor`. Scheduler service account is
+  `cravfted-compactor-scheduler` and gets `roles/run.invoker` on the
+  **job** only — not `secretAccessor`.
 - **IAM members create even when service accounts are adopted.**
-`CompactorReadsPostgresUrl` and `SchedulerRunsCompactor` were new
-bindings on this deploy.
+  `CompactorReadsPostgresUrl` and `SchedulerRunsCompactor` were new
+  bindings on this deploy.
 - **Scheduler create is slow** (~15s here) vs Job (~3s). Enable
-`cloudscheduler.googleapis.com` if create fails on API.
+  `cloudscheduler.googleapis.com` if create fails on API.
 - **Paused + dry-run** is the landed default. Cron does not fire until
-you unpause; even then `COMPACTION_DRY_RUN=true` does not mutate.
+  you unpause; even then `COMPACTION_DRY_RUN=true` does not mutate.
 - **Image push still runs** when Nest HTTP is unchanged (`NestImage`
-updated while `NestApi` was no change). The job uses the same
-`api:latest` tag.
+  updated while `NestApi` was no change). The job uses the same
+  `api:latest` tag.
 
 Landed stack printout: `compactorJobId: cravfted-event-log-compactor`,
 `weeklyScheduleId: cravfted-weekly-compactor`,
@@ -397,7 +403,7 @@ gcloud run jobs execute cravfted-event-log-compactor --region=europe-west3 --pro
 
 Circuit breaker: Cloud Billing budget → Pub/Sub topic → OIDC push →
 internal Cloud Run `cravfted-spend-guard`. Process code stays in
-`apps/gcp/runtime` (do not copy it). Image is `Images` /
+`apps/infra/gcp/runtime` (do not copy it). Image is `Images` /
 `spend-guard:latest`. Ingress `INTERNAL_ONLY`, audience
 `https://cravfted-spend-guard`, **512Mi**, no `PORT` in the spec.
 
@@ -432,7 +438,7 @@ late “still over” never **turns things back on**.
 | 3. Publish  | `billing-budget-alert@system.gserviceaccount.com` | Writes schema **1.0** to topic `cravfted-budget-alerts` (`roles/pubsub.publisher`). Google may add this binding when the budget is connected; we also grant it in Alchemy.                                                                                                  |
 | 4. Push     | Subscription `cravfted-budget-spend-guard`        | Ack deadline 120s, retain 7d, backoff 10s–600s. HTTPS POST to the spend-guard **Run URI** with an OIDC JWT: service account `cravfted-budget-push`, `aud` = `https://cravfted-spend-guard`. Pub/Sub agent needs `serviceAccountTokenCreator` on that service account.       |
 | 5. Invoke   | Cloud Run IAM                                     | Only that push service account has `run.invoker`. Ingress is internal, so the hop is Google → Run, not the public internet.                                                                                                                                                 |
-| 6. Auth     | `apps/gcp/runtime` `/` POST                       | Verify JWT email + audience. Wrong token → **401**. `GET /healthz` is unauthenticated for the probe.                                                                                                                                                                        |
+| 6. Auth     | `apps/infra/gcp/runtime` `/` POST                 | Verify JWT email + audience. Wrong token → **401**. `GET /healthz` is unauthenticated for the probe.                                                                                                                                                                        |
 | 7. Decide   | `decodeBudgetNotification`                        | Envelope `subscription` must match. Attributes: `billingAccountId`, `budgetId`, `schemaVersion=1.0`. Payload: `costAmount`, `budgetAmount`, `currencyCode=USD`, `alertThresholdExceeded`. `shouldDisable` iff threshold **≥ 1**. Else **204** and stop. Bad JSON → **400**. |
 | 8a. Nest    | Guard service account                             | GET Cloud Run service `cravfted-nest`. If not already manual 0, PATCH `scaling.manualInstanceCount=0`, wait for the operation, re-GET. That stops Nest HTTP (API).                                                                                                          |
 | 8b. Cron    | Guard service account                             | GET Scheduler job `cravfted-weekly-compactor`. If not `PAUSED`, POST `:pause`, confirm. Compaction stops starting.                                                                                                                                                          |
@@ -458,7 +464,7 @@ gcloud logging read \
   --format='value(timestamp,severity,textPayload,jsonPayload.message)'
 ```
 
-## Still in Pulumi (`apps/gcp`), not this Alchemy stack
+## Still in Pulumi (`infra/experimental-gcp-pulumi`), not this Alchemy stack
 
 Do not `pulumi up` the same names while this stack owns them.
 

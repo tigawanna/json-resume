@@ -40,10 +40,12 @@ These stay next to the code they describe:
 - [Testing skill](../.agents/skills/testing/SKILL.md)
 - [Testing strategy skill](../.agents/skills/testing-strategy/SKILL.md)
 - [PGBoxDB skill](../.agents/skills/pgboxdb/SKILL.md)
-- [GCP Pulumi](../apps/gcp/README.md) — Cloud Run, API Gateway, compaction,
-  budgets, and the spend guard
-- [GCP Alchemy](../apps/gcp-alchemy/README.md) — live deploy log (cuts,
-  env, failures). Landing Function diary: `baby-steps.md`.
+- [Production GCP (Alchemy)](../infra/gcp/README.md) — Cloud Run, API Gateway,
+  compaction, budgets, spend guard
+- [GCP Pulumi experiment](../infra/experimental-gcp-pulumi/README.md) — unused
+  Pulumi sketch of the same topology
+- [AWS CDK experiment](../infra/experimental-aws-cdk/README.md) — unused CDK sketch
+  for the legacy Hono API
 
 ## Archive
 

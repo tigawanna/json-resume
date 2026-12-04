@@ -1,7 +1,9 @@
 # First GCP apply checklist
 
 Tick these in order. Long-form: [Deployment](deployment.md),
-[GCP Pulumi](../apps/gcp/README.md). Do not run `pulumi up` until the
+[GCP Pulumi experiment](../infra/experimental-gcp-pulumi/README.md).
+Production GCP is Alchemy in [infra/gcp](../infra/gcp/README.md).
+Do not run `pulumi up` until the
 **Before** `pulumi up` section is complete. Keep the weekly compactor paused
 and dry-run on the first apply.
 
@@ -33,7 +35,7 @@ and dry-run on the first apply.
 
   Skip `stack init` if `ls` already lists `dev`.
 
-- [x] `cp apps/gcp/Pulumi.dev.yaml.example apps/gcp/Pulumi.dev.yaml` and fill:
+- [x] `cp infra/experimental-gcp-pulumi/Pulumi.dev.yaml.example infra/experimental-gcp-pulumi/Pulumi.dev.yaml` and fill:
   - [x] `gcp:project`
   - [x] `cravfted:firebaseProjectId` (`mkulima-mdogo-92c1b` unless you changed it)
   - [x] `cravfted:budgetBillingAccount`
@@ -41,7 +43,7 @@ and dry-run on the first apply.
   - [x] `cravfted:nestImage` digest (`@sha256:…`, not `:latest`). Check YAML, then from the **repo root** (registry must exist). Paste the `inspect` line into `cravfted:nestImage`. Done when `grep` shows a hex hash, not `REPLACE_WITH_DIGEST`.
 
     ```bash
-    grep -E 'cravfted:nestImage:' apps/gcp/Pulumi.dev.yaml
+    grep -E 'cravfted:nestImage:' infra/experimental-gcp-pulumi/Pulumi.dev.yaml
     export PROJECT_ID=cravfted REGION=europe-west3 REPO=cravfted
     export TAG="$(git rev-parse --short HEAD)"
     gcloud artifacts repositories describe cravfted --location="$REGION" --project="$PROJECT_ID"
@@ -51,23 +53,23 @@ and dry-run on the first apply.
     docker push "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/nest:$TAG"
     docker inspect --format='{{index .RepoDigests 0}}' \
       "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/nest:$TAG"
-    grep -E 'cravfted:nestImage:' apps/gcp/Pulumi.dev.yaml
+    grep -E 'cravfted:nestImage:' infra/experimental-gcp-pulumi/Pulumi.dev.yaml
     ```
 
   - [x] `cravfted:spendGuardImage` digest (`@sha256:…`, not `:latest`). Same pattern; paste the `inspect` line into `cravfted:spendGuardImage`.
 
     ```bash
-    grep -E 'cravfted:spendGuardImage:' apps/gcp/Pulumi.dev.yaml
+    grep -E 'cravfted:spendGuardImage:' infra/experimental-gcp-pulumi/Pulumi.dev.yaml
     export PROJECT_ID=cravfted REGION=europe-west3 REPO=cravfted
     export TAG="$(git rev-parse --short HEAD)"
     gcloud artifacts repositories describe cravfted --location="$REGION" --project="$PROJECT_ID"
     gcloud auth configure-docker "$REGION-docker.pkg.dev"
-    docker build -f apps/gcp/runtime/Dockerfile \
-      -t "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/spend-guard:$TAG" apps/gcp/runtime
+    docker build -f infra/gcp/runtime/Dockerfile \
+      -t "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/spend-guard:$TAG" infra/gcp/runtime
     docker push "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/spend-guard:$TAG"
     docker inspect --format='{{index .RepoDigests 0}}' \
       "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/spend-guard:$TAG"
-    grep -E 'cravfted:spendGuardImage:' apps/gcp/Pulumi.dev.yaml
+    grep -E 'cravfted:spendGuardImage:' infra/experimental-gcp-pulumi/Pulumi.dev.yaml
     ```
 
 - [x] Artifact Registry repo `cravfted` exists in `europe-west3` (create + Pulumi import if needed).
@@ -134,8 +136,8 @@ and dry-run on the first apply.
 - [ ] Recreate **only** `cravfted-gateway` with streaming (same API config):
 
 ```bash
-PROJECT=$(pulumi config get gcp:project --cwd apps/gcp --stack dev)
-REGION=$(pulumi config get cravfted:gatewayRegion --cwd apps/gcp --stack dev)
+PROJECT=$(pulumi config get gcp:project --cwd infra/experimental-gcp-pulumi --stack dev)
+REGION=$(pulumi config get cravfted:gatewayRegion --cwd infra/experimental-gcp-pulumi --stack dev)
 gcloud config set project "$PROJECT"
 CONFIG=$(gcloud api-gateway gateways describe cravfted-gateway --location="$REGION" \
   --format='value(apiConfig)')

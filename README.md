@@ -55,17 +55,19 @@ No vendor lock-in, no waiting for some background service, no proprietary format
 
 ## Repo layout
 
-| Path                         | Role                                                            |
-| ---------------------------- | --------------------------------------------------------------- |
-| `apps/web`                   | TanStack Start app: UI, routes, local collections, PDF pipeline |
-| `apps/nest`                  | Nest API: auth, sync, admin, credits, hosted AI                 |
-| `apps/api`                   | Legacy Hono API                                                 |
-| `apps/aws`                   | Legacy CDK deployment for the legacy API                        |
-| `apps/gcp`                   | Pulumi package for Cloud Run, API Gateway, and jobs             |
-| `packages/db`                | Drizzle Postgres schema and migrations                          |
-| `packages/isomorphic`        | Pure logic shared by web and Nest                               |
-| `packages/ui`                | Shared React components                                         |
-| `packages/typescript-config` | Shared tsconfig presets                                         |
+| Path                            | Role                                                            |
+| ------------------------------- | --------------------------------------------------------------- |
+| `apps/web`                      | TanStack Start app: UI, routes, local collections, PDF pipeline |
+| `apps/nest`                     | Nest API: auth, sync, admin, credits, hosted AI                 |
+| `apps/api`                      | Legacy Hono API (not production)                                |
+| `infra/gcp`                | **Production GCP** (Alchemy: Cloud Run, API Gateway, jobs)      |
+| `dev/firebase-admin-cli` | Local Firebase Admin inspector CLI                              |
+| `infra/experimental-gcp-pulumi` | Experiment: Pulumi sketch of the GCP topology                |
+| `infra/experimental-aws-cdk`     | Experiment: CDK sketch for the legacy Hono API                  |
+| `packages/db`                   | Drizzle Postgres schema and migrations                          |
+| `packages/isomorphic`           | Pure logic shared by web and Nest                               |
+| `packages/ui`                   | Shared React components                                         |
+| `packages/typescript-config`    | Shared tsconfig presets                                         |
 
 Data flow: the browser keeps sections in local TanStack DB collections and syncs events to Nest; Nest owns auth, server reads/writes, admin, credits, public résumés, and hosted AI orchestration. Browser-hosted AI tools stay in the web app.
 

@@ -6,10 +6,10 @@ import * as Redacted from "effect/Redacted";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const runtimeRoot = fileURLToPath(new URL("../../../../apps/gcp/runtime/", import.meta.url));
+const runtimeRoot = fileURLToPath(new URL("../../runtime/", import.meta.url));
 
 /**
- * Laptop-only: build `apps/gcp/runtime` and push `spend-guard:latest`.
+ * Laptop-only: build `infra/gcp/runtime` and push `spend-guard:latest`.
  * Import from the stack only — never from a Function/class.
  */
 export const spendGuardImage = Effect.gen(function* () {

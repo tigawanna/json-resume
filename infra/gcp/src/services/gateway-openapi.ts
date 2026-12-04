@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { transformOpenApi } from "../../../gcp/lib/api-gateway/openapi.ts";
+import { transformOpenApi } from "../../../experimental-gcp-pulumi/lib/api-gateway/openapi.ts";
 import {
   FIREBASE_PROJECT_ID,
   GATEWAY_BACKEND_AUDIENCE,
@@ -8,12 +8,13 @@ import {
   NEST_TIMEOUT_SECONDS,
 } from "./gateway-names.ts";
 
-const gcpRoot = fileURLToPath(new URL("../../../gcp/", import.meta.url));
+const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
+const pulumiRoot = fileURLToPath(new URL("../../../experimental-gcp-pulumi/", import.meta.url));
 
 /** Nest Swagger JSON if exported; otherwise the tiny example spec. */
 export function nestOpenApiSource() {
-  const generated = `${gcpRoot}nest.openapi.json`;
-  const example = `${gcpRoot}gateway.openapi.example.yaml`;
+  const generated = `${packageRoot}nest.openapi.json`;
+  const example = `${pulumiRoot}gateway.openapi.example.yaml`;
   const path = existsSync(generated) ? generated : example;
   return { path, source: readFileSync(path, "utf8") };
 }

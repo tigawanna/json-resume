@@ -40,12 +40,15 @@ in the `docs/` root. Code-local READMEs remain implementation maps.
   identity/claims/ban sync is summarized in `docs/firebase.md` (server identity).
 - `docs/do-not-reference/**` is archived history. Never use it for architecture,
   commands, environment variables, or implementation decisions.
-- `apps/nest` is the current product/auth backend. `apps/api` is legacy Hono;
-  `apps/aws` is legacy infrastructure. Do not add new product/auth code there.
+- `apps/nest` is the current product/auth backend. `apps/api` is legacy Hono.
+  `infra/gcp` is production GCP (Alchemy). `infra/experimental-gcp-pulumi`
+  and `infra/experimental-aws-cdk` are experiments — do not add product/auth code
+  there and do not deploy them unless the user explicitly asks.
 - Client auth must go through `apps/web/src/services/auth/`; Firebase SDK wrappers
   belong in `apps/web/src/lib/firebase/`. Firebase is the only product auth
   runtime; do not add Better Auth cookies or a provider fallback.
-- GCP Pulumi code belongs in `apps/gcp`. Do not deploy, run scheduled jobs, or use
+- GCP production deploy code belongs in `infra/gcp`. Pulumi lives in
+  `infra/experimental-gcp-pulumi`. Do not deploy, run scheduled jobs, or use
   production credentials unless the user explicitly authorizes it.
 - In the target topology, API Gateway validates Firebase JWTs but does not
   authorize custom claims. Premium/waitlist/admin enforcement stays in Nest;
@@ -54,7 +57,7 @@ in the `docs/` root. Code-local READMEs remain implementation maps.
 
 ## Stack
 
-React 19 (compiler; no `useMemo` / `useCallback`), Tailwind CSS v4, TanStack Router / Query / Form, NestJS in `apps/nest` for product/auth, legacy Hono RPC in `apps/api`, Firebase Authentication for product identity, DaisyUI themes, shadcn/ui, Zod v4 (`z.email()`, `z.url()`), Sonner, Lucide. Urgentry is the local Sentry-compatible store via `VITE_SENTRY_DSN`; do not read `~/.urgentry` SQLite. Vite+: `vp dev` / `vp build` for web and libraries, `vp pack` for the legacy Hono Node bundle, and `nest build` for `apps/nest`. GCP deployment uses Pulumi in `apps/gcp`; AWS/CDK and Workers are not active targets.
+React 19 (compiler; no `useMemo` / `useCallback`), Tailwind CSS v4, TanStack Router / Query / Form, NestJS in `apps/nest` for product/auth, legacy Hono RPC in `apps/api`, Firebase Authentication for product identity, DaisyUI themes, shadcn/ui, Zod v4 (`z.email()`, `z.url()`), Sonner, Lucide. Urgentry is the local Sentry-compatible store via `VITE_SENTRY_DSN`; do not read `~/.urgentry` SQLite. Vite+: `vp dev` / `vp build` for web and libraries, `vp pack` for the legacy Hono Node bundle, and `nest build` for `apps/nest`. Production GCP is Alchemy in `infra/gcp`. Pulumi (`infra/experimental-gcp-pulumi`) and AWS CDK (`infra/experimental-aws-cdk`) are experiments, not active deploy targets.
 
 ## Always
 

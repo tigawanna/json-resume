@@ -8,7 +8,7 @@ if (!process.env.NODE_ENV) process.env.NODE_ENV = 'test';
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const appDir = resolve(scriptDir, '..');
 const distMain = resolve(appDir, 'dist/app.module.js');
-const defaultOut = resolve(appDir, '../gcp/nest.openapi.json');
+const defaultOut = resolve(appDir, '../infra/gcp/nest.openapi.json');
 
 async function exportOpenApi() {
   const { access } = await import('node:fs/promises');

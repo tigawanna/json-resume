@@ -1,7 +1,8 @@
 # Technical architecture
 
 > **Runtime status (2026-11-30):** web and Nest are Firebase-only; Better Auth is
-> gone. API Gateway, Cloud Run, and Pulumi exist in `apps/gcp` but are not
+> gone. Production GCP is Alchemy in `infra/gcp`. Pulumi exists in
+> `infra/experimental-gcp-pulumi` but is not
 > deployed or proven in staging. Production cutover is not authorized. See
 > [Firebase](firebase.md), [Deployment](deployment.md), and
 > [Event log](event-log.md).
@@ -121,15 +122,16 @@ Firebase (or equivalent) identity in front of the API.
 
 ## Repository
 
-| Path                    | Role                                              |
-| ----------------------- | ------------------------------------------------- |
-| `apps/web`              | UI, routes, local collections, PDF                |
-| `apps/nest`             | Auth mapping, sync, admin, hosted AI              |
-| `apps/gcp`              | Pulumi: Cloud Run, API Gateway, jobs, spend guard |
-| `apps/api` / `apps/aws` | Legacy Hono + CDK                                 |
-| `packages/event-log`    | Compaction, checkpoints, locks                    |
-| `packages/db`           | Drizzle schema and migrations                     |
-| `packages/isomorphic`   | Shared tools, schemas, sync planner               |
+| Path                                     | Role                                 |
+| ---------------------------------------- | ------------------------------------ |
+| `apps/web`                               | UI, routes, local collections, PDF   |
+| `apps/nest`                              | Auth mapping, sync, admin, hosted AI |
+| `infra/gcp`                         | **Production GCP** (Alchemy)         |
+| `infra/experimental-gcp-pulumi`       | Experiment: Pulumi topology sketch   |
+| `apps/api` / `infra/experimental-aws-cdk` | Legacy Hono + CDK experiment         |
+| `packages/event-log`                     | Compaction, checkpoints, locks       |
+| `packages/db`                            | Drizzle schema and migrations        |
+| `packages/isomorphic`                    | Shared tools, schemas, sync planner  |
 
 `POSTGRES_URL` is the only application database URL. Dev uses native Postgres
 `agentic_json_resume_nest`. Tests use PGBoxDB (`testing` skill). Do not point

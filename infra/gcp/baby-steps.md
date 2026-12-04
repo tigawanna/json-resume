@@ -20,14 +20,15 @@ Two things to keep in mind the whole way:
    IAM, API Gateway). Alchemy is declaring those resources, not inventing a
    new cloud.
 
-This package is a learning stack. Product Nest still lives in `apps/nest` +
-`apps/gcp` (Pulumi). Don't point this at production unless that is actually
-what you mean.
+This file is a **learning diary**, not the production deploy guide. Product
+Nest still lives in `apps/nest`. Production GCP is this package (`infra/gcp`,
+Alchemy). Pulumi is the experiment at `infra/experimental-gcp-pulumi`. Don't
+deploy unless that is actually what you mean.
 
 ## 1. Login to Alchemy with gcloud
 
 ```sh
-# in apps/gcp-alchemy
+# in infra/gcp
 pnpm exec alchemy profile edit --add GCP
 ✓ GCP authentication method · gcloud login
 ✓ gcloud credentials · default
@@ -431,7 +432,7 @@ crash (see [6](#6-function-as-front-door-what-we-stumbled-on)).
 ### Deploy
 
 ```sh
-# in apps/gcp-alchemy
+# in infra/gcp
 # Docker running, gcloud logged in
 pnpm alchemy:deploy
 ```

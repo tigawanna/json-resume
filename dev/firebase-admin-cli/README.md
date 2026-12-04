@@ -1,7 +1,7 @@
 # Firebase Admin user inspector
 
 Laptop-only helper (not a cloud stack). Production GCP is
-[`infra/gcp`](../gcp/README.md).
+[`infra/gcp`](../../infra/gcp/README.md).
 
 Small CLI for agents to check Firebase Auth user state and the custom-claims
 projection. It uses the Admin SDK, reads a local service-account JSON, and

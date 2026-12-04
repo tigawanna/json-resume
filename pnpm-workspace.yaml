@@ -1,6 +1,8 @@
 packages:
   - apps/*
-  - apps/gcp/runtime
+  - infra/*
+  - infra/gcp/runtime
+  - dev/*
   - packages/*
 
 catalog:

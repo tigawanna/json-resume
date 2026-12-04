@@ -1,1 +1,0 @@
-export { walletsAdminRoute } from "./route";

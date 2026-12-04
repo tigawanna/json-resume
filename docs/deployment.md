@@ -3,7 +3,9 @@
 Walkthrough from a local Nest `.env` to a live Gateway URL, then a web bundle
 that points at that URL, then GitHub Actions so later pushes reuse the same
 secrets. Firebase Console and rewrite rules: [Firebase](firebase.md). Pulumi
-resource map: [apps/gcp/README.md](../apps/gcp/README.md).
+resource map: [infra/gcp/README.md](../infra/gcp/README.md)
+(production Alchemy). Pulumi experiment:
+[infra/experimental-gcp-pulumi/README.md](../infra/experimental-gcp-pulumi/README.md).
 
 **No `pulumi up`, Scheduler enable, or production migration without explicit
 approval.** Firebase-only auth is in code; staging/production cutover is not
@@ -109,15 +111,16 @@ docker push "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/nest:$TAG"
 Record the digest for `cravfted:nestImage`. Spend-guard image:
 
 ```bash
-docker build -f apps/gcp/runtime/Dockerfile \
-  -t "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/spend-guard:$TAG" apps/gcp/runtime
+docker build -f infra/gcp/runtime/Dockerfile \
+  -t "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/spend-guard:$TAG" infra/gcp/runtime
 docker push "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/spend-guard:$TAG"
 ```
 
-Bootstrap Artifact Registry once if `cravfted` does not exist (`apps/gcp/README.md`).
+Bootstrap Artifact Registry once if `cravfted` does not exist (`infra/gcp/README.md`).
 
 Local Cloud Run smoke (not Gateway): Floci + Auth emulator, then
-`pnpm --filter @repo/gcp emulator:deploy:nest`. See the GCP README.
+`pnpm --filter @repo/experimental-gcp-pulumi emulator:deploy:nest`. See the
+Pulumi experiment README. Production deploys use `pnpm --filter @repo/gcp alchemy:deploy`.
 
 ## 4. Secrets, OpenAPI, Pulumi
 
@@ -126,7 +129,7 @@ stdin/files. Grant the runtime SA access. Cloud Run uses **ADC** for Firebase
 Admin — no service-account JSON in the container.
 
 ```bash
-cp apps/gcp/Pulumi.dev.yaml.example apps/gcp/Pulumi.dev.yaml
+cp infra/experimental-gcp-pulumi/Pulumi.dev.yaml.example infra/experimental-gcp-pulumi/Pulumi.dev.yaml
 # Fill real project, region, billing, image digests, secret names, Firebase ID.
 # Never put secret values in Pulumi YAML.
 
@@ -139,7 +142,7 @@ pnpm gcp:pulumi preview --stack dev --non-interactive
 pnpm gcp:pulumi up --stack dev --non-interactive --yes
 ```
 
-Replace every `dev` placeholder. Review `apps/gcp/lib/api-gateway/policy.ts`
+Replace every `dev` placeholder. Review `infra/experimental-gcp-pulumi/lib/api-gateway/policy.ts`
 when public routes change. Keep `cravfted:schedulerPaused=true` and
 `cravfted:compactionDryRun=true` until a dry-run and failure alerts exist.
 

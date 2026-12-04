@@ -184,7 +184,7 @@ pnpm exec vp fmt <changed-paths> --check
 pnpm check-types
 pnpm --filter web test
 pnpm --filter nest test
-pnpm --filter @repo/gcp test
+pnpm --filter @repo/experimental-gcp-pulumi test
 pnpm --filter web build
 pnpm --filter nest build
 ```

@@ -4,7 +4,7 @@
 
 # Cloud Run staging
 
-Status (2026-11-30): Firebase/gateway auth and the mock-tested `apps/gcp` topology
+Status (2026-11-30): Firebase/gateway auth and the mock-tested `infra/gcp` topology
 are implemented. No GCP deployment, scheduled job, or production migration has run;
 production is unauthorized. The `dev` stack still needs real digests, URLs, billing
 account, secrets, and staging proof. Do not run `pulumi up` or enable schedules
@@ -42,11 +42,11 @@ enforces entitlements, bans, and admin policy; a free token can still start Nest
 
 ## Local smoke path
 
-Follow the [Floci profile](../../apps/gcp/README.md#floci-emulator-profile) to
+Follow the [Floci profile](../../infra/experimental-gcp-pulumi/README.md#floci-emulator-profile) to
 start Firebase/Floci, build Nest, seed Postgres, and deploy through Cloud Run REST:
 
 ```bash
-pnpm --filter @repo/gcp emulator:deploy:nest
+pnpm --filter @repo/experimental-gcp-pulumi emulator:deploy:nest
 ```
 
 This tests direct Firebase bearer requests locally, not real Gateway/staging.
@@ -68,9 +68,9 @@ docker push "$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/nest:$TAG"
 ```
 
 Record the pushed digest for `gcp:nestImage`. Build the spend guard with its
-runtime-only context per `apps/gcp/README.md` and record `gcp:spendGuardImage`.
+runtime-only context per `infra/gcp/README.md` and record `gcp:spendGuardImage`.
 Never expose Admin credentials, service-account JSON, DB URLs, or OAuth secrets
-through frontend env. Exclude `apps/gcp`, Pulumi state, and local env from Nest.
+through frontend env. Exclude `infra/gcp`, Pulumi state, and local env from Nest.
 
 ## Postgres and migrations
 
@@ -108,21 +108,21 @@ Firebase Admin, never a service-account JSON key. There is no provider switch;
 
 ## Pulumi deployment
 
-`apps/gcp` owns this topology; follow [its README](../../apps/gcp/README.md) for
+`infra/gcp` owns this topology; follow [its README](../../infra/experimental-gcp-pulumi/README.md) for
 configuration, image bootstrap, and recovery. Do not use ad hoc
 `gcloud run deploy`. Replace every `dev` placeholder with real digests, URLs,
 billing account, Firebase project, and secret names before previewing. Export Nest
 OpenAPI and review Gateway policy:
 
 ```bash
-curl -fsS "$NEST_OPENAPI_URL/api/docs-json" > apps/gcp/gateway.openapi.yaml
+curl -fsS "$NEST_OPENAPI_URL/api/docs-json" > infra/gcp/gateway.openapi.yaml
 pnpm gcp:pulumi preview --stack dev --non-interactive
 # Explicit approval required:
 pnpm gcp:pulumi up --stack dev --non-interactive
 ```
 
 Set `gcp:nestOpenApiPathPrefix: /api` and review method-specific policy in
-`apps/gcp/lib/api-gateway/policy.ts` whenever routes change. Better Auth,
+`infra/experimental-gcp-pulumi/lib/api-gateway/policy.ts` whenever routes change. Better Auth,
 test-user, hosted AI, and agentic routes are absent; AI/agentic need explicit
 Gateway/SSE support.
 

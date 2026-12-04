@@ -1,4 +1,4 @@
-/** Physical GCP ids for the budget circuit breaker. Match `apps/gcp/lib/names.ts`. */
+/** Physical GCP ids for the budget circuit breaker. Match `infra/experimental-gcp-pulumi/lib/names.ts`. */
 
 export const GCP_PROJECT_ID = "cravfted";
 /** Numeric id for `service-{n}@gcp-sa-billing` / Pub/Sub agents. Not a lookup. */
