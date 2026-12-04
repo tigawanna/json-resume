@@ -6,5 +6,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["bin", "lib", "test", "runtime"]
+  "include": ["bin", "lib", "test"]
 }

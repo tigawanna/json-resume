@@ -1,6 +1,6 @@
+import { transformOpenApi } from "@repo/experimental-gcp-pulumi/openapi.js";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { transformOpenApi } from "../../../experimental-gcp-pulumi/lib/api-gateway/openapi.ts";
 import {
   FIREBASE_PROJECT_ID,
   GATEWAY_BACKEND_AUDIENCE,

@@ -42,7 +42,15 @@ describe("API Gateway OpenAPI transform", () => {
     expect(paths["/api/ai/event-sourced-resume-tailor"]).toMatchObject({
       post: { security: [{ firebase: [] }] },
     });
-    expect(paths["/api/public-resumes/{id}"].get.parameters).toEqual(
+    const publicResume = requireRecord({
+      value: paths["/api/public-resumes/{id}"],
+      label: "public resume path",
+    });
+    const publicResumeGet = requireRecord({
+      value: publicResume.get,
+      label: "public resume get",
+    });
+    expect(publicResumeGet.parameters).toEqual(
       expect.arrayContaining([expect.objectContaining({ name: "id", in: "path", required: true })]),
     );
     expect(paths["/health"]).toMatchObject({ get: { security: [] } });

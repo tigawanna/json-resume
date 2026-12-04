@@ -1,6 +1,6 @@
+import type { SpendGuardConfig } from "@repo/gcp-runtime/config.js";
 import type { GcpConfig } from "../lib/config/index.js";
 import { GCP_COMPUTE_REGION, GCP_GATEWAY_REGION, gcpNames } from "../lib/names.js";
-import type { SpendGuardConfig } from "../runtime/src/config.js";
 
 export const gcpConfig: GcpConfig = {
   project: "test-project",

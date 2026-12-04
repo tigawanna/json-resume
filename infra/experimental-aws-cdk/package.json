@@ -8,7 +8,11 @@
     "check-types": "tsc -b --noEmit"
   },
   "dependencies": {
-    "hono": "^4.13.17"
+    "@nestjs/common": "^12.6.0",
+    "@nestjs/core": "^12.6.0",
+    "@nestjs/platform-node": "^12.6.1",
+    "nest": "workspace:*",
+    "reflect-metadata": "^0.2.2"
   },
   "devDependencies": {
     "@aws-sdk/client-secrets-manager": "^3.1170.0",

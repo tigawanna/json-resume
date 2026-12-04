@@ -7,7 +7,7 @@
     "check-types": "tsc --noEmit",
     "test": "vitest run",
     "alchemy:deploy": "GOOGLE_CLOUD_QUOTA_PROJECT=cravfted alchemy deploy",
-    "alchemy:gateway-spec": "pnpm --dir ../apps/nest openapi:export",
+    "alchemy:gateway-spec": "pnpm --dir ../../apps/nest openapi:export",
     "alchemy:destroy": "GOOGLE_CLOUD_QUOTA_PROJECT=cravfted alchemy destroy"
   },
   "dependencies": {
@@ -15,6 +15,7 @@
     "@alchemy.run/gcp": "2.0.0-beta.88",
     "@effect/platform-bun": "^4.2.0",
     "@effect/platform-node": "^4.2.0",
+    "@repo/experimental-gcp-pulumi": "workspace:*",
     "alchemy": "2.0.0-beta.88",
     "effect": "^4.2.0",
     "yaml": "^2.9.1"

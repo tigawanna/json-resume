@@ -1,6 +1,6 @@
+import { disableWorkloads } from "@repo/gcp-runtime/google/api.js";
+import { API_GATEWAY_CONSUMER_SERVICE } from "@repo/gcp-runtime/google/service-usage.js";
 import { describe, expect, it } from "vitest";
-import { disableWorkloads } from "../../runtime/src/google/api.js";
-import { API_GATEWAY_CONSUMER_SERVICE } from "../../runtime/src/google/service-usage.js";
 import { spendGuardConfig } from "../fixtures.js";
 import { createFakeGoogleApi } from "./fakes.js";
 

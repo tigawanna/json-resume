@@ -1,11 +1,11 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { CfnOutput, Duration, Stack, type StackProps } from "aws-cdk-lib";
 import { HttpApi, HttpStage } from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { Runtime } from "aws-cdk-lib/aws-lambda";
 import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
 import { Construct } from "constructs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { apiConfigEnvironment } from "./api-env.js";
 import { createApiSecret } from "./api-secret.js";
 import { addSyncJwtRoutes } from "./sync-jwt.js";
@@ -13,8 +13,8 @@ import { addSyncJwtRoutes } from "./sync-jwt.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 /**
- * The Hono app from `apps/api`, unchanged, behind an HTTP API. Secrets come
- * from Secrets Manager; `/api/sync/*` can carry a gateway JWT check.
+ * The Nest app from `apps/nest`, behind an HTTP API. Secrets come from
+ * Secrets Manager; `/api/sync/*` can carry a Firebase JWT check at the gateway.
  */
 export class ApiStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -25,7 +25,7 @@ export class ApiStack extends Stack {
     const api = new NodejsFunction(this, "ApiServer", {
       functionName: "resume-api",
       runtime: Runtime.NODEJS_22_X,
-      entry: path.join(here, "../src/api-server.ts"),
+      entry: path.join(here, "../src/lambda-entry.ts"),
       memorySize: 512,
       timeout: Duration.seconds(29),
       environment: { ...apiConfigEnvironment(), API_SECRET_ARN: secret.secretArn },
@@ -36,7 +36,7 @@ export class ApiStack extends Stack {
 
     const httpApi = new HttpApi(this, "PublicHttpApi", {
       apiName: "resume-api",
-      description: "Public /api/*. Throttled, then the Hono Lambda.",
+      description: "Public /api/*. Throttled, then the Nest Lambda.",
       createDefaultStage: false,
       defaultIntegration: integration,
     });

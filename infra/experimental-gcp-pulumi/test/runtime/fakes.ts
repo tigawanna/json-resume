@@ -1,7 +1,7 @@
-import type { SpendGuardConfig } from "../../runtime/src/config.js";
-import type { PushTokenClient } from "../../runtime/src/google/auth.js";
-import type { GoogleApiClient, GoogleRequest } from "../../runtime/src/google/client.js";
-import { API_GATEWAY_CONSUMER_SERVICE } from "../../runtime/src/google/service-usage.js";
+import type { SpendGuardConfig } from "@repo/gcp-runtime/config.js";
+import type { PushTokenClient } from "@repo/gcp-runtime/google/auth.js";
+import type { GoogleApiClient, GoogleRequest } from "@repo/gcp-runtime/google/client.js";
+import { API_GATEWAY_CONSUMER_SERVICE } from "@repo/gcp-runtime/google/service-usage.js";
 import { spendGuardConfig } from "../fixtures.js";
 
 export function createFakeGoogleApi({

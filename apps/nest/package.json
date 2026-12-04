@@ -6,6 +6,11 @@
   "license": "UNLICENSED",
   "author": "",
   "type": "module",
+  "exports": {
+    "./app.module.js": "./src/app.module.ts",
+    "./bootstrap/configure-app.js": "./src/bootstrap/configure-app.ts",
+    "./bootstrap/http-adapter.js": "./src/bootstrap/http-adapter.ts"
+  },
   "scripts": {
     "build": "nest build",
     "postbuild": "node scripts/export-openapi.ts",

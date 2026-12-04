@@ -1,8 +1,8 @@
+import type { PushTokenClient } from "@repo/gcp-runtime/google/auth.js";
+import type { GoogleApiClient } from "@repo/gcp-runtime/google/client.js";
+import { createSpendGuardServer } from "@repo/gcp-runtime/server.js";
 import type { Server } from "node:http";
 import { afterEach, describe, expect, it } from "vitest";
-import { createSpendGuardServer } from "../../runtime/src/server.js";
-import type { GoogleApiClient } from "../../runtime/src/google/client.js";
-import type { PushTokenClient } from "../../runtime/src/google/auth.js";
 import { budgetEnvelope, spendGuardConfig } from "../fixtures.js";
 import { createFakeGoogleApi, createFakeTokenClient } from "./fakes.js";
 

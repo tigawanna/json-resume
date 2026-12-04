@@ -5,13 +5,13 @@ import type { Construct } from "constructs";
 import { isEmulator } from "./emulator.js";
 
 /**
- * JWT check on `/api/sync/*` only. Everything else, including Better Auth at
- * `/api/auth/*`, keeps cookie auth through the default route. OPTIONS is left
- * on the default route so CORS preflight (which carries no token) still works.
+ * Firebase JWT check on `/api/sync/*` only. Other Nest routes keep verifying
+ * the ID token inside the app. OPTIONS stays on the default route so CORS
+ * preflight (no token) still works.
  *
- * On a real account the issuer defaults to `BETTER_AUTH_URL` (this API origin).
- * Floci skips it unless `SYNC_JWT_ISSUER` is set, because the authorizer has to
- * fetch OpenID discovery from a reachable URL.
+ * Issuer is `https://securetoken.google.com/{FIREBASE_PROJECT_ID}` unless
+ * `SYNC_JWT_ISSUER` is set. Floci skips the authorizer unless that URL is
+ * reachable.
  */
 export function addSyncJwtRoutes({
   scope,
@@ -22,18 +22,20 @@ export function addSyncJwtRoutes({
   httpApi: HttpApi;
   integration: HttpRouteIntegration;
 }) {
+  const projectId = process.env.FIREBASE_PROJECT_ID;
   const issuer =
-    process.env.SYNC_JWT_ISSUER ?? (isEmulator ? undefined : process.env.BETTER_AUTH_URL);
+    process.env.SYNC_JWT_ISSUER ??
+    (projectId && !isEmulator ? `https://securetoken.google.com/${projectId}` : undefined);
   if (!issuer) {
     Annotations.of(scope).addWarningV2(
       "resume:sync-jwt-off",
-      "SYNC_JWT_ISSUER is unset: /api/sync/* is not JWT-checked at the gateway.",
+      "SYNC_JWT_ISSUER / FIREBASE_PROJECT_ID unset: /api/sync/* is not JWT-checked at the gateway.",
     );
     return;
   }
 
   const authorizer = new HttpJwtAuthorizer("SyncJwt", issuer, {
-    jwtAudience: [process.env.SYNC_JWT_AUDIENCE ?? issuer],
+    jwtAudience: [process.env.SYNC_JWT_AUDIENCE ?? projectId ?? issuer],
   });
 
   httpApi.addRoutes({

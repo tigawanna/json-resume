@@ -103,7 +103,7 @@ export function DashboardSidebarUser() {
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <Avatar className="size-6 shrink-0 rounded-lg">
-                <AvatarImage src={avatarUrl} alt={viewer.user?.name} />
+                <AvatarImage src={avatarUrl} alt={viewer.user?.name ?? undefined} />
                 <AvatarFallback className="rounded-lg">
                   {viewer.user?.name?.slice(0, 2)}
                 </AvatarFallback>
@@ -128,7 +128,7 @@ export function DashboardSidebarUser() {
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                 <Avatar className="h-8 w-8 rounded-lg">
-                  <AvatarImage src={avatarUrl} alt={viewer.user?.name} />
+                  <AvatarImage src={avatarUrl} alt={viewer.user?.name ?? undefined} />
                   <AvatarFallback className="rounded-lg">
                     {viewer.user?.name?.slice(0, 2)}
                   </AvatarFallback>

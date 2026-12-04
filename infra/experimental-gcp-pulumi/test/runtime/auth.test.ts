@@ -1,5 +1,5 @@
+import { verifyPushToken } from "@repo/gcp-runtime/google/auth.js";
 import { describe, expect, it, vi } from "vitest";
-import { verifyPushToken } from "../../runtime/src/google/auth.js";
 import { spendGuardConfig } from "../fixtures.js";
 import { createFakeTokenClient } from "./fakes.js";
 

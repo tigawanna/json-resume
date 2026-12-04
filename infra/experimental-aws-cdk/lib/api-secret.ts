@@ -7,8 +7,8 @@ import { isEmulator } from "./emulator.js";
 /**
  * One JSON secret holding every `API_SECRET_KEYS` value. On an emulator it is
  * seeded from the deploying shell for convenience. On a real account only
- * `BETTER_AUTH_SECRET` is generated; set the rest with `put-secret-value` so no
- * credential lands in the template.
+ * a placeholder key is generated; set `POSTGRES_URL` (and GitHub/Observe) with
+ * `put-secret-value` so no credential lands in the template.
  */
 export function createApiSecret({ scope }: { scope: Construct }): Secret {
   if (isEmulator) {
@@ -27,7 +27,7 @@ export function createApiSecret({ scope }: { scope: Construct }): Secret {
     removalPolicy: RemovalPolicy.RETAIN,
     generateSecretString: {
       secretStringTemplate: JSON.stringify({}),
-      generateStringKey: "BETTER_AUTH_SECRET",
+      generateStringKey: "PLACEHOLDER",
       passwordLength: 48,
       excludePunctuation: true,
     },

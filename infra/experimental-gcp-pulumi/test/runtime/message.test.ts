@@ -1,6 +1,6 @@
+import { decodeBudgetNotification } from "@repo/gcp-runtime/budget/message.js";
+import { parseConfig } from "@repo/gcp-runtime/config.js";
 import { describe, expect, it } from "vitest";
-import { decodeBudgetNotification } from "../../runtime/src/budget/message.js";
-import { parseConfig } from "../../runtime/src/config.js";
 import { budgetEnvelope, spendGuardConfig } from "../fixtures.js";
 
 describe("budget notification decoding", () => {

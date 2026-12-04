@@ -38,6 +38,9 @@ export function hrefFromRouterLocation({
   hash: string;
 }): string {
   const query = searchStr === "" || searchStr.startsWith("?") ? searchStr : `?${searchStr}`;
-  const fragment = hash === "" ? "" : hash.startsWith("#") ? hash : `#${hash}`;
+  let fragment = "";
+  if (hash !== "") {
+    fragment = hash.startsWith("#") ? hash : `#${hash}`;
+  }
   return sanitizeReturnTo({ value: `${pathname}${query}${fragment}` });
 }

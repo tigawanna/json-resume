@@ -2,19 +2,23 @@
   "name": "@repo/experimental-gcp-pulumi",
   "private": true,
   "type": "module",
+  "exports": {
+    "./openapi.js": "./lib/api-gateway/openapi.ts"
+  },
   "scripts": {
     "build": "tsc --noEmit",
     "check-types": "tsc --noEmit",
     "test": "vitest run",
     "gcp:pulumi": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi",
-    "preview": "pnpm --dir ../apps/nest openapi:export && PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi preview",
-    "up": "pnpm --dir ../apps/nest openapi:export && PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi up",
+    "preview": "pnpm --dir ../../apps/nest openapi:export && PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi preview",
+    "up": "pnpm --dir ../../apps/nest openapi:export && PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi up",
     "destroy": "PULUMI_CONFIG_PASSPHRASE_FILE=$HOME/.pulumi/ajr-passphrase pulumi destroy",
     "emulator:deploy:nest": "node scripts/deploy-emulator-nest.mjs"
   },
   "dependencies": {
     "@pulumi/gcp": "^10.5.0",
     "@pulumi/pulumi": "^3.278.0",
+    "@repo/gcp-runtime": "workspace:*",
     "yaml": "^2.9.1"
   },
   "devDependencies": {

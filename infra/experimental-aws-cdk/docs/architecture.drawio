@@ -22,7 +22,7 @@
                 <mxCell id="api_block" value="API Lambda" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e7f0fc;strokeColor=#1f4e89;strokeWidth=2;fontColor=#102033;fontSize=15;fontStyle=1;align=left;verticalAlign=top;spacingLeft=16;spacingTop=10;" vertex="1" parent="1">
                     <mxGeometry x="500" y="150" width="900" height="250" as="geometry"/>
                 </mxCell>
-                <mxCell id="api_note" value="Mounts the Hono app as this function's handler. Public callers use /api/*: authentication, credits, the waitlist, and the projected tables. A device reads GET /api/credits. Code inside this process calls the credit function directly and skips HTTP." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4e89;fontColor=#102033;fontSize=13;align=left;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+                <mxCell id="api_note" value="Mounts Nest as this function's handler. Public callers use /api/*: Firebase auth, credits, waitlist, and sync. A device reads GET /api/credits." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4e89;fontColor=#102033;fontSize=13;align=left;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
                     <mxGeometry x="516" y="186" width="720" height="88" as="geometry"/>
                 </mxCell>
                 <mxCell id="tables_projected" value="Projected tables" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d6e6fa;strokeColor=#1f4e89;fontColor=#102033;fontSize=13;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
