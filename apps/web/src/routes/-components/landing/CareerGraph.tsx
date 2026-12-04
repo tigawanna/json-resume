@@ -32,7 +32,25 @@ const EDGES: ReadonlyArray<readonly [NodeKey, NodeKey]> = [
   ["project", "build"],
 ];
 
+const NODE_STROKE = 2.5;
+
 const edgeKey = (a: NodeKey, b: NodeKey) => [a, b].sort().join("-");
+
+function edgeEnds({ from, to }: { from: (typeof NODES)[NodeKey]; to: (typeof NODES)[NodeKey] }) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dist = Math.hypot(dx, dy);
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const fromClear = from.r + NODE_STROKE;
+  const toClear = to.r + NODE_STROKE;
+  return {
+    x1: from.x + ux * fromClear,
+    y1: from.y + uy * fromClear,
+    x2: to.x - ux * toClear,
+    y2: to.y - uy * toClear,
+  };
+}
 
 const NEIGHBORS = {} as Record<NodeKey, NodeKey[]>;
 for (const node of ALL_NODES) NEIGHBORS[node] = [];
@@ -97,13 +115,14 @@ export function CareerGraph({
       <g fill="none" strokeWidth="1.2">
         {EDGES.map(([from, to]) => {
           const isTravelled = edgeKey(from, to) === travelled;
+          const ends = edgeEnds({ from: NODES[from], to: NODES[to] });
           return (
             <line
               key={edgeKey(from, to)}
-              x1={NODES[from].x}
-              y1={NODES[from].y}
-              x2={NODES[to].x}
-              y2={NODES[to].y}
+              x1={ends.x1}
+              y1={ends.y1}
+              x2={ends.x2}
+              y2={ends.y2}
               className={cn(
                 "transition-colors duration-300 stroke-primary/60",
                 isTravelled && "stroke-primary stroke-2 motion-reduce:hidden",
@@ -118,52 +137,48 @@ export function CareerGraph({
           cx={node.x}
           cy={node.y}
           r={node.r + 11}
-          className="fill-primary/10 animate-fade-in"
+          fill="none"
+          strokeWidth="1.5"
+          className="stroke-primary/30 animate-fade-in"
         />
         <circle
           cx={node.x}
           cy={node.y}
           r={node.r + 5}
           fill="none"
-          strokeWidth="1.5"
-          className="stroke-primary/40 animate-fade-in"
+          strokeWidth="2"
+          className="stroke-primary/50 animate-fade-in"
         />
         <circle
           cx={node.x}
           cy={node.y}
           r={node.r + 1}
           fill="none"
-          strokeWidth="2"
+          strokeWidth="2.5"
           className="stroke-primary animate-fade-in"
         />
       </g>
 
       <g>
-        {Object.entries(NODES).map(([key, n]) => {
-          const hot = n.r > 30;
-          return (
-            <g key={key}>
-              <circle
-                cx={n.x}
-                cy={n.y}
-                r={n.r}
-                strokeWidth="1.5"
-                className={hot ? "fill-primary stroke-primary" : "fill-base-100 stroke-primary/70"}
-              />
-              <text
-                x={n.x}
-                y={n.y + 3}
-                textAnchor="middle"
-                className={cn(
-                  "font-mono text-[9px] tracking-wider",
-                  hot ? "fill-primary-content" : "fill-base-content",
-                )}
-              >
-                {n.label}
-              </text>
-            </g>
-          );
-        })}
+        {Object.entries(NODES).map(([key, n]) => (
+          <g key={key}>
+            <circle
+              cx={n.x}
+              cy={n.y}
+              r={n.r}
+              fill="none"
+              strokeWidth={NODE_STROKE}
+              className="stroke-primary"
+            />
+            <text
+              x={n.x}
+              y={n.y + 3}
+              textAnchor="middle"
+              className="fill-base-content font-mono text-[9px] tracking-wider">
+              {n.label}
+            </text>
+          </g>
+        ))}
       </g>
     </svg>
   );

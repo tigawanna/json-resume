@@ -11,12 +11,12 @@ export function LandingHero() {
       <div className="relative flex flex-col">
         <div
           aria-hidden
-          className="pointer-events-none order-2 mx-auto w-[min(28rem,92%)] px-6 pb-10 lg:absolute lg:inset-0 lg:order-none lg:flex lg:w-auto lg:max-w-none lg:items-center lg:justify-end lg:px-0 lg:pb-0"
+          className="pointer-events-none order-2 mx-auto w-[min(28rem,92%)] px-6 pb-10 lg:absolute lg:inset-0 lg:order-0 lg:flex lg:w-auto lg:max-w-none lg:items-center lg:justify-end lg:px-0 lg:pb-0"
         >
           <CareerGraph className="w-full lg:w-[min(40rem,92%)]" />
         </div>
 
-        <div className="relative z-10 order-1 flex flex-col justify-center gap-8 px-6 pt-16 pb-4 md:px-12 md:pt-24 lg:order-none lg:max-w-184 lg:pt-12 lg:pb-12">
+        <div className="relative z-10 order-1 flex flex-col justify-center gap-8 px-6 pt-16 pb-4 md:px-12 md:pt-24 lg:order-0 lg:max-w-184 lg:pt-24 lg:pb-12">
           <h1 className="max-w-[16ch] font-serif text-6xl leading-[0.9] font-medium tracking-tight text-base-content md:text-7xl">
             One career.
             <br />
