@@ -2,13 +2,10 @@ import * as GCP from "@alchemy.run/gcp";
 import { adopt } from "alchemy/AdoptPolicy";
 import * as Output from "alchemy/Output";
 import * as Effect from "effect/Effect";
+import { gatewayConfigIdFor } from "./gateway-config-id.ts";
+import { ensureApiConfig } from "./gateway-config.ts";
 import { ensureApiGatewayApi, ensureStreamingGateway } from "./gateway-gcloud.ts";
-import {
-  GATEWAY_ACCOUNT_ID,
-  GATEWAY_API_ID,
-  GATEWAY_BACKEND_AUDIENCE,
-  GATEWAY_CONFIG_ID,
-} from "./gateway-names.ts";
+import { GATEWAY_ACCOUNT_ID, GATEWAY_API_ID, GATEWAY_BACKEND_AUDIENCE } from "./gateway-names.ts";
 import { gatewayOpenApiYaml } from "./gateway-openapi.ts";
 import NestApi from "./nest-api.ts";
 
@@ -33,29 +30,40 @@ export const firebaseGateway = Effect.gen(function* () {
     member: Output.interpolate`serviceAccount:${gatewayRuntime.email}`,
   }).pipe(adopt(true));
 
-  const spec = Output.map(nest.uri, (backendAddress) => {
-    if (backendAddress === undefined || backendAddress.length === 0) {
-      throw new Error("NestApi.uri missing; cannot build Gateway OpenAPI");
-    }
-    return gatewayOpenApiYaml({
-      backendAddress,
-      serverUrl: GATEWAY_BACKEND_AUDIENCE,
-    });
-  });
+  const published = Output.map(
+    Output.all(nest.uri, gatewayRuntime.email),
+    ([backendAddress, serviceAccountEmail]) => {
+      if (backendAddress === undefined || backendAddress.length === 0) {
+        throw new Error("NestApi.uri missing; cannot build Gateway OpenAPI");
+      }
+      if (serviceAccountEmail === undefined || serviceAccountEmail.length === 0) {
+        throw new Error("GatewayRuntime.email missing; cannot create API config");
+      }
+      const contents = gatewayOpenApiYaml({
+        backendAddress,
+        serverUrl: GATEWAY_BACKEND_AUDIENCE,
+      });
+      const apiConfigId = gatewayConfigIdFor({ contents });
+      ensureApiConfig({ apiConfigId, contents, serviceAccountEmail });
+      const gatewayUrl = ensureStreamingGateway({ apiConfigId });
+      return { contents, apiConfigId, gatewayUrl };
+    },
+  );
 
   const apiConfig = yield* GCP.ApiGateway.ApisConfig("FirebaseApiConfig", {
     api: GATEWAY_API_ID,
-    apiConfigId: GATEWAY_CONFIG_ID,
+    apiConfigId: Output.map(published, (value) => value.apiConfigId),
     displayName: "CraVfted API v1",
     gatewayServiceAccount: gatewayRuntime.email,
-    openapiDocuments: Output.map(spec, (contents) => [
-      { document: { path: "gateway.openapi.yaml", contents } },
+    openapiDocuments: Output.map(published, (value) => [
+      { document: { path: "gateway.openapi.yaml", contents: value.contents } },
     ]),
   }).pipe(adopt(true));
 
-  const gatewayUrl = Output.map(apiConfig.apiConfigId, (apiConfigId) =>
-    ensureStreamingGateway({ apiConfigId }),
-  );
-
-  return { nest, gatewayRuntime, apiConfig, gatewayUrl };
+  return {
+    nest,
+    gatewayRuntime,
+    apiConfig,
+    gatewayUrl: Output.map(published, (value) => value.gatewayUrl),
+  };
 });
