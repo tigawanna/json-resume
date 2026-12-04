@@ -1,8 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PROFILE_WAITLIST_HASH } from "@/modules/waitlist/claim";
+import { logWaitlistAuthSession } from "@/modules/waitlist/debug-session";
 import { ClaimWaitlistButton } from "@/routes/-components/waitlist/ClaimWaitlistButton";
 import { WaitlistJoinDialog } from "@/routes/-components/waitlist/WaitlistJoinDialog";
+import { useAuth } from "@/services/auth/use-auth";
 import { useLocation } from "@tanstack/react-router";
 import { Mailbox } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -10,10 +12,15 @@ import { useEffect, useRef, useState } from "react";
 export function ProfileWaitlistInvite({ emailVerified }: { emailVerified: boolean }) {
   const [joinOpen, setJoinOpen] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
+  const auth = useAuth();
   const hash = useLocation({
     select: (location) => location.hash.replace(/^#/, ""),
   });
   const highlighted = hash === PROFILE_WAITLIST_HASH;
+
+  useEffect(() => {
+    logWaitlistAuthSession({ label: "profile waitlist", snapshot: auth });
+  }, [auth]);
 
   useEffect(() => {
     if (!highlighted) return;

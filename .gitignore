@@ -38,6 +38,10 @@ yarn-error.log*
 firebase-debug.log*
 .firebase/
 
+# Firebase Admin CLI local service account (never commit credentials)
+apps/firebase-admin-cli/service-account.json
+apps/firebase-admin-cli/*.service-account.json
+
 # Misc
 .DS_Store
 *.pem

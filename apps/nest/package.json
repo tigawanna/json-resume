@@ -45,6 +45,7 @@
     "@tanstack/ai-openrouter": "1.0.0",
     "drizzle-orm": "catalog:",
     "drizzle-zod": "catalog:",
+    "evlog": "^2.35.1",
     "firebase-admin": "^14.5.1",
     "google-auth-library": "^11.3.4",
     "nestjs-zod": "^5.6.0",
