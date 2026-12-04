@@ -73,7 +73,6 @@ export default class SpendGuard extends GCP.Run.Service<SpendGuard>()(
               failureThreshold: 24,
             },
             env: [
-              { name: "NODE_ENV", value: "production" },
               { name: "GCP_PROJECT", value: GCP_PROJECT_ID },
               { name: "NEST_API_SERVICE", value: nest.name },
               { name: "WEEKLY_COMPACTOR_JOB", value: schedule.name },

@@ -4,9 +4,9 @@ import * as Effect from "effect/Effect";
 import { fileURLToPath } from "node:url";
 import { imagesRepository, pinnedImageRef, registryPushToken } from "./repository.ts";
 
-const runtimeRoot = fileURLToPath(new URL("../../runtime/", import.meta.url));
+const spendGuardRoot = fileURLToPath(new URL("../../spend-guard/", import.meta.url));
 
-/** Laptop-only build + push of `infra/gcp/runtime` as `spend-guard`. */
+/** Laptop-only build + push of the Go `infra/gcp/spend-guard` as `spend-guard`. */
 export const spendGuardImage = Effect.gen(function* () {
   const images = yield* imagesRepository;
   const password = yield* registryPushToken;
@@ -15,7 +15,7 @@ export const spendGuardImage = Effect.gen(function* () {
     name: Output.interpolate`${images.registryUri}/spend-guard`,
     tag: "latest",
     build: {
-      context: runtimeRoot,
+      context: spendGuardRoot,
       dockerfile: "Dockerfile",
       platform: "linux/amd64",
     },

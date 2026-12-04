@@ -17,7 +17,10 @@ Paper-cut order is below. Pre-product Function experiments:
 
 ```sh
 # Docker on, gcloud logged in, secret version on cravfted-postgres-url
-pnpm alchemy:deploy
+# From repo root: push images first (one at a time), then Alchemy
+pnpm gcp:images:push
+pnpm gcp:deploy
+# or both: pnpm gcp:release
 # After cut 2: curl **gatewayUrl**, not nestUrl
 curl "$GATEWAY_URL/health"   # { "status": "ok" }
 curl "$NEST_URL/health"      # 403 — IAM; only the Gateway service account
@@ -53,17 +56,17 @@ refuses Cloud Run. Production env rejects localhost Postgres URLs.
 Cloud Run injects `PORT`. Nest production schema still requires Gateway
 fields **before listen**, even with no API Gateway yet.
 
-| Name                            | Value                                                        |
-| ------------------------------- | ------------------------------------------------------------ |
-| `NODE_ENV`                      | `production`                                                 |
-| `FIREBASE_PROJECT_ID`           | `mkulima-mdogo-92c1b`                                        |
-| `SYNC_PROJECTION_ENABLED`       | `false`                                                      |
-| `POSTGRES_POOL_MAX`             | `2`                                                          |
-| `GATEWAY_BACKEND_AUDIENCE`      | `https://cravfted-nest`                                      |
-| `GATEWAY_SERVICE_ACCOUNT_EMAIL` | `cravfted-gateway@cravfted.iam.gserviceaccount.com`          |
-| `SERVER_URL`                    | Live Gateway URL (gcloud lookup; web origin on first deploy) |
-| `FRONTEND_URL`                  | public web origin                                            |
-| `POSTGRES_URL`                  | Secret Manager `latest`                                      |
+| Name                            | Value                                               |
+| ------------------------------- | --------------------------------------------------- |
+| `NODE_ENV`                      | `production`                                        |
+| `FIREBASE_PROJECT_ID`           | `mkulima-mdogo-92c1b`                               |
+| `SYNC_PROJECTION_ENABLED`       | `false`                                             |
+| `POSTGRES_POOL_MAX`             | `2`                                                 |
+| `GATEWAY_BACKEND_AUDIENCE`      | `https://cravfted-nest`                             |
+| `GATEWAY_SERVICE_ACCOUNT_EMAIL` | `cravfted-gateway@cravfted.iam.gserviceaccount.com` |
+| `SERVER_URL`                    | `GATEWAY_URL` (API Gateway hostname)                |
+| `FRONTEND_URL`                  | public web origin                                   |
+| `POSTGRES_URL`                  | Secret Manager `latest`                             |
 
 `ports: [{ containerPort: 8080 }]`. Do **not** put `PORT` in Cloud Run
 `env`. Dockerfile `ENV PORT=8080` is image env — that is fine.
@@ -116,7 +119,7 @@ gcloud logging read \
 - **Do not** `Project.lookup`**.** Alchemy treats it as a resource and then
   stringifies `.stack` for GCS state keys. Stamp `GCP_PROJECT_NUMBER`.
 - `fileURLToPath` **from** `src/images/`**:** `../../../../` is the repo
-  root. Spend-guard context is `../../runtime/`.
+  root. Spend-guard context is `../../spend-guard/`.
 - `cloudbilling.googleapis.com` **is not a service producer.** Do not
   `gcloud beta services identity create` for it. Budget Pub/Sub
   publisher is `billing-budget-alert@system.gserviceaccount.com`.
@@ -405,9 +408,10 @@ gcloud run jobs execute cravfted-event-log-compactor --region=europe-west3 --pro
 ## Cut 4 (landed 2026-12-03) — Spend-guard / monthly budget
 
 Circuit breaker: Cloud Billing budget → Pub/Sub topic → OIDC push →
-internal Cloud Run `cravfted-spend-guard`. Process code stays in
-`apps/infra/gcp/runtime` (do not copy it). Image is `Images` /
-`spend-guard:latest`. Ingress `INTERNAL_ONLY`, audience
+internal Cloud Run `cravfted-spend-guard`. Process code is the Go,
+stdlib-only service in `infra/gcp/spend-guard` (`go test ./...`; ~17MB
+distroless image). The TypeScript `infra/gcp/runtime` stays only for the
+Pulumi experiment. Image is `Images` / `spend-guard:latest`. Ingress `INTERNAL_ONLY`, audience
 `https://cravfted-spend-guard`, **512Mi**, no `PORT` in the spec.
 
 | Resource              | Alchemy id                     | GCP                                                        |
@@ -434,19 +438,19 @@ hours late, **at-least-once**, and **out of order**. Silence does not
 mean spend is safe. A message below the threshold, a duplicate, or a
 late “still over” never **turns things back on**.
 
-| Step        | Who                                               | What happens                                                                                                                                                                                                                                                                |
-| ----------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Meter    | Cloud Billing                                     | Project `cravfted` usage is attributed to billing account `01D028-3B28FF-914AF4`. Numbers are delayed/estimated.                                                                                                                                                            |
-| 2. Compare  | Budget `966b454c-…`                               | Calendar **month**, filter **this project**, amount **$2 USD** (whole project, not per service). Threshold **1.0** = 100% of **current** spend (not forecast).                                                                                                              |
-| 3. Publish  | `billing-budget-alert@system.gserviceaccount.com` | Writes schema **1.0** to topic `cravfted-budget-alerts` (`roles/pubsub.publisher`). Google may add this binding when the budget is connected; we also grant it in Alchemy.                                                                                                  |
-| 4. Push     | Subscription `cravfted-budget-spend-guard`        | Ack deadline 120s, retain 7d, backoff 10s–600s. HTTPS POST to the spend-guard **Run URI** with an OIDC JWT: service account `cravfted-budget-push`, `aud` = `https://cravfted-spend-guard`. Pub/Sub agent needs `serviceAccountTokenCreator` on that service account.       |
-| 5. Invoke   | Cloud Run IAM                                     | Only that push service account has `run.invoker`. Ingress is internal, so the hop is Google → Run, not the public internet.                                                                                                                                                 |
-| 6. Auth     | `apps/infra/gcp/runtime` `/` POST                 | Verify JWT email + audience. Wrong token → **401**. `GET /healthz` is unauthenticated for the probe.                                                                                                                                                                        |
-| 7. Decide   | `decodeBudgetNotification`                        | Envelope `subscription` must match. Attributes: `billingAccountId`, `budgetId`, `schemaVersion=1.0`. Payload: `costAmount`, `budgetAmount`, `currencyCode=USD`, `alertThresholdExceeded`. `shouldDisable` iff threshold **≥ 1**. Else **204** and stop. Bad JSON → **400**. |
-| 8a. Nest    | Guard service account                             | GET Cloud Run service `cravfted-nest`. If not already manual 0, PATCH `scaling.manualInstanceCount=0`, wait for the operation, re-GET. That stops Nest HTTP (API).                                                                                                          |
-| 8b. Cron    | Guard service account                             | GET Scheduler job `cravfted-weekly-compactor`. If not `PAUSED`, POST `:pause`, confirm. Compaction stops starting.                                                                                                                                                          |
-| 8c. Gateway | Guard service account                             | If `apigateway.googleapis.com` is enabled, **disable** the project consumer (no re-enable permission on the custom role). Public Gateway traffic dies. Gateway is live; a trip now turns this on. Next deploy must not re-enable it.                                        |
-| 9. Ack      | Runtime                                           | All three succeed → **204**. Any action fails → **503** so Pub/Sub redelivers.                                                                                                                                                                                              |
+| Step        | Who                                               | What happens                                                                                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Meter    | Cloud Billing                                     | Project `cravfted` usage is attributed to billing account `01D028-3B28FF-914AF4`. Numbers are delayed/estimated.                                                                                                                                                                     |
+| 2. Compare  | Budget `966b454c-…`                               | Calendar **month**, filter **this project**, amount **$2 USD** (whole project, not per service). Threshold **1.0** = 100% of **current** spend (not forecast).                                                                                                                       |
+| 3. Publish  | `billing-budget-alert@system.gserviceaccount.com` | Writes schema **1.0** to topic `cravfted-budget-alerts` (`roles/pubsub.publisher`). Google may add this binding when the budget is connected; we also grant it in Alchemy.                                                                                                           |
+| 4. Push     | Subscription `cravfted-budget-spend-guard`        | Ack deadline 120s, retain 7d, backoff 10s–600s. HTTPS POST to the spend-guard **Run URI** with an OIDC JWT: service account `cravfted-budget-push`, `aud` = `https://cravfted-spend-guard`. Pub/Sub agent needs `serviceAccountTokenCreator` on that service account.                |
+| 5. Invoke   | Cloud Run IAM                                     | Only that push service account has `run.invoker`. Ingress is internal, so the hop is Google → Run, not the public internet.                                                                                                                                                          |
+| 6. Auth     | `infra/gcp/spend-guard` `/` POST                  | Verify JWT email + audience. Wrong token → **401**. `GET /healthz` is unauthenticated for the probe.                                                                                                                                                                                 |
+| 7. Decide   | `decodeBudgetNotification`                        | Envelope `subscription` must match. Attributes: `billingAccountId`, `budgetId`, `schemaVersion=1.0`. Payload: `costAmount`, `budgetAmount`, `currencyCode=USD`, `alertThresholdExceeded`. `shouldDisable` iff threshold **≥ 1**. Else **204** and stop. Bad JSON → logged + **204**. |
+| 8a. Nest    | Guard service account                             | GET Cloud Run service `cravfted-nest`. If not already manual 0, PATCH `scaling.manualInstanceCount=0`, wait for the operation, re-GET. That stops Nest HTTP (API).                                                                                                                   |
+| 8b. Cron    | Guard service account                             | GET Scheduler job `cravfted-weekly-compactor`. If not `PAUSED`, POST `:pause`, confirm. Compaction stops starting.                                                                                                                                                                   |
+| 8c. Gateway | Guard service account                             | If `apigateway.googleapis.com` is enabled, **disable** the project consumer (no re-enable permission on the custom role). Public Gateway traffic dies. Gateway is live; a trip now turns this on. Next deploy must not re-enable it.                                                 |
+| 9. Ack      | Runtime                                           | All three succeed → **204**. Any action fails → **503** so Pub/Sub redelivers.                                                                                                                                                                                                       |
 
 **Does not stop:** Firebase Hosting / the public web app, Neon Postgres,
 Artifact Registry, logging, GCS state, or the spend-guard service
@@ -468,6 +472,36 @@ gcloud logging read \
 ```
 
 ## Images and budget
+
+Push from the laptop **before** Alchemy when the Dockerfiles or app code
+changed. Alchemy still builds/pushes so Cloud Run gets a digest; a warm
+registry makes that second push a short layer check.
+
+```sh
+# Repo root. Nest, then spend-guard — one image at a time.
+pnpm gcp:images:push
+pnpm gcp:deploy
+
+# Same two steps:
+pnpm gcp:release
+```
+
+A `connection reset by peer` / timeout on
+`europe-west3-docker.pkg.dev` is a dropped upload, not a stack bug. Most
+layers may already exist; retry until `docker push` prints a digest.
+Wired or no VPN helps; Docker MTU on a VPN often resets large PUTs.
+
+```sh
+# If gcp:images:push dies on Nest, finish that image only, then deploy:
+docker push europe-west3-docker.pkg.dev/cravfted/nest/api:latest
+pnpm gcp:deploy
+
+# Spend-guard only:
+docker push europe-west3-docker.pkg.dev/cravfted/nest/spend-guard:latest
+```
+
+`gcp:deploy` without a prior push still tries to upload both images in
+Alchemy and can stall the state lock on a slow link.
 
 Nest, the compactor job, and the spend guard run `name@sha256:…` from
 `src/images/`, so every rebuild rolls a new revision. `NestApi` caps
