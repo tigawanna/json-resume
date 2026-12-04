@@ -58,11 +58,8 @@ describe("Firebase claim refresh", () => {
 
     const session = await gateway.refreshClaims();
 
-    expect(mocks.getIdToken).toHaveBeenCalledWith(mocks.user, true);
-    expect(mocks.getIdTokenResult).toHaveBeenCalledWith(mocks.user);
-    expect(mocks.getIdToken.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.getIdTokenResult.mock.invocationCallOrder[0] ?? 0,
-    );
+    expect(mocks.getIdTokenResult).toHaveBeenCalledWith(mocks.user, true);
+    expect(mocks.getIdToken).not.toHaveBeenCalled();
     expect(session?.claims).toEqual({ entitlements: ["premium"], claimVersion: 4 });
   });
 
@@ -77,7 +74,7 @@ describe("Firebase claim refresh", () => {
     await gateway.getCurrentSession();
 
     expect(authStateReady).toHaveBeenCalled();
-    expect(mocks.getIdTokenResult).toHaveBeenCalledWith(mocks.user);
+    expect(mocks.getIdTokenResult).toHaveBeenCalledWith(mocks.user, false);
   });
 
   it("does not read claims without an authenticated user", async () => {
@@ -88,7 +85,6 @@ describe("Firebase claim refresh", () => {
     const gateway = createFirebaseAuthGateway({ config });
 
     await expect(gateway.refreshClaims()).resolves.toBeNull();
-    expect(mocks.getIdToken).not.toHaveBeenCalled();
     expect(mocks.getIdTokenResult).not.toHaveBeenCalled();
   });
 

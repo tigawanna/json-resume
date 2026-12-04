@@ -11,6 +11,7 @@ export function SubmitButton({
   label = "Submit",
   className,
   children,
+  disabled,
   ...props
 }: SubmitButtonProps) {
   const form = useFormContext();
@@ -22,7 +23,7 @@ export function SubmitButton({
       })}
     >
       {({ isSubmitting }) => (
-        <Button type="submit" disabled={isSubmitting} className={className} {...props}>
+        <Button type="submit" disabled={isSubmitting || disabled} className={className} {...props}>
           {children || (isSubmitting ? "Submitting..." : label)}
         </Button>
       )}

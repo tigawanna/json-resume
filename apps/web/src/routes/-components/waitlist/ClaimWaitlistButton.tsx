@@ -1,6 +1,6 @@
 import { claimWaitlistMutationOptions } from "@/data-access-layer/waitlist/waitlist-query-options";
 import { PROFILE_WAITLIST_HASH, shouldOfferWaitlistClaim } from "@/modules/waitlist/claim";
-import { authService } from "@/services/auth";
+import { refreshWaitlistAccess } from "@/modules/waitlist/refresh-access";
 import { useAuth } from "@/services/auth/use-auth";
 import { unwrapUnknownError } from "@/utils/errors";
 import { useMutation } from "@tanstack/react-query";
@@ -22,7 +22,7 @@ export function ClaimWaitlistButton({ className }: { className?: string }) {
         return;
       }
       try {
-        await authService.refreshClaims();
+        await refreshWaitlistAccess();
         toast.success("Waitlist seat claimed");
       } catch (error: unknown) {
         toast.error("Seat claimed, but premium access could not be refreshed", {

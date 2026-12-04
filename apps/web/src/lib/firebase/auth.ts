@@ -154,8 +154,7 @@ export function createFirebaseAuthGateway({
       const user = auth().currentUser;
       if (!user) return null;
       await user.reload();
-      await getIdToken(user, true);
-      return readSession({ user });
+      return readSession({ user, forceRefresh: true });
     },
     async getIdToken({ forceRefresh }) {
       const user = auth().currentUser;
@@ -168,8 +167,7 @@ export function createFirebaseAuthGateway({
     async refreshClaims() {
       const user = auth().currentUser;
       if (!user) return null;
-      await getIdToken(user, true);
-      return readSession({ user });
+      return readSession({ user, forceRefresh: true });
     },
     async signOut() {
       await signOut(auth());
@@ -184,10 +182,12 @@ export function createFirebaseAuthGateway({
 
 async function readSession({
   user,
+  forceRefresh = false,
 }: {
   user: Parameters<typeof getIdTokenResult>[0];
+  forceRefresh?: boolean;
 }): Promise<FirebaseSession> {
-  const result = await getIdTokenResult(user);
+  const result = await getIdTokenResult(user, forceRefresh);
   return {
     user: {
       uid: user.uid,

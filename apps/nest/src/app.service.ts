@@ -1,8 +1,11 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable } from '@nestjs/common';
+import { useLogger } from 'evlog/nestjs';
 
 @Injectable()
 export class AppService {
   getHello(): string {
-    return "Hello World!";
+    const log = useLogger();
+    log.set({ greeting: { kind: 'hello' } });
+    return 'Hello World!';
   }
 }

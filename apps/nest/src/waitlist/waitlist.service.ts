@@ -1,17 +1,19 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { waitlistEntry } from "@repo/db/postgres/schema/credits-schema";
-import { and, eq, isNull } from "drizzle-orm";
-import { ClaimsService } from "../auth/claims/claims.service.js";
-import { EntitlementsService } from "../auth/entitlements/entitlements.service.js";
-import type { UserWithRole } from "../auth/helpers/utils.js";
-import { CreditsService } from "../credits/credits.service.js";
-import { DRIZZLE, type DrizzleDB } from "../database/database.module.js";
-import type { JoinWaitlistDto } from "./join.dto.js";
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { waitlistEntry } from '@repo/db/postgres/schema/credits-schema';
+import { and, eq, isNull } from 'drizzle-orm';
+import { ClaimsService } from '../auth/claims/claims.service.js';
+import { EntitlementsService } from '../auth/entitlements/entitlements.service.js';
+import type { UserWithRole } from '../auth/helpers/utils.js';
+import { CreditsService } from '../credits/credits.service.js';
+import { DRIZZLE, type DrizzleDB } from '../database/database.module.js';
+import type { JoinWaitlistDto } from './join.dto.js';
 
 type WaitlistEntry = typeof waitlistEntry.$inferSelect;
 
 @Injectable()
 export class WaitlistService {
+  private readonly logger = new Logger(WaitlistService.name);
+
   constructor(
     @Inject(DRIZZLE) private readonly db: DrizzleDB,
     private readonly credits: CreditsService,
@@ -20,9 +22,25 @@ export class WaitlistService {
   ) {}
 
   /** Always answer joined. Skip insert on honeypot; claim the row when the session email matches. */
-  async join({ body, current }: { body: JoinWaitlistDto; current?: UserWithRole }) {
-    if (body.website && body.website.trim().length > 0) return { joined: true as const };
+  async join({
+    body,
+    current,
+  }: {
+    body: JoinWaitlistDto;
+    current?: UserWithRole;
+  }) {
+    if (body.website && body.website.trim().length > 0)
+      return { joined: true as const };
     const eligibleUser = this.eligibleClaimUser({ body, current });
+    if (!eligibleUser) {
+      this.logger.log({
+        event: 'waitlist.join',
+        outcome: 'stored_without_activation',
+        reason: this.skipReason({ body, current }),
+        email: body.email,
+        userId: current?.id ?? null,
+      });
+    }
     const [existing] = await this.db
       .select()
       .from(waitlistEntry)
@@ -30,9 +48,16 @@ export class WaitlistService {
       .limit(1);
 
     if (existing) {
-      if (eligibleUser && (!existing.userId || existing.userId === eligibleUser.id)) {
-        const activated = await this.linkExisting({ entry: existing, current: eligibleUser });
-        if (activated) await this.activateCreditsAndClaims({ userId: eligibleUser.id });
+      if (
+        eligibleUser &&
+        (!existing.userId || existing.userId === eligibleUser.id)
+      ) {
+        const activated = await this.linkExisting({
+          entry: existing,
+          current: eligibleUser,
+        });
+        if (activated)
+          await this.activateCreditsAndClaims({ userId: eligibleUser.id });
       }
       return { joined: true as const };
     }
@@ -67,7 +92,9 @@ export class WaitlistService {
     const [existing] = await this.db
       .select()
       .from(waitlistEntry)
-      .where(and(eq(waitlistEntry.email, email), eq(waitlistEntry.status, "joined")))
+      .where(
+        and(eq(waitlistEntry.email, email), eq(waitlistEntry.status, 'joined')),
+      )
       .limit(1);
     if (!existing || (existing.userId && existing.userId !== current.id)) {
       return { claimed: false };
@@ -84,35 +111,52 @@ export class WaitlistService {
                 .where(
                   and(
                     eq(waitlistEntry.id, existing.id),
-                    eq(waitlistEntry.status, "joined"),
+                    eq(waitlistEntry.status, 'joined'),
                     isNull(waitlistEntry.userId),
                   ),
                 )
                 .returning({ id: waitlistEntry.id })
             )[0],
           );
-      const { granted } = await this.entitlements.grantWaitlistPremium({ tx, userId: current.id });
-      if (linked || granted) await this.claims.enqueueInTransaction({ tx, userId: current.id });
+      const { granted } = await this.entitlements.grantWaitlistPremium({
+        tx,
+        userId: current.id,
+      });
+      if (linked || granted)
+        await this.claims.enqueueInTransaction({ tx, userId: current.id });
       return { linked, activated: linked || granted };
     });
-    if (result.activated) await this.activateCreditsAndClaims({ userId: current.id });
+    if (result.activated)
+      await this.activateCreditsAndClaims({ userId: current.id });
     return { claimed: result.linked };
   }
 
-  private async linkExisting({ entry, current }: { entry: WaitlistEntry; current: UserWithRole }) {
+  private async linkExisting({
+    entry,
+    current,
+  }: {
+    entry: WaitlistEntry;
+    current: UserWithRole;
+  }) {
     return this.db.transaction(async (tx) => {
       const [linked] = await tx
         .update(waitlistEntry)
-        .set({ userId: current.id, claimedAt: new Date(), status: "joined" })
+        .set({ userId: current.id, claimedAt: new Date(), status: 'joined' })
         .where(
           and(
             eq(waitlistEntry.id, entry.id),
-            entry.userId ? eq(waitlistEntry.userId, entry.userId) : isNull(waitlistEntry.userId),
+            entry.userId
+              ? eq(waitlistEntry.userId, entry.userId)
+              : isNull(waitlistEntry.userId),
           ),
         )
         .returning({ id: waitlistEntry.id });
-      const { granted } = await this.entitlements.grantWaitlistPremium({ tx, userId: current.id });
-      if (linked || granted) await this.claims.enqueueInTransaction({ tx, userId: current.id });
+      const { granted } = await this.entitlements.grantWaitlistPremium({
+        tx,
+        userId: current.id,
+      });
+      if (linked || granted)
+        await this.claims.enqueueInTransaction({ tx, userId: current.id });
       return Boolean(linked) || granted;
     });
   }
@@ -121,7 +165,7 @@ export class WaitlistService {
     tx,
     userId,
   }: {
-    tx: Parameters<ClaimsService["enqueueInTransaction"]>[0]["tx"];
+    tx: Parameters<ClaimsService['enqueueInTransaction']>[0]['tx'];
     userId: string;
   }) {
     await this.entitlements.grantWaitlistPremium({ tx, userId });
@@ -134,9 +178,29 @@ export class WaitlistService {
     await this.claims.enqueueAndDeliver({ userId });
   }
 
-  private eligibleClaimUser({ body, current }: { body: JoinWaitlistDto; current?: UserWithRole }) {
-    if (!current || current.banned || !current.emailVerified) return undefined;
-    if (current.email.trim().toLowerCase() !== body.email) return undefined;
+  private eligibleClaimUser({
+    body,
+    current,
+  }: {
+    body: JoinWaitlistDto;
+    current?: UserWithRole;
+  }) {
+    if (!current || this.skipReason({ body, current })) return undefined;
     return current;
+  }
+
+  private skipReason({
+    body,
+    current,
+  }: {
+    body: JoinWaitlistDto;
+    current?: UserWithRole;
+  }): 'no_session' | 'banned' | 'email_unverified' | 'email_mismatch' | null {
+    if (!current) return 'no_session';
+    if (current.banned) return 'banned';
+    if (!current.emailVerified) return 'email_unverified';
+    if (current.email.trim().toLowerCase() !== body.email)
+      return 'email_mismatch';
+    return null;
   }
 }

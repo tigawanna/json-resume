@@ -253,8 +253,7 @@ export function SelectField<T extends string>({
         <Select
           name={field.name as string}
           value={(field.state.value as string) ?? ""}
-          onValueChange={(value) => field.handleChange(value as T)}
-        >
+          onValueChange={(value) => field.handleChange(value as T)}>
           <SelectTrigger id={inputId} aria-invalid={invalid} className="min-w-40">
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
@@ -277,7 +276,8 @@ export function CheckboxField({
   description,
   className,
   orientation = "horizontal",
-}: BaseFieldProps) {
+  ...props
+}: BaseFieldProps & { "data-test"?: string }) {
   const field = useFieldContext<boolean>();
   const errors = toFieldErrors(field.state.meta.errors);
   const invalid = isInvalid(errors);
@@ -292,6 +292,7 @@ export function CheckboxField({
         checked={field.state.value ?? false}
         aria-invalid={invalid}
         onCheckedChange={(checked) => field.handleChange(checked === true)}
+        data-test={props["data-test"]}
       />
       <FieldContent>
         <FieldLabel htmlFor={inputId} className="font-normal">
@@ -358,15 +359,13 @@ export function RadioGroupField<T extends string>({
           name={field.name as string}
           value={(field.state.value as T) ?? ("" as T)}
           onValueChange={(value) => field.handleChange(value as T)}
-          className="flex flex-col gap-3"
-        >
+          className="flex flex-col gap-3">
           {items.map((item) => (
             <Field
               key={item.value}
               orientation="horizontal"
               data-invalid={invalid}
-              className="items-center"
-            >
+              className="items-center">
               <FieldContent>
                 <FieldTitle>{item.label}</FieldTitle>
                 {item.description ? <FieldDescription>{item.description}</FieldDescription> : null}
