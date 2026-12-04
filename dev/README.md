@@ -2,6 +2,6 @@
 
 Tools for my devflows unrelatedot the ones being shipped
 
-| Path                                                   | Role                                           |
-| ------------------------------------------------------ | ---------------------------------------------- |
-| [`firebase-admin-cli`](./firebase-admin-cli/README.md) | Inspect Firebase Auth users and custom claims. |
+| Path                                 | Role                                               |
+| ------------------------------------ | -------------------------------------------------- |
+| [`admin-cli`](./admin-cli/README.md) | Firebase Auth lookup and dump `sync_event` import. |

@@ -1,18 +1,20 @@
 {
-  "name": "@repo/firebase-admin-cli",
+  "name": "@repo/admin-cli",
   "version": "0.0.1",
   "private": true,
-  "description": "Small Firebase Admin CLI for inspecting user state and custom claims",
+  "description": "Laptop admin CLI: Firebase Auth lookup and Turso dump event import",
   "type": "module",
   "scripts": {
     "start": "tsx src/main.ts",
     "check-types": "tsgo --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "firebase-admin": "^14.5.1"
+    "firebase-admin": "^14.5.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@types/pg": "^8.16.0",
     "tsx": "^4.23.15",
     "typescript": "catalog:"
   }

@@ -28,20 +28,8 @@ pnpm --dir packages/db db:seed:postgres --tables resume,sync_event
 
 Run migrations first: `pnpm --dir apps/nest db:migrate:postgres`.
 
-## Event log only
-
-Loads just `sync_event` with `ON CONFLICT DO NOTHING`: existing events (by `global_seq` or
-`event_id`) are left untouched. Newly inserted events are marked pending and replayed through
-`harvest_pending`, so an empty Postgres target receives the projected rows as well as the log.
-
-```bash
-pnpm --dir packages/db db:seed:postgres:events --dry-run
-pnpm --dir packages/db db:seed:postgres:events
-POSTGRES_URL='postgresql://…' pnpm --dir packages/db db:seed:postgres:events --confirm-prod
-```
-
-It never truncates, ignores `--tables`, and does not seed dependencies — the referenced users
-must already exist in the target.
+Event-log import (your dump user only, Firebase UID remap, no `harvest_pending`)
+is [`dev/admin-cli` migrate-events](../../../dev/admin-cli/README.md).
 
 ## Behaviour
 

@@ -43,6 +43,13 @@
       "when": 1796030302591,
       "tag": "0005_salty_scarlet_witch",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796415889387,
+      "tag": "0006_drop_better_auth_tables",
+      "breakpoints": true
     }
   ]
 }

@@ -43,7 +43,7 @@ export function parseCommand({ argv }: { argv: string[] }): Command {
   const [name, ...rest] = argv;
   if (!name) throw new UsageError("Missing command");
   if (name !== "get" && name !== "list") {
-    throw new UsageError(`Unknown command: ${name}`);
+    throw new UsageError(`Unknown firebase-admin command: ${name}`);
   }
 
   const { values, positionals } = parseArgs({

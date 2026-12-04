@@ -61,7 +61,7 @@ No vendor lock-in, no waiting for some background service, no proprietary format
 | `apps/nest`                     | Nest API: auth, sync, admin, credits, hosted AI                 |
 | `apps/api`                      | Legacy Hono API (not production)                                |
 | `infra/gcp`                     | **Production GCP** (Alchemy: Cloud Run, API Gateway, jobs)      |
-| `dev/firebase-admin-cli`        | Local Firebase Admin inspector CLI                              |
+| `dev/admin-cli`                 | Laptop admin CLI: Firebase lookup + event-log import            |
 | `infra/experimental-gcp-pulumi` | Experiment: Pulumi sketch of the GCP topology                   |
 | `infra/experimental-aws-cdk`    | Experiment: CDK sketch for the legacy Hono API                  |
 | `packages/db`                   | Drizzle Postgres schema and migrations                          |

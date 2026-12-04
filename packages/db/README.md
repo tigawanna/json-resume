@@ -40,20 +40,21 @@ pnpm --dir packages/db db:generate:postgres
 pnpm --dir packages/db db:migrate:postgres
 ```
 
-Seed the local SQLite records into Postgres (idempotent, works against remote targets):
+Seed projected SQLite tables into Postgres (idempotent, works against remote targets):
 
 ```bash
 pnpm --dir packages/db db:seed:postgres --dry-run
 pnpm --dir packages/db db:seed:postgres
 ```
 
-Append-only event log only, skipping events that already exist:
+Event-log import (Firebase UID remap, no harvest) lives in
+[`dev/admin-cli`](../../dev/admin-cli/README.md):
 
 ```bash
-pnpm --dir packages/db db:seed:postgres:events
+pnpm --filter @repo/admin-cli start -- migrate-events --dry-run
 ```
 
-See [scripts/seed-postgres/README.md](scripts/seed-postgres/README.md) for all options.
+See [scripts/seed-postgres/README.md](scripts/seed-postgres/README.md) for table-seed options.
 
 ## Event-log projection functions
 
