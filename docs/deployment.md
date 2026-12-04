@@ -204,7 +204,18 @@ Firebase wizard’s `npm ci && npm run build` does not produce
 
 ### Repository secrets
 
-GitHub → Settings → Secrets and variables → Actions:
+GitHub → Settings → Secrets and variables → Actions, or from the repo root
+(`origin` is `tigawanna/crafted`):
+
+```bash
+gh secret set VITE_NEST_API_URL --body 'https://YOUR_GATEWAY_URL'
+# optional; omit or leave unset rather than an empty string
+gh secret set VITE_SENTRY_DSN --body 'https://YOUR_URGENTRY_OR_SENTRY_DSN'
+# JSON from Firebase Hosting GitHub connection; never commit
+gh secret set FIREBASE_SERVICE_ACCOUNT_MKULIMA_MDOGO_92C1B < firebase-service-account.json
+
+gh secret list
+```
 
 | Secret                                         | Used by        | Value                                                      |
 | ---------------------------------------------- | -------------- | ---------------------------------------------------------- |
@@ -212,7 +223,11 @@ GitHub → Settings → Secrets and variables → Actions:
 | `VITE_SENTRY_DSN`                              | Hosting build  | Optional                                                   |
 | `FIREBASE_SERVICE_ACCOUNT_MKULIMA_MDOGO_92C1B` | Hosting deploy | JSON from Firebase Hosting GitHub connection; never commit |
 
-Do **not** set `VITE_FIREBASE_AUTH_EMULATOR_HOST` in Actions.
+Same command for later Hosting `VITE_*` if you add them to the workflow env:
+`VITE_CREDITS_ENABLED` (`true`/`false`), `VITE_FIREBASE_ANALYTICS_ENABLED`
+(`true`/`false`). `GITHUB_TOKEN` is provided by Actions; do not set it.
+
+Do **not** set `VITE_FIREBASE_AUTH_EMULATOR_HOST` or `VITE_DESKTOP` in Actions.
 
 When the Gateway URL changes: update `VITE_NEST_API_URL`, then push (or re-run
 the Hosting workflow). Nest `FRONTEND_URL` / CORS must already include the

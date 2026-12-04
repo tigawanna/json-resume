@@ -1,3 +1,5 @@
+import { ManagedSyncControls } from "@/components/sync/ManagedSyncControls";
+import { SyncActivityPanel } from "@/components/sync/SyncActivityPanel";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Drawer,
@@ -11,13 +13,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useViewer } from "@/data-access-layer/auth/viewer";
 import { APP_SETTINGS_ID, readAppSettings } from "@/data-access-layer/event-sourced/app-settings";
 import { useEventSourcedDb } from "@/data-access-layer/event-sourced/provider";
-import { useEventSourcedSyncStatus } from "@/modules/sync/client/use-sync-status";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { cn } from "@/lib/utils";
-import { ManagedSyncControls } from "@/components/sync/ManagedSyncControls";
-import { SyncActivityPanel } from "@/components/sync/SyncActivityPanel";
 import { useSyncTransferProgress } from "@/modules/sync/client/sync-progress";
+import { useEventSourcedSyncStatus } from "@/modules/sync/client/use-sync-status";
 import { eq, useLiveQuery } from "@tanstack/react-db";
 import { useLocation } from "@tanstack/react-router";
 import {
@@ -111,8 +111,7 @@ function OfflineIndicator() {
           type="button"
           className={cn(triggerClass, "size-7")}
           data-test="dashboard-offline-status"
-          aria-label="No internet connection"
-        >
+          aria-label="No internet connection">
           <WifiOff className="text-warning size-4" strokeWidth={2.25} />
         </button>
       </TooltipTrigger>
@@ -133,6 +132,7 @@ export function DashboardSyncStatusButton({ className }: { className?: string })
   const [activitySlot, setActivitySlot] = useState<HTMLDivElement | null>(null);
   const [activityHost, setActivityHost] = useState<HTMLDivElement | null>(null);
   const activityParkRef = useRef<HTMLDivElement>(null);
+  const drawerTitleRef = useRef<HTMLHeadingElement>(null);
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const pathname = useLocation({ select: (location) => location.pathname });
   const meta = STATUS[state];
@@ -167,6 +167,19 @@ export function DashboardSyncStatusButton({ className }: { className?: string })
     parent.appendChild(activityHost);
   }, [activityHost, activitySlot]);
 
+  function handleDrawerOpenChange(nextOpen: boolean) {
+    if (nextOpen) {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement) active.blur();
+    }
+    setOpen(nextOpen);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    drawerTitleRef.current?.focus();
+  }, [open]);
+
   const activity = (
     <Activity mode={open ? "visible" : "hidden"} name="dashboard-sync-activity">
       <SyncActivityPanel
@@ -182,8 +195,11 @@ export function DashboardSyncStatusButton({ className }: { className?: string })
       {isOnline ? null : <OfflineIndicator />}
       <div ref={activityParkRef} className="hidden" />
       {activityHost ? createPortal(activity, activityHost) : null}
-      <Drawer open={open} onOpenChange={setOpen} direction={isDesktop ? "right" : "bottom"}>
-        <Tooltip>
+      <Drawer
+        open={open}
+        onOpenChange={handleDrawerOpenChange}
+        direction={isDesktop ? "right" : "bottom"}>
+        <Tooltip open={open ? false : undefined}>
           <TooltipTrigger asChild>
             <DrawerTrigger
               className={cn(
@@ -194,8 +210,7 @@ export function DashboardSyncStatusButton({ className }: { className?: string })
               data-sync-state={state}
               data-online={isOnline ? "true" : "false"}
               aria-label={meta.label}
-              aria-busy={state === "syncing" ? true : undefined}
-            >
+              aria-busy={state === "syncing" ? true : undefined}>
               {state === "logged-out" ? (
                 <>
                   <RefreshCwOff className="text-base-content size-4" strokeWidth={2.25} />
@@ -210,10 +225,11 @@ export function DashboardSyncStatusButton({ className }: { className?: string })
         </Tooltip>
         <DrawerContent
           className="data-[vaul-drawer-direction=bottom]:max-h-[85vh] data-[vaul-drawer-direction=right]:sm:max-w-md"
-          data-test="dashboard-sync-drawer"
-        >
+          data-test="dashboard-sync-drawer">
           <DrawerHeader className="shrink-0 gap-3 px-6 pt-8 pb-2">
-            <DrawerTitle className="text-lg">{meta.label}</DrawerTitle>
+            <DrawerTitle ref={drawerTitleRef} className="text-lg outline-none" tabIndex={-1}>
+              {meta.label}
+            </DrawerTitle>
             <DrawerDescription className="text-sm leading-relaxed">{description}</DrawerDescription>
           </DrawerHeader>
           <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 pt-4 pb-10">
