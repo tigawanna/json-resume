@@ -188,17 +188,16 @@ Do not reintroduce `GCP.Function` (`gateway.ts`) as the JWT front door.
 **2026-12-03 landed:** Nest IAM + invoker; parent API `cravfted-api`;
 config `cravfted-v1`; Gateway **ACTIVE**
 `https://cravfted-gateway-1039119674459.europe-west1.gateway.dev`.
-`curl` Nest `run.app` `/health` is **403**. Gateway `/health` is still
-**401** (live config still has the dummy `api_key` on public routes).
-Code now uses empty `security` for public ops; that config is **not**
-on the Gateway yet (GCS decode/lease flake on the last deploy).
+`curl` Nest `run.app` `/health` is **403**. Gateway `/health` is **401**
+until a hashed config with `security: []` is attached (see replace
+row below).
 
-| Resource                | Alchemy id           | GCP                                 |
-| ----------------------- | -------------------- | ----------------------------------- |
-| Gateway service account | `GatewayRuntime`     | `cravfted-gateway`                  |
-| Nest invoker            | `GatewayInvokesNest` | `run.invoker` on `cravfted-nest`    |
-| OpenAPI config          | `FirebaseApiConfig`  | `cravfted-v1` on API `cravfted-api` |
-| Gateway                 | gcloud               | `cravfted-gateway` in europe-west1  |
+| Resource                | Alchemy id           | GCP                                        |
+| ----------------------- | -------------------- | ------------------------------------------ |
+| Gateway service account | `GatewayRuntime`     | `cravfted-gateway`                         |
+| Nest invoker            | `GatewayInvokesNest` | `run.invoker` on `cravfted-nest`           |
+| OpenAPI config          | `FirebaseApiConfig`  | `cravfted-v1-<hash>` on API `cravfted-api` |
+| Gateway                 | gcloud               | `cravfted-gateway` in europe-west1         |
 
 Smoke: `curl "$GATEWAY_URL/health"` should be public once the new
 config is attached. `curl "$NEST_URL/health"` must stay **403**.
@@ -212,19 +211,20 @@ create fails with `Cannot convert to service config`. Fix the spec in
 lines are **spam** (internal Google auth); ignore them until the `kind:
 ERROR` lines are gone.
 
-| Symptom                                                   | Bad assumption                                           | Reality                                                                                                                                                                           |
-| --------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `propertyNames` / `unevaluatedProperties` / `prefixItems` | Nest OpenAPI 3.1 is fine                                 | ESP is 3.0. `stripOpenApi31ForGateway` drops those keywords and forces `openapi: 3.0.3`.                                                                                          |
-| `{id}` “declared path parameter … needs to be defined”    | Swagger path templates are enough                        | Every **operation** needs `in: path` params. `ensurePathParameters`.                                                                                                              |
-| `options` / `/health` missing `operationId`               | CORS stub and Nest ops already have ids                  | **Every** operation, including injected CORS. Unique `cors{path}` ids.                                                                                                            |
-| `body field path 'body' must be a non-repeated message`   | JSON array DTO (`OutboundEventBatchDto`) is a valid body | ESP maps the body to a protobuf **message**, not a repeated field. `opaqueJsonRequestBodies` sets request JSON schema to `{ type: object }`. Nest still validates the real array. |
-| Trailing path `/api/` “unexpected end of input”           | Keep Nest’s slash                                        | Strip a trailing `/` except `/`.                                                                                                                                                  |
-| Dummy `api_key` on public routes                          | Converter requires a key on every method                 | That **did** convert, then public `/health` returned **401** “unregistered callers”. Public ops must be `security: []`. Firebase-only on protected ops.                           |
-| `gateways.update` ABORTED + `create` ALREADY_EXISTS       | Catch-all: if update fails, create                       | Resource exists in **CREATING**. `waitUntilGatewayIdle`; update only when **ACTIVE**. `--enable-streaming` is **create-only**.                                                    |
-| GCS lease `Transport error` after ~7m Gateway wait        | Stack is corrupted                                       | Follow-on network. Gateway can already be **ACTIVE**. Retry deploy.                                                                                                               |
-| `Decode error` GET `…/FirebaseApiConfig.json`             | Delete the Alchemy resource                              | State blob unreadable. Retry; if it stays bad, `alchemy state delete` **that id only**, then adopt/create. Do not destroy Nest.                                                   |
-| `PostgresUrl` no change after `versions add`              | Alchemy must update the secret                           | Secret **id** is unchanged. Cloud Run reads `latest` at **instance start**. Bounce Nest (new revision or scale 0→1). Host must not be localhost (Neon pooler is fine).            |
-| Docker push timeout mid-Gateway-fail                      | Image is broken                                          | Follow-on / registry flake. Retry.                                                                                                                                                |
+| Symptom                                                   | Bad assumption                                           | Reality                                                                                                                                                                                                                         |
+| --------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `propertyNames` / `unevaluatedProperties` / `prefixItems` | Nest OpenAPI 3.1 is fine                                 | ESP is 3.0. `stripOpenApi31ForGateway` drops those keywords and forces `openapi: 3.0.3`.                                                                                                                                        |
+| `{id}` “declared path parameter … needs to be defined”    | Swagger path templates are enough                        | Every **operation** needs `in: path` params. `ensurePathParameters`.                                                                                                                                                            |
+| `options` / `/health` missing `operationId`               | CORS stub and Nest ops already have ids                  | **Every** operation, including injected CORS. Unique `cors{path}` ids.                                                                                                                                                          |
+| `body field path 'body' must be a non-repeated message`   | JSON array DTO (`OutboundEventBatchDto`) is a valid body | ESP maps the body to a protobuf **message**, not a repeated field. `opaqueJsonRequestBodies` sets request JSON schema to `{ type: object }`. Nest still validates the real array.                                               |
+| Trailing path `/api/` “unexpected end of input”           | Keep Nest’s slash                                        | Strip a trailing `/` except `/`.                                                                                                                                                                                                |
+| Dummy `api_key` on public routes                          | Converter requires a key on every method                 | That **did** convert, then public `/health` returned **401** “unregistered callers”. Public ops must be `security: []`. Firebase-only on protected ops.                                                                         |
+| `config is in use in europe-west1: [cravfted-gateway]`    | Replace OpenAPI on the same `apiConfigId`                | ApisConfig documents are **immutable**. Same id → Alchemy `deleteFirst`, GCP refuses while the Gateway is attached. Hash the spec (`cravfted-v1-<8 hex>`), **gcloud create + attach first**, then Alchemy can GC `cravfted-v1`. |
+| `gateways.update` ABORTED + `create` ALREADY_EXISTS       | Catch-all: if update fails, create                       | Resource exists in **CREATING**. `waitUntilGatewayIdle`; update only when **ACTIVE**. `--enable-streaming` is **create-only**.                                                                                                  |
+| GCS lease `Transport error` after ~7m Gateway wait        | Stack is corrupted                                       | Follow-on network. Gateway can already be **ACTIVE**. Retry deploy.                                                                                                                                                             |
+| `Decode error` GET `…/FirebaseApiConfig.json`             | Delete the Alchemy resource                              | State blob unreadable. Retry; if it stays bad, `alchemy state delete` **that id only**, then adopt/create. Do not destroy Nest.                                                                                                 |
+| `PostgresUrl` no change after `versions add`              | Alchemy must update the secret                           | Secret **id** is unchanged. Cloud Run reads `latest` at **instance start**. Bounce Nest (new revision or scale 0→1). Host must not be localhost (Neon pooler is fine).                                                          |
+| Docker push timeout mid-Gateway-fail                      | Image is broken                                          | Follow-on / registry flake. Retry.                                                                                                                                                                                              |
 
 `pnpm alchemy:gateway-spec` (`openapi:export`) refreshes `apps/gcp/nest.openapi.json` before a config replace.
 
