@@ -103,13 +103,15 @@ export function AdminHome() {
             key={metric.label}
             {...metric.link}
             className="group rounded-lg border border-base-300 bg-base-200 p-4 transition-colors hover:bg-base-300"
-            data-test={`admin-stat-${metric.label}`}>
+            data-test={`admin-stat-${metric.label}`}
+          >
             <p className="flex items-center justify-between text-xs uppercase tracking-wide text-base-content/60">
               {metric.label}
               <ArrowRight className="size-3 opacity-0 transition-opacity group-hover:opacity-100" />
             </p>
             <p
-              className={`mt-1 text-3xl font-semibold tabular-nums ${metric.warn ? "text-warning" : ""}`}>
+              className={`mt-1 text-3xl font-semibold tabular-nums ${metric.warn ? "text-warning" : ""}`}
+            >
               {metric.value.toLocaleString()}
             </p>
             {metric.hint ? (

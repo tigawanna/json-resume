@@ -1,9 +1,9 @@
-import { BadGatewayException, Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { z } from 'zod';
-import type { AppEnv } from '../config/env.schema.js';
-import { buildGithubSearchQuery } from './github-search-query.js';
-import { githubRepoSchema, type GithubSearchParams } from './github.dto.js';
+import { BadGatewayException, Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { z } from "zod";
+import type { AppEnv } from "../config/env.schema.js";
+import { buildGithubSearchQuery } from "./github-search-query.js";
+import { githubRepoSchema, type GithubSearchParams } from "./github.dto.js";
 
 const githubUserSchema = z.object({ login: z.string() });
 const githubSearchResponseSchema = z.object({
@@ -19,11 +19,11 @@ async function readGithubJson<T>({
   response: Response;
   schema: z.ZodType<T>;
 }): Promise<T> {
-  if (!response.ok) throw new BadGatewayException('GitHub request failed');
+  if (!response.ok) throw new BadGatewayException("GitHub request failed");
   try {
     return schema.parse(await response.json());
   } catch {
-    throw new BadGatewayException('GitHub returned an invalid response');
+    throw new BadGatewayException("GitHub returned an invalid response");
   }
 }
 
@@ -72,16 +72,13 @@ export class GithubService {
     });
     const search = new URLSearchParams({
       q: buildGithubSearchQuery({ login: user.login, params }),
-      per_page: '100',
+      per_page: "100",
       order: params.order,
     });
-    if (params.sort !== 'best-match') search.set('sort', params.sort);
-    const response = await fetch(
-      `${this.githubOrigin()}/search/repositories?${search}`,
-      {
-        headers: this.headers(token),
-      },
-    );
+    if (params.sort !== "best-match") search.set("sort", params.sort);
+    const response = await fetch(`${this.githubOrigin()}/search/repositories?${search}`, {
+      headers: this.headers(token),
+    });
     const result = await readGithubJson({
       response,
       schema: githubSearchResponseSchema,
@@ -100,16 +97,14 @@ export class GithubService {
   }
 
   private githubOrigin() {
-    return this.config
-      .get('GITHUB_API_BASE_URL', { infer: true })
-      .replace(/\/+$/, '');
+    return this.config.get("GITHUB_API_BASE_URL", { infer: true }).replace(/\/+$/, "");
   }
 
   private headers(token: string) {
     return {
       Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
     };
   }
 }
