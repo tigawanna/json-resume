@@ -16,8 +16,11 @@ FROM manifests AS deps
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter nest... --frozen-lockfile --ignore-scripts
 
 # Fresh tree, not FROM deps: `--prod` on top of a dev install keeps the dev packages.
+# `--no-optional`: evlog's optional `vite` peer (the Vite plugin adapter) is
+# rewritten to vite-plus by the workspace catalog and is not used at runtime
+# (`evlog/nestjs` + `evlog/fs` only). Same for swagger's optional TypeScript.
 FROM manifests AS prod-deps
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store CI=true pnpm install --filter nest... --prod --frozen-lockfile --ignore-scripts
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store CI=true pnpm install --filter nest... --prod --no-optional --frozen-lockfile --ignore-scripts
 
 FROM deps AS build
 COPY . .

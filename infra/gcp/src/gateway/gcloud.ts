@@ -62,12 +62,6 @@ export async function describeGateway({ field }: { field: string }) {
   }
 }
 
-/** `https://<host>` of the live gateway, or undefined before the first deploy. */
-export async function existingGatewayUrl() {
-  const hostname = await describeGateway({ field: "defaultHostname" });
-  return hostname.length > 0 ? `https://${hostname}` : undefined;
-}
-
 export async function waitUntilGatewayIdle() {
   for (let attempt = 0; attempt < 36; attempt += 1) {
     const state = await describeGateway({ field: "state" });

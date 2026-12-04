@@ -2,11 +2,11 @@ import * as GCP from "@alchemy.run/gcp";
 import { adopt } from "alchemy/AdoptPolicy";
 import * as Output from "alchemy/Output";
 import * as Effect from "effect/Effect";
-import { existingGatewayUrl } from "../gateway/gcloud.ts";
 import {
   FIREBASE_PROJECT_ID,
   GATEWAY_ACCOUNT_ID,
   GATEWAY_BACKEND_AUDIENCE,
+  GATEWAY_URL,
 } from "../gateway/names.ts";
 import { nestImage } from "../images/nest-image.ts";
 import { grantPostgresAccessor, nestSecrets, postgresUrlEnv } from "./secrets.ts";
@@ -44,11 +44,6 @@ export default class NestApi extends GCP.Run.Service<NestApi>()(
       member: runtime.email,
     });
 
-    // The Gateway is built from this service's URI, so it cannot be an input.
-    // Read the live hostname instead; the first-ever deploy falls back to the
-    // web origin and the next deploy picks the Gateway up.
-    const serverUrl = (yield* Effect.promise(existingGatewayUrl)) ?? FRONTEND_URL;
-
     return {
       serviceId: "cravfted-nest",
       invokerIamDisabled: false,
@@ -72,7 +67,7 @@ export default class NestApi extends GCP.Run.Service<NestApi>()(
                 name: "GATEWAY_SERVICE_ACCOUNT_EMAIL",
                 value: Output.interpolate`${gatewayRuntime.email}`,
               },
-              { name: "SERVER_URL", value: serverUrl },
+              { name: "SERVER_URL", value: GATEWAY_URL },
               { name: "FRONTEND_URL", value: FRONTEND_URL },
               postgresUrlEnv({ postgresUrl }),
             ],
