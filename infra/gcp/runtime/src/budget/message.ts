@@ -33,6 +33,8 @@ export function decodeBudgetNotification({
   requireNumber({ value: payload.costAmount, label: "costAmount" });
   requireNumber({ value: payload.budgetAmount, label: "budgetAmount" });
   if (payload.currencyCode !== config.currencyCode) throw new Error("Unexpected budget currency");
+  // Budgets publish several times a day; the field exists only once a threshold is crossed.
+  if (payload.alertThresholdExceeded === undefined) return { shouldDisable: false };
   const threshold = requireNumber({
     value: payload.alertThresholdExceeded,
     label: "alertThresholdExceeded",

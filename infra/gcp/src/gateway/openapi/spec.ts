@@ -1,4 +1,3 @@
-import { transformOpenApi } from "@repo/experimental-gcp-pulumi/openapi.js";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
@@ -6,15 +5,15 @@ import {
   GATEWAY_BACKEND_AUDIENCE,
   NEST_OPENAPI_PATH_PREFIX,
   NEST_TIMEOUT_SECONDS,
-} from "./gateway-names.ts";
+} from "../names.ts";
+import { transformOpenApi } from "./transform.ts";
 
-const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
-const pulumiRoot = fileURLToPath(new URL("../../../experimental-gcp-pulumi/", import.meta.url));
+const packageRoot = fileURLToPath(new URL("../../../", import.meta.url));
 
-/** Nest Swagger JSON if exported; otherwise the tiny example spec. */
+/** Nest Swagger JSON if exported (`alchemy:gateway-spec`); otherwise the tiny example spec. */
 export function nestOpenApiSource() {
   const generated = `${packageRoot}nest.openapi.json`;
-  const example = `${pulumiRoot}gateway.openapi.example.yaml`;
+  const example = `${packageRoot}gateway.openapi.example.yaml`;
   const path = existsSync(generated) ? generated : example;
   return { path, source: readFileSync(path, "utf8") };
 }
@@ -36,7 +35,6 @@ export function gatewayOpenApiYaml({
       gatewayBackendAudience: GATEWAY_BACKEND_AUDIENCE,
       nestTimeoutSeconds: NEST_TIMEOUT_SECONDS,
       nestOpenApiPathPrefix: NEST_OPENAPI_PATH_PREFIX,
-      authProvider: "firebase",
     },
   });
 }

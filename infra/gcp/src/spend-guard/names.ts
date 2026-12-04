@@ -7,7 +7,7 @@ export const GCP_PROJECT_NUMBER = "1039119674459";
 /** Linked billing account (`Pulumi.dev.yaml` `cravfted:budgetBillingAccount`). */
 export const BILLING_ACCOUNT_ID = "01D028-3B28FF-914AF4";
 export const BUDGET_DISPLAY_NAME = "CraVfted monthly project budget";
-/** Cloud Billing budget id (gcloud, not Alchemy). */
+/** Cloud Billing budget id. Not an Alchemy resource: created once by `pnpm --filter @repo/gcp budget:setup`. */
 export const BUDGET_ID = "966b454c-9ccb-4add-905d-bdd7974e5d6b";
 
 export const BUDGET_AMOUNT_USD = "2";

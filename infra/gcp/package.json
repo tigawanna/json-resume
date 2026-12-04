@@ -8,14 +8,15 @@
     "test": "vitest run",
     "alchemy:deploy": "GOOGLE_CLOUD_QUOTA_PROJECT=cravfted alchemy deploy",
     "alchemy:gateway-spec": "pnpm --dir ../../apps/nest openapi:export",
-    "alchemy:destroy": "GOOGLE_CLOUD_QUOTA_PROJECT=cravfted alchemy destroy"
+    "alchemy:destroy": "GOOGLE_CLOUD_QUOTA_PROJECT=cravfted alchemy destroy",
+    "gateway:destroy": "node scripts/gateway-destroy.ts",
+    "budget:setup": "node scripts/budget-setup.ts"
   },
   "dependencies": {
     "@alchemy.run/docker": "2.0.0-beta.88",
     "@alchemy.run/gcp": "2.0.0-beta.88",
     "@effect/platform-bun": "^4.2.0",
     "@effect/platform-node": "^4.2.0",
-    "@repo/experimental-gcp-pulumi": "workspace:*",
     "alchemy": "2.0.0-beta.88",
     "effect": "^4.2.0",
     "yaml": "^2.9.1"

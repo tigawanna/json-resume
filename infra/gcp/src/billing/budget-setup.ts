@@ -5,7 +5,7 @@ import {
   BUDGET_AMOUNT_USD,
   BUDGET_DISPLAY_NAME,
   GCP_PROJECT_ID,
-} from "./spend-guard-names.ts";
+} from "../spend-guard/names.ts";
 
 type BudgetRow = {
   name?: string;
@@ -47,7 +47,8 @@ function updateBudget({ budgetId, args }: { budgetId: string; args: string[] }) 
 }
 
 /**
- * Laptop-only. Alchemy Billing Budgets has no quota-project header.
+ * Laptop-only, run via `scripts/budget-setup.ts`. Alchemy Billing Budgets
+ * has no quota-project header, so the stack does not own the budget.
  * Create is amount-only; filter/threshold/Pub/Sub are separate updates
  * (`projects/PROJECT_ID` not number; Pub/Sub after topic IAM).
  */

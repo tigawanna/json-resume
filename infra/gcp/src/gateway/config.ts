@@ -1,13 +1,13 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gcloud } from "./gateway-gcloud.ts";
-import { GATEWAY_API_ID } from "./gateway-names.ts";
-import { GCP_PROJECT_ID } from "./spend-guard-names.ts";
+import { GCP_PROJECT_ID } from "../spend-guard/names.ts";
+import { gcloud } from "./gcloud.ts";
+import { GATEWAY_API_ID } from "./names.ts";
 
-function apiConfigExists({ apiConfigId }: { apiConfigId: string }) {
+async function apiConfigExists({ apiConfigId }: { apiConfigId: string }) {
   try {
-    gcloud([
+    await gcloud([
       "api-gateway",
       "api-configs",
       "describe",
@@ -22,10 +22,11 @@ function apiConfigExists({ apiConfigId }: { apiConfigId: string }) {
 }
 
 /**
- * Create the hashed config before Alchemy replace/GC. Gateway must already
- * point here so the previous id (`cravfted-v1`) is no longer in use.
+ * Create the hashed config before Alchemy adopts it as `FirebaseApiConfig`.
+ * The Gateway must be switched here first: Alchemy then replaces the old
+ * config id and deletes it, which fails while the Gateway still serves it.
  */
-export function ensureApiConfig({
+export async function ensureApiConfig({
   apiConfigId,
   contents,
   serviceAccountEmail,
@@ -34,13 +35,13 @@ export function ensureApiConfig({
   contents: string;
   serviceAccountEmail: string;
 }) {
-  if (apiConfigExists({ apiConfigId })) return;
-  const dir = mkdtempSync(join(tmpdir(), "cravfted-gw-"));
+  if (await apiConfigExists({ apiConfigId })) return;
+  const dir = await mkdtemp(join(tmpdir(), "cravfted-gw-"));
   try {
     const specPath = join(dir, "gateway.openapi.yaml");
-    writeFileSync(specPath, contents);
+    await writeFile(specPath, contents);
     try {
-      gcloud([
+      await gcloud([
         "api-gateway",
         "api-configs",
         "create",
@@ -51,13 +52,13 @@ export function ensureApiConfig({
         `--backend-auth-service-account=${serviceAccountEmail}`,
         "--display-name=CraVfted API v1",
       ]);
-    } catch (error) {
+    } catch (error: unknown) {
       const text = error instanceof Error ? error.message : String(error);
-      if (!text.includes("ALREADY_EXISTS") && !text.toLowerCase().includes("already exists")) {
+      if (!text.toLowerCase().includes("already exists") && !text.includes("ALREADY_EXISTS")) {
         throw error;
       }
     }
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true });
   }
 }

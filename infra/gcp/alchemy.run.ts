@@ -3,19 +3,18 @@ import * as GCP from "@alchemy.run/gcp";
 import * as Alchemy from "alchemy";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { firebaseGateway } from "./src/services/firebase-gateway.ts";
-import NestApi from "./src/services/nest-api.ts";
-import { nestImage } from "./src/services/nest-image.ts";
-import { spendGuardImage } from "./src/services/spend-guard-image.ts";
-import { GCP_PROJECT_ID } from "./src/services/spend-guard-names.ts";
-import { spendGuard } from "./src/services/spend-guard.ts";
-import { weeklyCompactor } from "./src/services/weekly-compactor.ts";
+import { weeklyCompactor } from "./src/compactor/weekly-compactor.ts";
+import { firebaseGateway } from "./src/gateway/firebase-gateway.ts";
+import NestApi from "./src/nest/nest-api.ts";
+import { GCP_PROJECT_ID } from "./src/spend-guard/names.ts";
+import { spendGuard } from "./src/spend-guard/spend-guard.ts";
 
 // User ADC: Billing Budgets refuses calls without a quota project.
 process.env.GOOGLE_CLOUD_QUOTA_PROJECT ??= GCP_PROJECT_ID;
 process.env.GOOGLE_CLOUD_PROJECT ??= GCP_PROJECT_ID;
 
 // Cut 1 Nest + cut 2 Gateway + cut 3 job + cut 4 spend-guard. README.md.
+// Images are built inside the services that run them (pinned by digest).
 export default Alchemy.Stack(
   "Cravfted backend on GCP",
   {
@@ -23,8 +22,6 @@ export default Alchemy.Stack(
     state: GCP.state(),
   },
   Effect.gen(function* () {
-    yield* nestImage;
-    yield* spendGuardImage;
     const nest = yield* NestApi;
     const gateway = yield* firebaseGateway;
     const compaction = yield* weeklyCompactor;

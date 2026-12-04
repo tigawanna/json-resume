@@ -2,25 +2,30 @@ import * as GCP from "@alchemy.run/gcp";
 import { adopt } from "alchemy/AdoptPolicy";
 import * as Output from "alchemy/Output";
 import * as Effect from "effect/Effect";
+import { existingGatewayUrl } from "../gateway/gcloud.ts";
 import {
   FIREBASE_PROJECT_ID,
   GATEWAY_ACCOUNT_ID,
   GATEWAY_BACKEND_AUDIENCE,
-} from "./gateway-names.ts";
-import { grantPostgresAccessor, nestSecrets, postgresUrlEnv } from "./nest-secrets.ts";
+} from "../gateway/names.ts";
+import { nestImage } from "../images/nest-image.ts";
+import { grantPostgresAccessor, nestSecrets, postgresUrlEnv } from "./secrets.ts";
+
+/**
+ * "crafted", not "cravfted", is intentional: the Firebase Hosting custom
+ * domain was registered with this spelling and it is the live web origin.
+ */
+const FRONTEND_URL = "https://crafted.tigawanna.vip";
 
 /**
  * Product Nest HTTP. Cut 2: IAM on; only GatewayRuntime has `run.invoker`.
  * Ingress stays ALL — API Gateway cannot reach internal-only Run.
+ * `maxInstanceCount` is the real spend cap; the spend guard reacts hours late.
  */
 export default class NestApi extends GCP.Run.Service<NestApi>()(
   "NestApi",
   Effect.gen(function* () {
-    const images = yield* GCP.ArtifactRegistry.Repository("Images", {
-      repositoryId: "nest",
-      format: "DOCKER",
-      description: "Product Nest API images",
-    });
+    const { imageRef } = yield* nestImage;
 
     const runtime = yield* GCP.IAM.ServiceAccount("NestRuntime", {
       displayName: "cravfted-nest Cloud Run",
@@ -39,16 +44,24 @@ export default class NestApi extends GCP.Run.Service<NestApi>()(
       member: runtime.email,
     });
 
+    // The Gateway is built from this service's URI, so it cannot be an input.
+    // Read the live hostname instead; the first-ever deploy falls back to the
+    // web origin and the next deploy picks the Gateway up.
+    const serverUrl = (yield* Effect.promise(existingGatewayUrl)) ?? FRONTEND_URL;
+
     return {
       serviceId: "cravfted-nest",
       invokerIamDisabled: false,
       customAudiences: [GATEWAY_BACKEND_AUDIENCE],
       template: {
         serviceAccount: runtime.email,
+        maxInstanceRequestConcurrency: 40,
+        scaling: { minInstanceCount: 0, maxInstanceCount: 2 },
         containers: [
           {
-            image: Output.interpolate`${images.registryUri}/api:latest`,
+            image: imageRef,
             ports: [{ containerPort: 8080 }],
+            resources: { limits: { cpu: "1", memory: "512Mi" }, cpuIdle: true },
             env: [
               { name: "NODE_ENV", value: "production" },
               { name: "FIREBASE_PROJECT_ID", value: FIREBASE_PROJECT_ID },
@@ -59,14 +72,8 @@ export default class NestApi extends GCP.Run.Service<NestApi>()(
                 name: "GATEWAY_SERVICE_ACCOUNT_EMAIL",
                 value: Output.interpolate`${gatewayRuntime.email}`,
               },
-              {
-                name: "SERVER_URL",
-                value: "https://placeholder.example.com",
-              },
-              {
-                name: "FRONTEND_URL",
-                value: "https://crafted.tigawanna.vip/",
-              },
+              { name: "SERVER_URL", value: serverUrl },
+              { name: "FRONTEND_URL", value: FRONTEND_URL },
               postgresUrlEnv({ postgresUrl }),
             ],
             startupProbe: {

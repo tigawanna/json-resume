@@ -48,22 +48,22 @@ registry, service accounts, and **adopted** resources this stack owns
 See **Adopting existing GCP resources** below. Empty `latest` still
 refuses Cloud Run. Production env rejects localhost Postgres URLs.
 
-### Env that boots (`src/services/nest-api.ts`)
+### Env that boots (`src/nest/nest-api.ts`)
 
 Cloud Run injects `PORT`. Nest production schema still requires Gateway
 fields **before listen**, even with no API Gateway yet.
 
-| Name                            | Value                                               |
-| ------------------------------- | --------------------------------------------------- |
-| `NODE_ENV`                      | `production`                                        |
-| `FIREBASE_PROJECT_ID`           | `mkulima-mdogo-92c1b`                               |
-| `SYNC_PROJECTION_ENABLED`       | `false`                                             |
-| `POSTGRES_POOL_MAX`             | `2`                                                 |
-| `GATEWAY_BACKEND_AUDIENCE`      | `https://cravfted-nest`                             |
-| `GATEWAY_SERVICE_ACCOUNT_EMAIL` | `cravfted-gateway@cravfted.iam.gserviceaccount.com` |
-| `SERVER_URL`                    | HTTPS non-loopback (placeholder until Gateway URL)  |
-| `FRONTEND_URL`                  | public web origin                                   |
-| `POSTGRES_URL`                  | Secret Manager `latest`                             |
+| Name                            | Value                                                        |
+| ------------------------------- | ------------------------------------------------------------ |
+| `NODE_ENV`                      | `production`                                                 |
+| `FIREBASE_PROJECT_ID`           | `mkulima-mdogo-92c1b`                                        |
+| `SYNC_PROJECTION_ENABLED`       | `false`                                                      |
+| `POSTGRES_POOL_MAX`             | `2`                                                          |
+| `GATEWAY_BACKEND_AUDIENCE`      | `https://cravfted-nest`                                      |
+| `GATEWAY_SERVICE_ACCOUNT_EMAIL` | `cravfted-gateway@cravfted.iam.gserviceaccount.com`          |
+| `SERVER_URL`                    | Live Gateway URL (gcloud lookup; web origin on first deploy) |
+| `FRONTEND_URL`                  | public web origin                                            |
+| `POSTGRES_URL`                  | Secret Manager `latest`                                      |
 
 `ports: [{ containerPort: 8080 }]`. Do **not** put `PORT` in Cloud Run
 `env`. Dockerfile `ENV PORT=8080` is image env — that is fine.
@@ -85,7 +85,7 @@ match the real Gateway service account and `jwtAudience`.
 | `OperationFailed` startup probe                                                      | Image / probe / Postgres               | Nest **exit(1)** before listen. Logs: `GATEWAY_BACKEND_AUDIENCE` and `GATEWAY_SERVICE_ACCOUNT_EMAIL` required in production.                         |
 | `OwnedBySomeoneElse` `CompactorRuntime` / `WeeklyCompactorScheduler`                 | First Alchemy cut 3 create is a no-op  | Those **account ids** already existed (console, gcloud, or another tool). Plan refuses until `adopt(true)` on **that** resource.                     |
 | Cannot coerce `Project.lookup` Output `.stack` to a string                           | Lookup the project number at plan time | Lookup is a phantom resource in state. Stamp `GCP_PROJECT_NUMBER` (`1039119674459`) in `spend-guard-names.ts`.                                       |
-| Docker context `…/gcp/runtime` missing                                               | URL from `services/` skips `apps/`     | Context is `apps/infra/gcp/runtime` (`../../runtime/` from the image file).                                                                          |
+| Docker context `…/gcp/runtime` missing                                               | URL from `src/images/` skips `apps/`   | Context is `apps/infra/gcp/runtime` (`../../runtime/` from the image file).                                                                          |
 | `IamMemberNotFound` `service-…@gcp-sa-billing` / identity create INVALID_ARGUMENT    | Mint `gcp-sa-billing` like Pub/Sub     | `cloudbilling.googleapis.com` is not a service producer. Publisher is `billing-budget-alert@system.gserviceaccount.com` (Budget API also grants it). |
 | `Forbidden` Billing Budgets / ADC quota project                                      | Project id on the stack is enough      | User ADC needs `GOOGLE_CLOUD_QUOTA_PROJECT=cravfted` (set in `alchemy.run.ts`). Nested Run/Sub fails were follow-ons.                                |
 | Gen2 memory below 512 Mi with CPU always allocated                                   | Pulumi 256Mi is valid on Alchemy       | Alchemy GEN2 defaults unthrottled CPU. Spend-guard memory limit is **512Mi**.                                                                        |
@@ -115,7 +115,7 @@ gcloud logging read \
   constant.
 - **Do not** `Project.lookup`**.** Alchemy treats it as a resource and then
   stringifies `.stack` for GCS state keys. Stamp `GCP_PROJECT_NUMBER`.
-- `fileURLToPath` **from** `src/services/`**:** `../../../../` is the repo
+- `fileURLToPath` **from** `src/images/`**:** `../../../../` is the repo
   root. Spend-guard context is `../../runtime/`.
 - `cloudbilling.googleapis.com` **is not a service producer.** Do not
   `gcloud beta services identity create` for it. Budget Pub/Sub
@@ -135,7 +135,7 @@ gcloud logging read \
   the first resource failed. Fix that, retry.
 - **Non-interactive apply:** `pnpm alchemy deploy --yes`.
 - **API Gateway OpenAPI is 3.0 ESP**, not Nest Swagger 3.1. Transform in
-  `infra/experimental-gcp-pulumi/lib/api-gateway/` (`sanitize.ts` + `openapi.ts`).
+  `src/gateway/openapi/` (`sanitize.ts` + `transform.ts`).
 - **gcloud Gateway create vs update:** `--enable-streaming` is create-only.
   If `state=CREATING`, wait. `update` ABORTED must not fall through to
   `create`.
@@ -181,7 +181,7 @@ destroy.
 
 ## Cut 2 — Google API Gateway + Firebase JWT
 
-Default-deny OpenAPI (`infra/experimental-gcp-pulumi/lib/api-gateway/policy.ts` +
+Default-deny OpenAPI (`src/gateway/openapi/policy.ts` +
 `transformOpenApi`). Gateway in **europe-west1** (`cravfted-gateway`).
 Nest IAM **on**; only service account `cravfted-gateway` has
 `run.invoker`. Unsigned calls die at Gateway except public ops
@@ -192,9 +192,9 @@ Nest still does roles/waitlist/credits.
 
 Alchemy models **ApisConfig** only. Parent API `cravfted-api` and the
 Gateway (with `--enable-streaming` on **create**) are gcloud in
-`gateway-gcloud.ts`. Printout `gatewayUrl` is `VITE_NEST_API_URL`.
+`src/gateway/gcloud.ts`. Printout `gatewayUrl` is `VITE_NEST_API_URL`.
 `GATEWAY_*` on Nest must match `jwtAudience` `https://cravfted-nest`.
-Do not reintroduce `GCP.Function` (`gateway.ts`) as the JWT front door.
+Do not reintroduce a `GCP.Function` proxy as the JWT front door.
 
 **2026-12-03:** Nest IAM + invoker; parent API `cravfted-api`; first
 config `cravfted-v1`; Gateway **ACTIVE**.
@@ -312,8 +312,11 @@ yaml. On Output eval (before Alchemy replace/GC): `ensureApiConfig`
 (`gcloud api-configs create` if missing) then `ensureStreamingGateway`
 (skip `gateways update` when already attached). Alchemy adopts the
 hashed id; GC of `cravfted-v1` can succeed. Files:
-`firebase-gateway.ts`, `gateway-config.ts`, `gateway-config-id.ts`,
-`gateway-gcloud.ts`.
+`src/gateway/` (`firebase-gateway.ts`, `config.ts`, `config-id.ts`,
+`gcloud.ts`, `streaming-gateway.ts`). Ownership: gcloud owns the Api and
+Gateway; Alchemy owns each hashed config (`FirebaseApiConfig`) and deletes
+the previous one. `alchemy destroy` leaves the Gateway and Api — run
+`pnpm --filter @repo/gcp gateway:destroy` afterwards.
 
 First hashed apply is **slow** (service-config minutes + Gateway
 update). Later applies with the same spec are a describe + no-op
@@ -464,21 +467,30 @@ gcloud logging read \
   --format='value(timestamp,severity,textPayload,jsonPayload.message)'
 ```
 
+## Images and budget
+
+Nest, the compactor job, and the spend guard run `name@sha256:…` from
+`src/images/`, so every rebuild rolls a new revision. `NestApi` caps
+`maxInstanceCount` at 2; the spend guard reacts hours after spend.
+
+The Cloud Billing budget is not an Alchemy resource. After the first deploy
+creates the topic, run `pnpm --filter @repo/gcp budget:setup` once and copy
+the printed id into `BUDGET_ID` (`src/spend-guard/names.ts`).
+
 ## Still in Pulumi (`infra/experimental-gcp-pulumi`), not this Alchemy stack
 
 Do not `pulumi up` the same names while this stack owns them.
 
-| Pulumi piece                                              | Alchemy now               | Still missing / different                                                                                                                                         |
-| --------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nest HTTP `cravfted-nest`                                 | Cut 1 + 2                 | IAM on; only Gateway service account. `run.app` curl is 403.                                                                                                      |
-| Image pin `@sha256:…`                                     | `:latest` on every deploy | No digest pin; laptop Docker push.                                                                                                                                |
-| Registry `cravfted/`                                      | Registry `nest/`          | Different repo id; same region.                                                                                                                                   |
-| Firebase API Gateway `europe-west1` + OpenAPI + streaming | Cut 2                     | Gateway **ACTIVE**; `/health` **200**. Web `VITE_NEST_API_URL` not pointed. `SERVER_URL` still placeholder. Api + Gateway still **gcloud**. Hashed `apiConfigId`. |
-| Compactor job + weekly schedule                           | Cut 3                     | Still **paused** + `COMPACTION_DRY_RUN=true`. No email alert (`createCompactorFailedAlert`).                                                                      |
-| Spend-guard + budget + Pub/Sub                            | Cut 4                     | Budget is **gcloud**, not an Alchemy resource. Custom **role** bound, not created (Alchemy has no `IAMCustomRole`). Memory **512Mi** vs Pulumi 256Mi.             |
-| `enableGoogleApis`                                        | Assumed already on        | No Service Usage resources in the stack.                                                                                                                          |
-| `cravfted:apiGatewayEnabled=false` after trip             | n/a                       | When Gateway lands, need a flag so the next deploy does not re-enable it.                                                                                         |
-| Dual stack                                                | This stack is owner       | Leave Pulumi `dev` alone for these names.                                                                                                                         |
+| Pulumi piece                                              | Alchemy now         | Still missing / different                                                                                                                             |
+| --------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nest HTTP `cravfted-nest`                                 | Cut 1 + 2           | IAM on; only Gateway service account. `run.app` curl is 403.                                                                                          |
+| Registry `cravfted/`                                      | Registry `nest/`    | Different repo id; same region.                                                                                                                       |
+| Firebase API Gateway `europe-west1` + OpenAPI + streaming | Cut 2               | Gateway **ACTIVE**; `/health` **200**. Web `VITE_NEST_API_URL` not pointed. Api + Gateway still **gcloud**. Hashed `apiConfigId`.                     |
+| Compactor job + weekly schedule                           | Cut 3               | Still **paused** + `COMPACTION_DRY_RUN=true`. No email alert (`createCompactorFailedAlert`).                                                          |
+| Spend-guard + budget + Pub/Sub                            | Cut 4               | Budget is **gcloud**, not an Alchemy resource. Custom **role** bound, not created (Alchemy has no `IAMCustomRole`). Memory **512Mi** vs Pulumi 256Mi. |
+| `enableGoogleApis`                                        | Assumed already on  | No Service Usage resources in the stack.                                                                                                              |
+| `cravfted:apiGatewayEnabled=false` after trip             | n/a                 | When Gateway lands, need a flag so the next deploy does not re-enable it.                                                                             |
+| Dual stack                                                | This stack is owner | Leave Pulumi `dev` alone for these names.                                                                                                             |
 
 Next: bounce Nest so `/ready` picks up secret version 2 (migrate from
 the laptop first), set `VITE_NEST_API_URL` to the Gateway hostname, then

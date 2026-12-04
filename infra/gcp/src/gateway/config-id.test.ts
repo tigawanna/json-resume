@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gatewayConfigIdFor } from "./gateway-config-id.ts";
+import { gatewayConfigIdFor } from "./config-id.ts";
 
 describe("gatewayConfigIdFor", () => {
   it("is stable for the same spec and changes when the spec changes", () => {

@@ -75,13 +75,13 @@ export function budgetEnvelope({
   threshold = 1,
   currencyCode = "USD",
 }: {
-  threshold?: number;
+  threshold?: number | null;
   currencyCode?: string;
 } = {}) {
   const payload = Buffer.from(
     JSON.stringify({
       budgetDisplayName: "Test budget",
-      alertThresholdExceeded: threshold,
+      ...(threshold === null ? {} : { alertThresholdExceeded: threshold }),
       costAmount: 51,
       budgetAmount: 50,
       currencyCode,

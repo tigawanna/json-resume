@@ -4,17 +4,20 @@ ENV PATH="$PNPM_HOME:$PATH"
 RUN npm install --global pnpm@10.27.0
 WORKDIR /app
 
-FROM base AS deps
+FROM base AS manifests
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/nest/package.json ./apps/nest/
 COPY packages/db/package.json ./packages/db/
 COPY packages/event-log/package.json ./packages/event-log/
 COPY packages/isomorphic/package.json ./packages/isomorphic/
 COPY packages/typescript-config/package.json ./packages/typescript-config/
+
+FROM manifests AS deps
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter nest... --frozen-lockfile --ignore-scripts
 
-FROM deps AS prod-deps
-RUN CI=true pnpm install --filter nest... --prod --frozen-lockfile --ignore-scripts
+# Fresh tree, not FROM deps: `--prod` on top of a dev install keeps the dev packages.
+FROM manifests AS prod-deps
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store CI=true pnpm install --filter nest... --prod --frozen-lockfile --ignore-scripts
 
 FROM deps AS build
 COPY . .

@@ -28,6 +28,15 @@ describe("budget notification decoding", () => {
     ).toEqual({ shouldDisable: false });
   });
 
+  it("ignores routine updates that have not crossed any threshold", () => {
+    expect(
+      decodeBudgetNotification({
+        body: budgetEnvelope({ threshold: null }),
+        config: spendGuardConfig,
+      }),
+    ).toEqual({ shouldDisable: false });
+  });
+
   it("rejects another subscription, budget, schema, or currency", () => {
     const body = budgetEnvelope();
     expect(() =>

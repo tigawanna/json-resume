@@ -1,8 +1,8 @@
 import * as GCP from "@alchemy.run/gcp";
 import { adopt } from "alchemy/AdoptPolicy";
-import * as Output from "alchemy/Output";
 import * as Effect from "effect/Effect";
-import { grantPostgresAccessor, nestSecrets, postgresUrlEnv } from "./nest-secrets.ts";
+import { nestImage } from "../images/nest-image.ts";
+import { grantPostgresAccessor, nestSecrets, postgresUrlEnv } from "../nest/secrets.ts";
 
 /**
  * Weekly `sync_event` squash. Same Nest image as HTTP, different command.
@@ -12,11 +12,7 @@ import { grantPostgresAccessor, nestSecrets, postgresUrlEnv } from "./nest-secre
 export default class EventLogCompactor extends GCP.Run.Job<EventLogCompactor>()(
   "EventLogCompactor",
   Effect.gen(function* () {
-    const images = yield* GCP.ArtifactRegistry.Repository("Images", {
-      repositoryId: "nest",
-      format: "DOCKER",
-      description: "Product Nest API images",
-    });
+    const { imageRef } = yield* nestImage;
 
     // Adopt if this accountId already exists (console, gcloud, other tool).
     const runtime = yield* GCP.IAM.ServiceAccount("CompactorRuntime", {
@@ -43,7 +39,7 @@ export default class EventLogCompactor extends GCP.Run.Job<EventLogCompactor>()(
       containers: [
         {
           name: "event-log-compactor",
-          image: Output.interpolate`${images.registryUri}/api:latest`,
+          image: imageRef,
           command: ["node"],
           args: ["apps/nest/dist/jobs/event-log-compaction/main.js"],
           env: [

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { GATEWAY_CONFIG_ID } from "./gateway-names.ts";
+import { GATEWAY_CONFIG_ID } from "./names.ts";
 
 /** OpenAPI is immutable on a config id. Hash so a spec change creates, not delete-in-place. */
 export function gatewayConfigIdFor({ contents }: { contents: string }) {

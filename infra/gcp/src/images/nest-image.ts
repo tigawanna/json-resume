@@ -1,30 +1,19 @@
 import * as Docker from "@alchemy.run/docker";
-import * as GCP from "@alchemy.run/gcp";
 import * as Output from "alchemy/Output";
 import * as Effect from "effect/Effect";
-import * as Redacted from "effect/Redacted";
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { imagesRepository, pinnedImageRef, registryPushToken } from "./repository.ts";
 
 /** Monorepo root: Nest Dockerfile COPYs workspace packages. */
 const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 
 /**
- * Laptop-only: `gcloud auth print-access-token` + docker push.
- * Import from the stack only — never from a Function class.
+ * Laptop-only build + push of the Nest image (HTTP service and compactor job).
+ * Import from the stack and Alchemy classes only — never from a Function body.
  */
 export const nestImage = Effect.gen(function* () {
-  const images = yield* GCP.ArtifactRegistry.Repository("Images", {
-    repositoryId: "nest",
-    format: "DOCKER",
-    description: "Product Nest API images",
-  });
-
-  const accessToken = Redacted.make(
-    execFileSync("gcloud", ["auth", "print-access-token"], {
-      encoding: "utf8",
-    }).trim(),
-  );
+  const images = yield* imagesRepository;
+  const password = yield* registryPushToken;
 
   const image = yield* Docker.Image("NestImage", {
     name: Output.interpolate`${images.registryUri}/api`,
@@ -37,9 +26,9 @@ export const nestImage = Effect.gen(function* () {
     registry: {
       server: Output.interpolate`${images.location}-docker.pkg.dev`,
       username: "oauth2accesstoken",
-      password: accessToken,
+      password,
     },
   });
 
-  return { images, image };
+  return { images, image, imageRef: pinnedImageRef({ image }) };
 });

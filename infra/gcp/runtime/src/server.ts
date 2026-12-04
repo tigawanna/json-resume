@@ -42,8 +42,11 @@ export function createPushHandler({
     try {
       const body = await readBody({ request });
       decision = decodeBudgetNotification({ body, config });
-    } catch {
-      writeResponse({ response, status: 400 });
+    } catch (error: unknown) {
+      // Push treats any non-2xx as a nack and redelivers for 7 days; a bad
+      // body never gets better, so log it and acknowledge.
+      logEvent({ event: "spend_guard_message_rejected", error });
+      writeResponse({ response, status: 204 });
       return;
     }
     if (!decision.shouldDisable) {

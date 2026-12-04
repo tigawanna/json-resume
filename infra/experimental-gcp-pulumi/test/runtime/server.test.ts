@@ -55,10 +55,10 @@ describe("spend guard HTTP handler", () => {
     expect((await postBudget({ baseUrl, body: budgetEnvelope() })).status).toBe(503);
   });
 
-  it("rejects authenticated malformed messages without acting", async () => {
+  it("acknowledges authenticated malformed messages without acting", async () => {
     const fake = createFakeGoogleApi();
     const baseUrl = await startServer({ googleApi: fake.client });
-    expect((await postBudget({ baseUrl, body: "not-json" })).status).toBe(400);
+    expect((await postBudget({ baseUrl, body: "not-json" })).status).toBe(204);
     expect(fake.requests).toHaveLength(0);
   });
 });

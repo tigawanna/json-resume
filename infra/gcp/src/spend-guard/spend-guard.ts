@@ -3,7 +3,9 @@ import { adopt } from "alchemy/AdoptPolicy";
 import * as Output from "alchemy/Output";
 import * as Effect from "effect/Effect";
 import { budgetAlerts } from "./budget-alerts.ts";
-import NestApi from "./nest-api.ts";
+import NestApi from "../nest/nest-api.ts";
+import { spendGuardImage } from "../images/spend-guard-image.ts";
+import { weeklyCompactor } from "../compactor/weekly-compactor.ts";
 import {
   BILLING_ACCOUNT_ID,
   BUDGET_CURRENCY,
@@ -15,22 +17,17 @@ import {
   SPEND_GUARD_SUBSCRIPTION_ID,
   SPEND_GUARD_THRESHOLD,
   spendGuardCustomRole,
-} from "./spend-guard-names.ts";
-import { weeklyCompactor } from "./weekly-compactor.ts";
+} from "./names.ts";
 
 /**
  * Internal Cloud Run: budget Pub/Sub → scale Nest to 0, pause scheduler,
- * disable API Gateway. No resume. Image from `spend-guard-image.ts`.
+ * disable API Gateway. No resume. Image pinned by digest from `images/spend-guard-image.ts`.
  * Do not set `PORT` in spec env (Cloud Run injects it).
  */
 export default class SpendGuard extends GCP.Run.Service<SpendGuard>()(
   "SpendGuard",
   Effect.gen(function* () {
-    const images = yield* GCP.ArtifactRegistry.Repository("Images", {
-      repositoryId: "nest",
-      format: "DOCKER",
-      description: "Product Nest API images",
-    });
+    const { imageRef } = yield* spendGuardImage;
     const nest = yield* NestApi;
     const { schedule } = yield* weeklyCompactor;
     const { budgetId } = yield* budgetAlerts;
@@ -66,7 +63,7 @@ export default class SpendGuard extends GCP.Run.Service<SpendGuard>()(
         containers: [
           {
             name: "spend-guard",
-            image: Output.interpolate`${images.registryUri}/spend-guard:latest`,
+            image: imageRef,
             ports: [{ containerPort: 8080 }],
             resources: { limits: { cpu: "1", memory: "512Mi" } },
             startupProbe: {
