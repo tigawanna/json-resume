@@ -64,8 +64,9 @@ jobs:
           GOOGLE_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           CI: "true"
       - name: Deploy
-        run: pnpm --filter @repo/gcp alchemy:deploy -- --stage ${{ vars.ALCHEMY_STAGE }} --yes --no-input
+        run: pnpm --filter @repo/gcp alchemy:deploy --yes --no-input
         env:
+          ALCHEMY_STAGE: ${{ vars.ALCHEMY_STAGE }}
           GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           GOOGLE_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           GOOGLE_CLOUD_QUOTA_PROJECT: ${{ vars.GCP_PROJECT_ID }}

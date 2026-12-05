@@ -153,9 +153,11 @@ pnpm gcp:github
 
 That is `alchemy deploy --config stacks/github.ts --stage ci --profile admin --yes`.
 
-> **`Invalid value for argument <config>: "--profile"` / Path does not
-> exist `infra/gcp/--profile`**: you appended `-- --profile admin`. Do
-> not. `pnpm gcp:github` already pins `--profile admin`.
+> **`Invalid value for argument <config>: "--profile"` / `"--stage"` /
+> Path does not exist `infra/gcp/--profile` or `…/--stage`**: pnpm
+> forwarded a literal `--`. Do not pass `-- --stage` or `-- --profile`.
+> `pnpm gcp:github` already pins `--profile admin`. Product CI sets
+> `ALCHEMY_STAGE` in the job env.
 >
 > **GitHub 401 / 403 on `GitHub.Variable`**: `gh auth login -h github.com`
 > (step 2), then `pnpm gcp:github` again. GCP resources may already be
@@ -199,7 +201,10 @@ Workflow: `.github/workflows/alchemy-gcp.yml`. It checks out, installs
 pnpm, exports Nest OpenAPI, federates to `cravfted-gh-actions`, logs
 Docker into `europe-west3-docker.pkg.dev`, then:
 
-`pnpm --filter @repo/gcp alchemy:deploy -- --stage live_dennis --yes --no-input`
+`ALCHEMY_STAGE=live_dennis pnpm --filter @repo/gcp alchemy:deploy --yes --no-input`
+
+Do **not** pass `-- --stage …` through pnpm. Extra `--` becomes Alchemy’s
+`<config>` path (`infra/gcp/--stage`). Pin the stage with `$ALCHEMY_STAGE`.
 
 That **is** a production GCP apply (images, Cloud Run, Gateway). Land
 the workflow on `main` first. Then either **Actions → Alchemy GCP →
