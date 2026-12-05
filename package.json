@@ -17,6 +17,7 @@
     "verify:gcp": "pnpm --filter @repo/gcp check-types && pnpm --filter @repo/gcp test && pnpm --filter @repo/gcp-runtime check-types && pnpm --filter @repo/gcp-runtime build",
     "gcp:images:push": "pnpm --filter @repo/gcp images:push",
     "gcp:deploy": "pnpm --filter @repo/gcp alchemy:deploy --yes",
+    "gcp:github": "pnpm --filter @repo/gcp alchemy:github --yes",
     "gcp:release": "pnpm --filter @repo/gcp release",
     "gcp:destroy": "pnpm --filter @repo/gcp alchemy:destroy",
     "quality": "turbo run //#lint //#format",

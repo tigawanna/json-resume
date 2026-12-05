@@ -14,6 +14,9 @@ for implementation work. Files under `do-not-reference/` are historical only.
   claims, Analytics, Hosting rewrites.
 - **[Deployment](deployment.md)** — Nest `.env` and Postgres, GCP/Pulumi,
   Gateway URL into `VITE_NEST_API_URL`, Hosting, GitHub Actions secrets.
+- **[CI](ci.md)** — Workload Identity, Alchemy `admin` profile,
+  `pnpm gcp:github`, and the Alchemy GCP workflow (step-by-step, with
+  the error that belongs next to each command).
 - **[First GCP apply checklist](gcp-first-apply.md)** — checkboxes before and
   after the first `pulumi up`.
 

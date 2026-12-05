@@ -197,6 +197,15 @@ Workflows already in the repo:
 
 - `.github/workflows/firebase-hosting-merge.yml` — push to `main` → live channel
 - `.github/workflows/firebase-hosting-pull-request.yml` — PR preview channel
+- `.github/workflows/alchemy-gcp.yml` — push to `main` (Nest/GCP paths) or
+  **Run workflow** → product Alchemy stack via Workload Identity (no JSON key)
+
+Full Alchemy bootstrap (WIF, `admin` profile, `pnpm gcp:github`, what each
+command does, and the error that sits next to it): **[CI](ci.md)**.
+
+Alchemy CI does **not** deploy a `pr-*` stage. Nest, Gateway, and the adopted
+Postgres secret use **fixed GCP names**. A second stage would collide with
+`live_dennis` or clone production. Destroy is not in the workflow.
 
 The Hosting jobs **must** `pnpm --dir apps/web build` from the repo root. The
 Firebase wizard’s `npm ci && npm run build` does not produce
@@ -243,6 +252,17 @@ host (`<channel>--mkulima-mdogo-92c1b.web.app`) to Auth authorized domains.
 
 This pipeline does **not** run Pulumi, migrate Postgres, or `firebase deploy
 --only auth`.
+
+### Alchemy GCP (Workload Identity)
+
+Do not put a service-account JSON in GitHub. Walkthrough, including
+`gh auth login` next to the commands that need it: **[CI](ci.md)**.
+
+`stacks/github.ts` creates `cravfted-gh-actions`, grants deploy roles, binds
+WIF for `tigawanna/crafted`, and writes Actions **variables** (not secrets):
+`GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_PROJECT_ID`,
+`ALCHEMY_STAGE` (`live_dennis`). The product workflow then deploys
+`--stage live_dennis`. That apply still needs an explicit go-ahead.
 
 ## 7. Event-log compactor
 

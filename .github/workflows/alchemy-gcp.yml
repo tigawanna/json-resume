@@ -1,0 +1,70 @@
+# Alchemy GCP product stack (Nest, Gateway, jobs, spend-guard).
+# No PR preview stages: physical GCP ids are shared (cravfted-nest, Gateway,
+# adopted Postgres secret). A second stage would collide or clone prod.
+name: Alchemy GCP
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - apps/nest/**
+      - infra/gcp/**
+      - .github/workflows/alchemy-gcp.yml
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+
+concurrency:
+  group: alchemy-gcp-${{ vars.ALCHEMY_STAGE }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.27.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Export Nest OpenAPI
+        run: pnpm --filter @repo/gcp alchemy:gateway-spec
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Docker Artifact Registry
+        run: gcloud auth configure-docker europe-west3-docker.pkg.dev --quiet
+      - name: Require pinned product stage
+        run: |
+          if [ -z "${{ vars.ALCHEMY_STAGE }}" ]; then
+            echo "Set repository variable ALCHEMY_STAGE (live_dennis)."
+            exit 1
+          fi
+          if [ "${{ vars.ALCHEMY_STAGE }}" = "prod" ]; then
+            echo "This repo's live Alchemy stage is not named prod."
+            exit 1
+          fi
+      - name: Check Alchemy GCP env
+        run: pnpm --filter @repo/gcp exec alchemy provider check-env --provider GCP
+        env:
+          GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          GOOGLE_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          CI: "true"
+      - name: Deploy
+        run: pnpm --filter @repo/gcp alchemy:deploy -- --stage ${{ vars.ALCHEMY_STAGE }} --yes --no-input
+        env:
+          GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          GOOGLE_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GOOGLE_CLOUD_QUOTA_PROJECT: ${{ vars.GCP_PROJECT_ID }}
+          GOOGLE_CLOUD_PROJECT: ${{ vars.GCP_PROJECT_ID }}
+          CI: "true"

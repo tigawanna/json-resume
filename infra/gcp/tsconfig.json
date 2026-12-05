@@ -7,5 +7,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["alchemy.run.ts", "src/**/*.ts", "scripts/**/*.ts"]
+  "include": ["alchemy.run.ts", "stacks/**/*.ts", "src/**/*.ts", "scripts/**/*.ts"]
 }

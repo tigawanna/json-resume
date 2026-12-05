@@ -20,6 +20,8 @@ Paper-cut order is below. Pre-product Function experiments:
 # From repo root: push images first (one at a time), then Alchemy
 pnpm gcp:images:push
 pnpm gcp:deploy
+# GitHub Actions: docs/ci.md (WIF, admin profile, pnpm gcp:github).
+# CI must use --stage live_dennis. Do not alchemy destroy from Actions.
 # or both: pnpm gcp:release
 # After cut 2: curl **gatewayUrl**, not nestUrl
 curl "$GATEWAY_URL/health"   # { "status": "ok" }
