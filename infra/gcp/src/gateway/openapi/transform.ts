@@ -33,9 +33,8 @@ export function transformOpenApi({
   const document = requireRecord({ value: parsed, label: "OpenAPI document" });
   const paths = normalizePaths({ document, config });
   document.paths = paths;
-  document.servers = [{ url: config.serverUrl }];
+  document.servers = [{ url: config.serverUrl, "x-google-endpoint": { allowCors: true } }];
   document.security = [{ firebase: [] }];
-  document["x-google-endpoints"] = [{ name: new URL(config.serverUrl).host, allowCors: true }];
   document.components = withFirebaseSecurity({
     document,
     firebaseProjectId: config.firebaseProjectId,
