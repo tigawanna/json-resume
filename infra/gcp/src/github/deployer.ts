@@ -16,6 +16,7 @@ export const GITHUB_DEPLOYER_ROLES = [
   "roles/apigateway.admin",
   "roles/cloudscheduler.admin",
   "roles/pubsub.admin",
+  "roles/serviceusage.serviceUsageConsumer",
 ] as const;
 
 export const githubDeployer = Effect.gen(function* () {

@@ -229,6 +229,23 @@ Run workflow**, or a push to `main` that touches `apps/nest/**`,
 > install used `--ignore-scripts`, so `packages/event-log/dist` was never
 > built. The workflow must `pnpm --filter @repo/event-log... build` before
 > `alchemy:gateway-spec`. `nest.openapi.json` is gitignored.
+>
+> **`gcloud auth print-access-token` / `USER_PROJECT_DENIED` /
+> `roles/serviceusage.serviceUsageConsumer`**: Alchemy still shells out to
+> gcloud. The deployer SA must consume APIs on `cravfted`. From the laptop
+> (`admin` profile), apply the GitHub stack again, then re-run Actions:
+>
+> ```bash
+> pnpm gcp:github
+> ```
+>
+> Fast path (same binding, no Alchemy):
+>
+> ```bash
+> gcloud projects add-iam-policy-binding cravfted \
+>   --member='serviceAccount:cravfted-gh-actions@cravfted.iam.gserviceaccount.com' \
+>   --role='roles/serviceusage.serviceUsageConsumer'
+> ```
 
 Do not add a destroy job. Do not point this workflow at `stacks/github.ts`.
 

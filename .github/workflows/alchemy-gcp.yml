@@ -47,6 +47,8 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
       - name: Docker Artifact Registry
         run: gcloud auth configure-docker europe-west3-docker.pkg.dev --quiet
+        env:
+          CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
       - name: Require pinned product stage
         run: |
           if [ -z "${{ vars.ALCHEMY_STAGE }}" ]; then
@@ -61,6 +63,7 @@ jobs:
         run: pnpm --filter @repo/gcp exec alchemy provider check-env --provider GCP
         env:
           GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           GOOGLE_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           CI: "true"
       - name: Deploy
@@ -68,6 +71,7 @@ jobs:
         env:
           ALCHEMY_STAGE: ${{ vars.ALCHEMY_STAGE }}
           GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           GOOGLE_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           GOOGLE_CLOUD_QUOTA_PROJECT: ${{ vars.GCP_PROJECT_ID }}
           GOOGLE_CLOUD_PROJECT: ${{ vars.GCP_PROJECT_ID }}
