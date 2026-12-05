@@ -49,9 +49,7 @@ export function AdminHome() {
       value: stats.resumes,
       hint: `${stats.publicResumes} public`,
       link: linkOptions({
-        to: "/admin/tables/$table",
-        params: { table: "resume" },
-        search: { page: 0 },
+        to: "/admin/public-resumes",
       }),
     },
     {

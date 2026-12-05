@@ -35,6 +35,7 @@ export const dashboard_account_routes = [
 export const dashboard_admin_routes = [
   { title: "Admin", href: "/admin", icon: Shield },
   { title: "Waitlist", href: "/admin/waitlist", icon: Mailbox },
+  { title: "Public résumés", href: "/admin/public-resumes", icon: Globe },
 ] satisfies SidebarItem[];
 
 export function getDashboardPrimaryRoutes(): SidebarItem[] {
@@ -44,7 +45,6 @@ export function getDashboardPrimaryRoutes(): SidebarItem[] {
     ...(clientEnv.VITE_CREDITS_ENABLED === "true"
       ? [{ title: "Credits", href: "/credits", icon: Coins }]
       : []),
-    { title: "Public résumés", href: "/public-resumes", icon: Globe },
     { title: "Jobs", href: "/jobs", icon: Briefcase },
     { title: "Cover letters", href: "/cover-letters", icon: Mail },
     { title: "Application answers", href: "/application-answers", icon: MessageSquareText },

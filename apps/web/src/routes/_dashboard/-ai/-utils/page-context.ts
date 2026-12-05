@@ -119,15 +119,10 @@ export const PAGE_CONTEXTS: Record<string, PageContext> = {
     toolPack: "resume-list",
     focus: {},
   }),
-  "/_dashboard/public-resumes/": page({
-    routeId: "/_dashboard/public-resumes/",
-    label: "Public résumés",
-    summary: "Résumés you have published.",
-    instructions: "",
-    suggestions: LIBRARY_SUGGESTIONS,
-    toolPack: "resume-list",
-    focus: {},
-  }),
+  "/_dashboard/public-resumes/": nonePage(
+    "/_dashboard/public-resumes/",
+    "Public résumés (redirect)",
+  ),
   "/_dashboard/jobs/": page({
     routeId: "/_dashboard/jobs/",
     label: "Jobs",
@@ -302,6 +297,10 @@ export const PAGE_CONTEXTS: Record<string, PageContext> = {
     "Admin user credits",
   ),
   "/_dashboard/admin/waitlist/": nonePage("/_dashboard/admin/waitlist/", "Admin waitlist"),
+  "/_dashboard/admin/public-resumes/": nonePage(
+    "/_dashboard/admin/public-resumes/",
+    "Admin public résumés",
+  ),
   "/_dashboard/credits/": nonePage("/_dashboard/credits/", "Résumé credits"),
   "/_dashboard/admin/tables/": nonePage("/_dashboard/admin/tables/", "Admin tables"),
   "/_dashboard/admin/data/": nonePage("/_dashboard/admin/data/", "Admin data"),

@@ -74,7 +74,26 @@ describe("public résumé API", () => {
     expect(second.body.title).toBe("Second");
   });
 
-  it("lists and searches only the signed-in user's snapshots", async () => {
+  it("does not list published snapshots for anonymous or non-admin callers", async () => {
+    await request(app.getHttpServer())
+      .post("/api/public-resumes")
+      .set(member())
+      .send({ sourceResumeId: "resume-search", title: "Searchable", document })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .get("/api/public-resumes")
+      .query({ limit: 20, offset: 0 })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .get("/api/public-resumes")
+      .query({ limit: 20, offset: 0 })
+      .set(member())
+      .expect(403);
+  });
+
+  it("lets an admin list every published snapshot", async () => {
     await request(app.getHttpServer())
       .post("/api/public-resumes")
       .set(member())
@@ -89,13 +108,16 @@ describe("public résumé API", () => {
     const response = await request(app.getHttpServer())
       .get("/api/public-resumes")
       .query({ keyword: "staff engineer", limit: 20, offset: 0 })
-      .set(member())
+      .set({ "x-mock-user": personas.admin.id })
       .expect(200);
 
     expect(response.body.total).toBeGreaterThan(0);
-    expect(
-      response.body.items.every((item: { title: string }) => item.title !== "Other user"),
-    ).toBe(true);
+    expect(response.body.items.some((item: { title: string }) => item.title === "Searchable")).toBe(
+      true,
+    );
+    expect(response.body.items.some((item: { title: string }) => item.title === "Other user")).toBe(
+      true,
+    );
     expect(response.body.items[0]).toMatchObject({
       headline: "Staff Engineer",
       publishedAt: expect.any(String),
@@ -121,18 +143,29 @@ describe("public résumé API", () => {
       .patch(`/api/public-resumes/${published.body.id}`)
       .set(member())
       .send({ title: "After" })
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .patch(`/api/public-resumes/${published.body.id}`)
+      .set({ "x-mock-user": personas.admin.id })
+      .send({ title: "After" })
       .expect(200)
       .expect((response) => expect(response.body.title).toBe("After"));
 
     await request(app.getHttpServer())
       .post(`/api/public-resumes/${published.body.id}/unpublish`)
       .set(member())
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .post(`/api/public-resumes/${published.body.id}/unpublish`)
+      .set({ "x-mock-user": personas.admin.id })
       .expect(200)
       .expect({ success: true });
     await request(app.getHttpServer()).get(`/api/public-resumes/${published.body.id}`).expect(404);
   });
 
-  it("does not let another user rename a snapshot", async () => {
+  it("lets an admin rename another user's snapshot", async () => {
     const published = await request(app.getHttpServer())
       .post("/api/public-resumes")
       .set(member())
@@ -142,7 +175,8 @@ describe("public résumé API", () => {
     await request(app.getHttpServer())
       .patch(`/api/public-resumes/${published.body.id}`)
       .set({ "x-mock-user": personas.admin.id })
-      .send({ title: "Stolen" })
-      .expect(404);
+      .send({ title: "Reviewed" })
+      .expect(200)
+      .expect((response) => expect(response.body.title).toBe("Reviewed"));
   });
 });

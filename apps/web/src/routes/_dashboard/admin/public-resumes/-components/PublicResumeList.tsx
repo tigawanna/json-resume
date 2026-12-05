@@ -1,8 +1,7 @@
 import { ADMIN_LIST_PER_PAGE } from "@/components/pagination/constants";
-import { usePageSearchQuery } from "@/components/search/use-page-search-query";
 import { ResourceCardActions } from "@/components/resource-card";
+import { usePageSearchQuery } from "@/components/search/use-page-search-query";
 import { Button } from "@/components/ui/button";
-import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogClose,
@@ -12,32 +11,32 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { useViewer } from "@/data-access-layer/auth/viewer";
-import type { PublicResumeListItemDto } from "@/services/nest/generated/models";
-import {
-  publicResumeControllerRename,
-  publicResumeControllerUnpublishById,
-} from "@/services/nest/client";
 import {
   myPublicResumesListQueryOptions,
   publicResumeKeys,
 } from "@/data-access-layer/public-resume/query-options";
 import { RouterPendingComponent } from "@/lib/tanstack/router/RouterPendingComponent";
+import {
+  publicResumeControllerRename,
+  publicResumeControllerUnpublishById,
+} from "@/services/nest/client";
+import type { PublicResumeListItemDto } from "@/services/nest/generated/models";
 import { unwrapUnknownError } from "@/utils/errors";
-import { AppConfig } from "@/utils/system";
-import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { Check, Copy, ExternalLink, FileText, Globe, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { EventSourcedListScaffold } from "../../-components/EventSourcedListScaffold";
-import { LibraryEmpty } from "../../-components/LibraryEmpty";
-import { LibraryEntityCard, LibraryEntityCardGrid } from "../../-components/LibraryEntityCard";
-import { totalPagesFromCount } from "../../-utils/list-query";
-import { Route } from "..";
+import { EventSourcedListScaffold } from "../../../-components/EventSourcedListScaffold";
+import { LibraryEmpty } from "../../../-components/LibraryEmpty";
+import { LibraryEntityCard, LibraryEntityCardGrid } from "../../../-components/LibraryEntityCard";
+import { totalPagesFromCount } from "../../../-utils/list-query";
+import { eventSourcedListSearchSchema } from "../../../-utils/list-search";
 
-const ROUTE_ID = "/_dashboard/public-resumes/" as const;
+const ROUTE_ID = "/_dashboard/admin/public-resumes/" as const;
+const routeApi = getRouteApi(ROUTE_ID);
 
 function publicResumeUrl(id: string): string {
   if (typeof window === "undefined") return `/r/${id}`;
@@ -45,11 +44,9 @@ function publicResumeUrl(id: string): string {
 }
 
 export function PublicResumeList() {
-  const { viewer } = useViewer();
-  const isAuthenticated = Boolean(viewer.user?.id);
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const search = Route.useSearch();
+  const search = eventSourcedListSearchSchema.parse(routeApi.useSearch());
   const { page = 1, q = "" } = search;
   const { clearSearch } = usePageSearchQuery(ROUTE_ID);
   const keyword = q.trim();
@@ -57,14 +54,13 @@ export function PublicResumeList() {
   const [renameTitle, setRenameTitle] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const listQuery = useQuery({
-    ...myPublicResumesListQueryOptions({
+  const listQuery = useQuery(
+    myPublicResumesListQueryOptions({
       keyword: keyword || undefined,
       page,
       limit: ADMIN_LIST_PER_PAGE,
     }),
-    enabled: isAuthenticated,
-  });
+  );
 
   const unpublishMutation = useMutation({
     mutationFn: async (id: string) => publicResumeControllerUnpublishById({ path: { id } }),
@@ -108,31 +104,6 @@ export function PublicResumeList() {
     }
   }
 
-  if (!isAuthenticated) {
-    return (
-      <div
-        className="flex min-h-full w-full flex-1 items-center justify-center px-4 py-16"
-        data-test="public-resumes-signin"
-      >
-        <div className="flex max-w-sm flex-col items-center gap-4 text-center">
-          <AppConfig.icon className="size-12 text-primary" />
-          <div className="flex flex-col gap-1">
-            <p className="text-sm font-medium tracking-tight">{AppConfig.wordmark}</p>
-            <h1 className="text-2xl font-bold tracking-tight">Public résumés</h1>
-            <p className="text-muted-foreground text-sm">
-              Sign in to see résumés you have published for sharing.
-            </p>
-          </div>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/auth" search={{ returnTo: "/public-resumes" }}>
-              Sign in
-            </Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   const items = listQuery.data?.items ?? [];
   const totalItems = listQuery.data?.total ?? 0;
   const totalPages = totalPagesFromCount(totalItems);
@@ -143,8 +114,7 @@ export function PublicResumeList() {
       open={Boolean(renaming)}
       onOpenChange={(open) => {
         if (!open) setRenaming(null);
-      }}
-    >
+      }}>
       <DialogContent className="sm:max-w-md" data-test="rename-public-resume-dialog">
         <DialogHeader>
           <DialogTitle>Rename public listing</DialogTitle>
@@ -174,8 +144,7 @@ export function PublicResumeList() {
                 title: renameTitle.trim(),
               });
             }}
-            data-test="rename-public-resume-save"
-          >
+            data-test="rename-public-resume-save">
             Save
           </Button>
         </DialogFooter>
@@ -188,10 +157,9 @@ export function PublicResumeList() {
       <EventSourcedListScaffold
         routeID={ROUTE_ID}
         title="Public résumés"
-        description="Snapshots you published for sharing. Managed on the server — not via local-first sync."
+        description="Every published snapshot. Anyone with a link can still open /r/:id."
         searchPlaceholder="Search public résumés…"
-        dataTest="public-resumes-list-page"
-      >
+        dataTest="public-resumes-list-page">
         <RouterPendingComponent />
         {renameDialog}
       </EventSourcedListScaffold>
@@ -203,17 +171,14 @@ export function PublicResumeList() {
       <EventSourcedListScaffold
         routeID={ROUTE_ID}
         title="Public résumés"
-        description="Snapshots you published for sharing. Managed on the server — not via local-first sync."
+        description="Every published snapshot. Anyone with a link can still open /r/:id."
         searchPlaceholder="Search public résumés…"
         totalPages={0}
-        dataTest="public-resumes-list-page"
-      >
+        dataTest="public-resumes-list-page">
         <LibraryEmpty
           icon={Globe}
           title="No public résumés"
-          description="Open a résumé and choose Make public to publish a shareable snapshot."
-          actionLabel="Go to résumés"
-          onAction={() => void navigate({ to: "/resumes" })}
+          description="Published snapshots appear here after someone uses Make public on a résumé."
           hasSearch={hasSearch}
           onClearSearch={clearSearch}
           dataTest="public-resumes-empty"
@@ -227,11 +192,10 @@ export function PublicResumeList() {
     <EventSourcedListScaffold
       routeID={ROUTE_ID}
       title="Public résumés"
-      description="Snapshots you published for sharing. Managed on the server — not via local-first sync."
+      description="Every published snapshot. Anyone with a link can still open /r/:id."
       searchPlaceholder="Search public résumés…"
       totalPages={totalPages}
-      dataTest="public-resumes-list-page"
-    >
+      dataTest="public-resumes-list-page">
       <LibraryEntityCardGrid dataTest="public-resumes-table">
         {items.map((row) => (
           <LibraryEntityCard
@@ -249,8 +213,7 @@ export function PublicResumeList() {
               <ResourceCardActions label="Public résumé actions">
                 <DropdownMenuItem
                   onSelect={() => void handleCopy(row.id)}
-                  data-test="public-resume-copy-btn"
-                >
+                  data-test="public-resume-copy-btn">
                   {copiedId === row.id ? (
                     <Check className="text-muted-foreground" />
                   ) : (
@@ -262,8 +225,7 @@ export function PublicResumeList() {
                   onSelect={() => {
                     window.open(`/r/${row.id}`, "_blank", "noopener,noreferrer");
                   }}
-                  data-test="public-resume-open-btn"
-                >
+                  data-test="public-resume-open-btn">
                   <ExternalLink className="text-muted-foreground" /> Open public page
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -274,8 +236,7 @@ export function PublicResumeList() {
                       search: { tab: "edit" },
                     })
                   }
-                  data-test="public-resume-source-btn"
-                >
+                  data-test="public-resume-source-btn">
                   <FileText className="text-muted-foreground" /> Open source résumé
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -283,8 +244,7 @@ export function PublicResumeList() {
                     setRenaming(row);
                     setRenameTitle(row.title);
                   }}
-                  data-test="public-resume-rename-btn"
-                >
+                  data-test="public-resume-rename-btn">
                   <Pencil className="text-muted-foreground" /> Rename
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -292,8 +252,7 @@ export function PublicResumeList() {
                   variant="destructive"
                   disabled={unpublishMutation.isPending}
                   onSelect={() => void unpublishMutation.mutateAsync(row.id)}
-                  data-test="public-resume-unpublish-btn"
-                >
+                  data-test="public-resume-unpublish-btn">
                   <Trash2 /> Unpublish
                 </DropdownMenuItem>
               </ResourceCardActions>

@@ -35,6 +35,7 @@ export function transformOpenApi({
   document.paths = paths;
   document.servers = [{ url: config.serverUrl }];
   document.security = [{ firebase: [] }];
+  document["x-google-endpoints"] = [{ name: new URL(config.serverUrl).host, allowCors: true }];
   document.components = withFirebaseSecurity({
     document,
     firebaseProjectId: config.firebaseProjectId,

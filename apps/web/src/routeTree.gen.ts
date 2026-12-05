@@ -54,6 +54,7 @@ import { Route as DashboardVolunteersIndexRouteImport } from './routes/_dashboar
 import { Route as ApiAiChatLabRouteImport } from './routes/api/ai/chat-lab'
 import { Route as RPublicIdIndexRouteImport } from './routes/r/$publicId/index'
 import { Route as DashboardAdminDataIndexRouteImport } from './routes/_dashboard/admin/data/index'
+import { Route as DashboardAdminPublicResumesIndexRouteImport } from './routes/_dashboard/admin/public-resumes/index'
 import { Route as DashboardAdminTablesIndexRouteImport } from './routes/_dashboard/admin/tables/index'
 import { Route as DashboardAdminUsersIndexRouteImport } from './routes/_dashboard/admin/users/index'
 import { Route as DashboardAdminWaitlistIndexRouteImport } from './routes/_dashboard/admin/waitlist/index'
@@ -303,6 +304,12 @@ const DashboardAdminDataIndexRoute = DashboardAdminDataIndexRouteImport.update({
   path: '/admin/data/',
   getParentRoute: () => DashboardLayoutRoute,
 } as any)
+const DashboardAdminPublicResumesIndexRoute =
+  DashboardAdminPublicResumesIndexRouteImport.update({
+    id: '/admin/public-resumes/',
+    path: '/admin/public-resumes/',
+    getParentRoute: () => DashboardLayoutRoute,
+  } as any)
 const DashboardAdminTablesIndexRoute =
   DashboardAdminTablesIndexRouteImport.update({
     id: '/admin/tables/',
@@ -432,6 +439,7 @@ export interface FileRoutesByFullPath {
   '/volunteers/': typeof DashboardVolunteersIndexRoute
   '/r/$publicId/': typeof RPublicIdIndexRoute
   '/admin/data/': typeof DashboardAdminDataIndexRoute
+  '/admin/public-resumes/': typeof DashboardAdminPublicResumesIndexRoute
   '/admin/tables/': typeof DashboardAdminTablesIndexRoute
   '/admin/users/': typeof DashboardAdminUsersIndexRoute
   '/admin/waitlist/': typeof DashboardAdminWaitlistIndexRoute
@@ -491,6 +499,7 @@ export interface FileRoutesByTo {
   '/volunteers': typeof DashboardVolunteersIndexRoute
   '/r/$publicId': typeof RPublicIdIndexRoute
   '/admin/data': typeof DashboardAdminDataIndexRoute
+  '/admin/public-resumes': typeof DashboardAdminPublicResumesIndexRoute
   '/admin/tables': typeof DashboardAdminTablesIndexRoute
   '/admin/users': typeof DashboardAdminUsersIndexRoute
   '/admin/waitlist': typeof DashboardAdminWaitlistIndexRoute
@@ -553,6 +562,7 @@ export interface FileRoutesById {
   '/_dashboard/volunteers/': typeof DashboardVolunteersIndexRoute
   '/r/$publicId/': typeof RPublicIdIndexRoute
   '/_dashboard/admin/data/': typeof DashboardAdminDataIndexRoute
+  '/_dashboard/admin/public-resumes/': typeof DashboardAdminPublicResumesIndexRoute
   '/_dashboard/admin/tables/': typeof DashboardAdminTablesIndexRoute
   '/_dashboard/admin/users/': typeof DashboardAdminUsersIndexRoute
   '/_dashboard/admin/waitlist/': typeof DashboardAdminWaitlistIndexRoute
@@ -615,6 +625,7 @@ export interface FileRouteTypes {
     | '/volunteers/'
     | '/r/$publicId/'
     | '/admin/data/'
+    | '/admin/public-resumes/'
     | '/admin/tables/'
     | '/admin/users/'
     | '/admin/waitlist/'
@@ -674,6 +685,7 @@ export interface FileRouteTypes {
     | '/volunteers'
     | '/r/$publicId'
     | '/admin/data'
+    | '/admin/public-resumes'
     | '/admin/tables'
     | '/admin/users'
     | '/admin/waitlist'
@@ -735,6 +747,7 @@ export interface FileRouteTypes {
     | '/_dashboard/volunteers/'
     | '/r/$publicId/'
     | '/_dashboard/admin/data/'
+    | '/_dashboard/admin/public-resumes/'
     | '/_dashboard/admin/tables/'
     | '/_dashboard/admin/users/'
     | '/_dashboard/admin/waitlist/'
@@ -1081,6 +1094,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAdminDataIndexRouteImport
       parentRoute: typeof DashboardLayoutRoute
     }
+    '/_dashboard/admin/public-resumes/': {
+      id: '/_dashboard/admin/public-resumes/'
+      path: '/admin/public-resumes'
+      fullPath: '/admin/public-resumes/'
+      preLoaderRoute: typeof DashboardAdminPublicResumesIndexRouteImport
+      parentRoute: typeof DashboardLayoutRoute
+    }
     '/_dashboard/admin/tables/': {
       id: '/_dashboard/admin/tables/'
       path: '/admin/tables'
@@ -1213,6 +1233,7 @@ interface DashboardLayoutRouteChildren {
   DashboardTalksIndexRoute: typeof DashboardTalksIndexRoute
   DashboardVolunteersIndexRoute: typeof DashboardVolunteersIndexRoute
   DashboardAdminDataIndexRoute: typeof DashboardAdminDataIndexRoute
+  DashboardAdminPublicResumesIndexRoute: typeof DashboardAdminPublicResumesIndexRoute
   DashboardAdminTablesIndexRoute: typeof DashboardAdminTablesIndexRoute
   DashboardAdminUsersIndexRoute: typeof DashboardAdminUsersIndexRoute
   DashboardAdminWaitlistIndexRoute: typeof DashboardAdminWaitlistIndexRoute
@@ -1260,6 +1281,7 @@ const DashboardLayoutRouteChildren: DashboardLayoutRouteChildren = {
   DashboardTalksIndexRoute: DashboardTalksIndexRoute,
   DashboardVolunteersIndexRoute: DashboardVolunteersIndexRoute,
   DashboardAdminDataIndexRoute: DashboardAdminDataIndexRoute,
+  DashboardAdminPublicResumesIndexRoute: DashboardAdminPublicResumesIndexRoute,
   DashboardAdminTablesIndexRoute: DashboardAdminTablesIndexRoute,
   DashboardAdminUsersIndexRoute: DashboardAdminUsersIndexRoute,
   DashboardAdminWaitlistIndexRoute: DashboardAdminWaitlistIndexRoute,

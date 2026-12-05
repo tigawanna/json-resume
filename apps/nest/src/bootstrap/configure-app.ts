@@ -14,6 +14,14 @@ export async function configureApp({ app }: { app: NestNodeApplication }) {
   app.enableCors({
     origin: env.get("TRUSTED_ORIGINS", { infer: true }),
     credentials: true,
+    methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Authorization",
+      "Content-Type",
+      "Accept",
+      "X-Requested-With",
+      "X-Firebase-AppCheck",
+    ],
   });
   app.useBodyParser("json", { limit: "1mb", type: shouldParseBody });
   app.useBodyParser("urlencoded", {

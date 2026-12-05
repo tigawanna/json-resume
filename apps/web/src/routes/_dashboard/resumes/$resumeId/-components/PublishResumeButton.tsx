@@ -196,9 +196,6 @@ export function PublishResumeButton({
               Unpublish
             </Button>
             <div className="flex gap-2">
-              <Button type="button" variant="outline" size="sm" asChild>
-                <Link to="/public-resumes">Manage all</Link>
-              </Button>
               <Button
                 type="button"
                 variant="outline"

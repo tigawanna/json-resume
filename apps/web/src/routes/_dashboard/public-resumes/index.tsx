@@ -1,20 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { eventSourcedListSearchSchema } from "../-utils/list-search";
-import { PublicResumeList } from "./-components/PublicResumeList";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_dashboard/public-resumes/")({
-  component: RouteComponent,
-  validateSearch: (search) => eventSourcedListSearchSchema.parse(search),
-  head: () => ({
-    meta: [
-      {
-        title: "Public résumés",
-        description: "Manage résumés you have published for sharing.",
-      },
-    ],
-  }),
+  beforeLoad: () => {
+    throw redirect({ to: "/admin/public-resumes" });
+  },
 });
-
-function RouteComponent() {
-  return <PublicResumeList />;
-}

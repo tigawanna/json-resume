@@ -43,9 +43,9 @@ export class PublicResumeService {
     return toDto(row);
   }
 
-  async list({ userId, query }: { userId: string; query: PublicResumeListQueryDto }) {
+  async list({ query }: { query: PublicResumeListQueryDto }) {
     const keyword = query.keyword?.trim();
-    const keywordCondition = keyword
+    const where = keyword
       ? or(
           ilike(publicResume.title, `%${keyword}%`),
           ilike(publicResume.sourceResumeId, `%${keyword}%`),
@@ -53,9 +53,6 @@ export class PublicResumeService {
           ilike(headline, `%${keyword}%`),
         )
       : undefined;
-    const where = keywordCondition
-      ? and(eq(publicResume.userId, userId), keywordCondition)
-      : eq(publicResume.userId, userId);
 
     const [[totals], rows] = await Promise.all([
       this.db
@@ -106,11 +103,11 @@ export class PublicResumeService {
     return toDto(row);
   }
 
-  async rename({ userId, id, title }: { userId: string; id: string; title: string }) {
+  async rename({ id, title }: { id: string; title: string }) {
     const [row] = await this.db
       .update(publicResume)
       .set({ title, updatedAt: new Date() })
-      .where(and(eq(publicResume.userId, userId), eq(publicResume.id, id)))
+      .where(eq(publicResume.id, id))
       .returning({
         id: publicResume.id,
         sourceResumeId: publicResume.sourceResumeId,
@@ -131,10 +128,10 @@ export class PublicResumeService {
     return { success: deleted.length > 0 };
   }
 
-  async unpublishById({ userId, id }: { userId: string; id: string }) {
+  async unpublishById({ id }: { id: string }) {
     const deleted = await this.db
       .delete(publicResume)
-      .where(and(eq(publicResume.userId, userId), eq(publicResume.id, id)))
+      .where(eq(publicResume.id, id))
       .returning({ id: publicResume.id });
     return { success: deleted.length > 0 };
   }

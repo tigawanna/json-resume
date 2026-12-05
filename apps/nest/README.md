@@ -22,7 +22,7 @@ This process is **not** proxied through the web app (`:3040`) or Hono (`:3100`).
 | Auth               | `/me`, `/viewer`                    | Firebase bearer identity and stable Postgres user mapping                                                          |
 | Waitlist & credits | `/waitlist`, `/credits`             | Join/claim; wallet + ledger; résumé spend when `CREDITS_ENABLED=true`                                              |
 | Managed sync       | `/sync/events`, `/sync/compact`     | Device event push/pull and compaction proposals                                                                    |
-| Public résumés     | `/public-resumes`                   | Published snapshots                                                                                                |
+| Public résumés     | `/public-resumes`                   | `GET /:id` is anonymous; list/rename/unpublish-by-id are admin; publish is the owner                               |
 | GitHub             | `/github`                           | Search / list for import flows                                                                                     |
 | Legacy import      | library + résumé controllers        | Migrated remote-library reads                                                                                      |
 | Admin              | `/admin/*`                          | Stats, users, waitlist, credits, table browser, event-log — see [docs/nestjs/admin.md](../../docs/nestjs/admin.md) |

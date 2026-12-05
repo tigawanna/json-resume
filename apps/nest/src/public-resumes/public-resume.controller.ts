@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiNotFoundResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
-import { CurrentUser, Public } from "../auth/helpers/auth.decorators.js";
+import { CurrentUser, Public, Roles } from "../auth/helpers/auth.decorators.js";
 import type { UserWithRole } from "../auth/helpers/utils.js";
 import { ApiAuthResponses } from "../shared/openapi/auth-responses.decorator.js";
 import { ApiErrorDto } from "../shared/openapi/api-error.dto.js";
@@ -24,11 +24,12 @@ export class PublicResumeController {
   constructor(private readonly publicResumes: PublicResumeService) {}
 
   @Get()
+  @Roles({ roles: ["admin"] })
   @ApiBearerAuth()
   @ApiAuthResponses()
   @ApiOkResponse({ type: PublicResumeListResponseDto })
-  list(@CurrentUser() current: UserWithRole, @Query() query: PublicResumeListQueryDto) {
-    return this.publicResumes.list({ userId: current.id, query });
+  list(@Query() query: PublicResumeListQueryDto) {
+    return this.publicResumes.list({ query });
   }
 
   @Get("mine")
@@ -65,32 +66,26 @@ export class PublicResumeController {
   }
 
   @Patch(":id")
+  @Roles({ roles: ["admin"] })
   @ApiBearerAuth()
   @ApiAuthResponses()
   @ApiNotFoundResponse({ type: ApiErrorDto })
   @ApiOkResponse({ type: PublicResumeListItemDto })
-  rename(
-    @CurrentUser() current: UserWithRole,
-    @Param() params: PublicResumeIdParamDto,
-    @Body() body: RenamePublicResumeDto,
-  ) {
+  rename(@Param() params: PublicResumeIdParamDto, @Body() body: RenamePublicResumeDto) {
     return this.publicResumes.rename({
-      userId: current.id,
       id: params.id,
       title: body.title,
     });
   }
 
   @Post(":id/unpublish")
+  @Roles({ roles: ["admin"] })
   @HttpCode(200)
   @ApiBearerAuth()
   @ApiAuthResponses()
   @ApiOkResponse({ type: PublicResumeMutationResponseDto })
-  unpublishById(@CurrentUser() current: UserWithRole, @Param() params: PublicResumeIdParamDto) {
-    return this.publicResumes.unpublishById({
-      userId: current.id,
-      id: params.id,
-    });
+  unpublishById(@Param() params: PublicResumeIdParamDto) {
+    return this.publicResumes.unpublishById({ id: params.id });
   }
 
   @Public()

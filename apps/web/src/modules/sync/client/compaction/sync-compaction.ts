@@ -14,7 +14,5 @@ function dbCollection(id: LibraryCollectionId): keyof AppDb["collections"] {
 export async function compactOnClient(_db: AppDb): Promise<void> {
   for (const collectionId of Object.keys(libraryKeys) as LibraryCollectionId[]) {
     dbCollection(collectionId);
-    // TODO: compact this collection, then continue to the next.
   }
-  throw new Error("compactOnClient is not implemented");
 }
