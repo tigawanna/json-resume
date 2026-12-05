@@ -325,7 +325,7 @@ the previous one. `alchemy destroy` leaves the Gateway and Api — run
 
 First hashed apply is **slow** (service-config minutes + Gateway
 update). Later applies with the same spec are a describe + no-op
-attach. Refresh `apps/infra/gcp/nest.openapi.json` with
+attach. Refresh `infra/gcp/nest.openapi.json` with
 `pnpm alchemy:gateway-spec` when Nest routes change.
 
 ### Cut 2 — converter and gcloud challenges
@@ -351,7 +351,7 @@ lines are **spam** (internal Google auth); ignore them until the `kind: ERROR` l
 | `PostgresUrl` no change after `versions add`              | Alchemy must update the secret                           | Secret **id** is unchanged. Cloud Run reads `latest` at **instance start**. Bounce Nest (new revision or scale 0→1). Host must not be localhost (Neon pooler is fine).                                                                       |
 | Docker push timeout mid-Gateway-fail                      | Image is broken                                          | Follow-on / registry flake. Retry.                                                                                                                                                                                                           |
 
-`pnpm alchemy:gateway-spec` (`openapi:export`) refreshes `apps/infra/gcp/nest.openapi.json` before a config replace.
+`pnpm alchemy:gateway-spec` (`openapi:export`) refreshes `infra/gcp/nest.openapi.json` before a config replace.
 
 ## Cut 3 (landed 2026-12-03) — Event-log compaction, not a second HTTP Nest
 

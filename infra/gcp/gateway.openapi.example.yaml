@@ -40,6 +40,18 @@ paths:
       responses:
         "200":
           description: Joined
+  /api/public-resumes/mine:
+    get:
+      operationId: publicResumeMine
+      responses:
+        "200":
+          description: Owner public resume
+  /api/public-resumes:
+    post:
+      operationId: publishPublicResume
+      responses:
+        "201":
+          description: Published
   /api/public-resumes/{id}:
     get:
       operationId: publicResume
