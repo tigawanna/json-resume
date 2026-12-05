@@ -246,6 +246,12 @@ Run workflow**, or a push to `main` that touches `apps/nest/**`,
 >   --member='serviceAccount:cravfted-gh-actions@cravfted.iam.gserviceaccount.com' \
 >   --role='roles/serviceusage.serviceUsageConsumer'
 > ```
+>
+> **`Permission denied to enable service [apigateway.googleapis.com]`**:
+> `FirebaseApiConfig` used to `gcloud services enable` on every apply. CI
+> must not enable APIs (spend-guard may have disabled Gateway). The stack
+> now only describes/creates the Gateway API. Enable APIs from a laptop if
+> `apis describe` fails. Re-run Actions after that code is on `main`.
 
 Do not add a destroy job. Do not point this workflow at `stacks/github.ts`.
 

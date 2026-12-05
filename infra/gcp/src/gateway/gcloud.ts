@@ -17,16 +17,12 @@ export async function gcloud(args: string[]) {
 
 export const gatewayLocation = [`--location=${GATEWAY_REGION}`, `--project=${GCP_PROJECT_ID}`];
 
-/** Parent API. Alchemy has ApisConfig only — no Api or Gateway resource. */
+/**
+ * Parent API. Alchemy has ApisConfig only — no Api or Gateway resource.
+ * Do not `gcloud services enable` here: CI cannot enable APIs, and spend-guard
+ * may have disabled Gateway on purpose. Enable from a laptop if describe fails.
+ */
 export async function ensureApiGatewayApi() {
-  await gcloud([
-    "services",
-    "enable",
-    "apigateway.googleapis.com",
-    "servicemanagement.googleapis.com",
-    "servicecontrol.googleapis.com",
-    `--project=${GCP_PROJECT_ID}`,
-  ]);
   try {
     await gcloud([
       "api-gateway",
