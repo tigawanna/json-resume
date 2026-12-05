@@ -219,6 +219,11 @@ Run workflow**, or a push to `main` that touches `apps/nest/**`,
 > **Alchemy `live_runner` / OwnedBySomeoneElse on `cravfted-nest`**:
 > stage was not pinned. The workflow must use `vars.ALCHEMY_STAGE`.
 > Stop. Do not destroy. Fix the variable and re-run.
+>
+> **`Cannot find module '@repo/event-log'` during Export Nest OpenAPI**:
+> install used `--ignore-scripts`, so `packages/event-log/dist` was never
+> built. The workflow must `pnpm --filter @repo/event-log... build` before
+> `alchemy:gateway-spec`. `nest.openapi.json` is gitignored.
 
 Do not add a destroy job. Do not point this workflow at `stacks/github.ts`.
 
