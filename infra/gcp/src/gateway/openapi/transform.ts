@@ -143,11 +143,13 @@ function corsOperation({ route }: { route: string }) {
     "Access-Control-Allow-Origin": { schema: { type: "string" } },
     "Access-Control-Allow-Methods": { schema: { type: "string" } },
     "Access-Control-Allow-Headers": { schema: { type: "string" } },
+    "Access-Control-Allow-Credentials": { schema: { type: "string" } },
     "Access-Control-Max-Age": { schema: { type: "string" } },
   };
   return {
     operationId: `cors${route.replace(/[^A-Za-z0-9]+/g, "_")}`,
     security: [],
+    "x-google-backend": "nest-api",
     responses: { "204": { description: "CORS preflight", headers } },
   };
 }

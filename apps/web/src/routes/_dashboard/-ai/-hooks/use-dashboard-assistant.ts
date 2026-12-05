@@ -15,6 +15,7 @@ import { isApiKeyErrorMessage } from "@/lib/openrouter/is-api-key-error";
 import { aiModelLabels } from "@/lib/openrouter/model-labels";
 import { newId } from "@/routes/_dashboard/-utils/row-helpers";
 import { getSessionChars } from "@/routes/_dashboard/resumes/$resumeId/-components/ResumeAiTab/resume-ai-message-utils";
+import { nestAiSseOptions } from "@/services/nest/ai-sse";
 import { aiDashboardAssistantPath } from "@repo/isomorphic/agentic/routes";
 import { fetchServerSentEvents, useChat } from "@tanstack/ai-react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
@@ -166,9 +167,10 @@ export function useDashboardAssistantChat(options: { onHandedOff: () => void }) 
 
   const chat = useChat({
     threadId: assistantThreadId(activeId || "pending"),
-    connection: fetchServerSentEvents(`${NEST_API_ORIGIN}${aiDashboardAssistantPath}`, {
-      credentials: "include",
-    }),
+    connection: fetchServerSentEvents(
+      `${NEST_API_ORIGIN}${aiDashboardAssistantPath}`,
+      nestAiSseOptions,
+    ),
     persistence,
     tools: pageAssistantClientTools,
     context,

@@ -19,6 +19,7 @@ import {
   useResumeWorkbench,
   useResumeWorkbenchActions,
 } from "@/routes/_dashboard/resumes/$resumeId/-components/resume-workbench/ResumeWorkbenchProvider";
+import { nestAiSseOptions } from "@/services/nest/ai-sse";
 import { aiEventSourcedResumeTailorPath } from "@repo/isomorphic/agentic/routes";
 import { fetchServerSentEvents, useChat, type UIMessage } from "@tanstack/ai-react";
 import { eq, useLiveQuery } from "@tanstack/react-db";
@@ -120,9 +121,10 @@ export function useEventSourcedResumeAiChat(options?: {
     threadId: options?.connection ? `chat-lab:${resumeId}` : `event-sourced-resume-ai:${resumeId}`,
     connection: options?.connection
       ? fetchServerSentEvents(options.connection)
-      : fetchServerSentEvents(`${NEST_API_ORIGIN}${aiEventSourcedResumeTailorPath}`, {
-          credentials: "include",
-        }),
+      : fetchServerSentEvents(
+          `${NEST_API_ORIGIN}${aiEventSourcedResumeTailorPath}`,
+          nestAiSseOptions,
+        ),
     persistence,
     tools: eventSourcedResumeAiClientTools,
     context,

@@ -1,6 +1,6 @@
-import { once } from "node:events";
-import type { ServerResponse } from "node:http";
-import { toServerSentEventsResponse, type StreamChunk } from "@tanstack/ai";
+import { toServerSentEventsResponse, type StreamChunk } from '@tanstack/ai';
+import { once } from 'node:events';
+import type { ServerResponse } from 'node:http';
 
 export async function sendAiSse({
   response,
@@ -17,7 +17,7 @@ export async function sendAiSse({
   setAiCors({ response, frontendOrigin });
   for (const [key, value] of sse.headers) response.setHeader(key, value);
   response.statusCode = sse.status;
-  response.on("close", () => {
+  response.on('close', () => {
     if (!response.writableFinished) abortController.abort();
   });
 
@@ -30,7 +30,7 @@ export async function sendAiSse({
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (!response.write(Buffer.from(value))) await once(response, "drain");
+      if (!response.write(Buffer.from(value))) await once(response, 'drain');
     }
   } finally {
     reader.releaseLock();
@@ -45,11 +45,14 @@ export function setAiCors({
   response: ServerResponse;
   frontendOrigin: string;
 }) {
-  response.setHeader("Access-Control-Allow-Origin", frontendOrigin);
-  response.setHeader("Access-Control-Allow-Credentials", "true");
-  response.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Run-Id");
-  response.setHeader("Vary", "Origin");
+  response.setHeader('Access-Control-Allow-Origin', frontendOrigin);
+  response.setHeader('Access-Control-Allow-Credentials', 'true');
+  response.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  response.setHeader(
+    'Access-Control-Allow-Headers',
+    'Authorization, Content-Type, Accept, X-Requested-With, X-Firebase-AppCheck, X-Run-Id',
+  );
+  response.setHeader('Vary', 'Origin');
 }
 
 export function sendAiJsonError({
@@ -67,6 +70,8 @@ export function sendAiJsonError({
 }) {
   setAiCors({ response, frontendOrigin });
   response.statusCode = status;
-  response.setHeader("Content-Type", "application/json");
-  response.end(JSON.stringify(code ? { error: message, code } : { error: message }));
+  response.setHeader('Content-Type', 'application/json');
+  response.end(
+    JSON.stringify(code ? { error: message, code } : { error: message }),
+  );
 }
